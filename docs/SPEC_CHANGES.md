@@ -297,6 +297,30 @@ and the live testnet on 1 December 2026.
 - **Confirmations.** `casa panic` and `casa cancel` need `--yes`, and `cancel` prints the
   soft-cancel warning with the number of keepers who could still collude.
 
+## 11. End-to-end tests and demo tooling (Phase 5)
+
+- **E3 and E4 use synthetic Bitcoin inputs.** Both test only QoreChain behaviour: leak slashing,
+  and forged or ECDSA-only owner actions. Their plans are real (real contracts, precompiles,
+  keeper envelopes), but the pre-signed inputs are synthetic outpoints, so they need no signet
+  funds and can never be broadcast. The runners say so in their output. E1 and E2 use real signet
+  UTXOs.
+- **Test rungs (proposal, pending a decision).** E2 and any claim test can use a fresh rung from
+  `CoalmineRegistry` (id 3 and up), so rungs 1 and 2 stay un-activated until the demo recording.
+  CLAUDE.md currently says never to call `activate()` on any deployed rung outside the demo
+  recording, so this needs the owner's decision. The alternative is to run E2 as the demo
+  recording itself.
+- **E3 removes a keeper.** A slashed keeper is permanently inactive: `register()` refuses an
+  address that registered before. After E3, `add-keeper k6` registers a replacement, funded from
+  the treasury and the slashing proceeds (the owner reports, so it receives 100% of the bond).
+- **Permissionless triggers.** `casa trigger <planId>` calls `triggerByHeartbeat` or
+  `onRungBroken`, whichever applies. Keepers don't call `onRungBroken` themselves: under a
+  `MONITOR` or `REQUIRE_APPROVAL` policy the result is an advisory or an approval request, which
+  the owner reads.
+- **Attacker location.** The demo attacker is `tools/demo/attacker.ts`, not
+  `scripts/demo/attacker.ts`: it needs the workspace packages. It writes demo events to
+  `state/demo-events.jsonl` for the Live screen (§10.3), each marked `demo: true`. It broadcasts
+  only with `--live`.
+
 ## Tests
 
 `forge test` in `contracts/` runs 69 tests:
@@ -309,7 +333,7 @@ and the live testnet on 1 December 2026.
 - **Vectors:** V1–V3 against `contracts/test/vectors.json`, plus checks on the 40-bit rung
   parameters.
 
-`pnpm -r test` runs another 101 TypeScript tests:
+`pnpm -r test` runs another 104 TypeScript tests:
 
 - **`@casa/core` and tools (33):** K1, the identifier layouts, V1–V3 in TypeScript,
   curve-generation determinism, and the solver.

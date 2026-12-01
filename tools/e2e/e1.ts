@@ -38,13 +38,14 @@ if (have < need) {
 const reg = cli(["register"]);
 console.log(`  ${reg.stdout.trim() || reg.stderr.trim()}`);
 
-step("start 5 keepers");
+const KEEPERS = (process.env.CASA_KEEPERS ?? "k1,k2,k3,k4,k5").split(",");
+step(`start keepers ${KEEPERS.join(", ")}`);
 const logDir = join(REPO_ROOT, "state", "logs");
 mkdirSync(logDir, { recursive: true });
 const procs: ChildProcess[] = [];
-for (let i = 1; i <= 5; i++) {
-  const p = spawn(tsx, [join(REPO_ROOT, "apps/keeper/src/main.ts")], { cwd: REPO_ROOT, env: { ...process.env, KEEPER_NAME: `k${i}` } });
-  const out = createWriteStream(join(logDir, `k${i}.log`), { flags: "a" });
+for (const k of KEEPERS) {
+  const p = spawn(tsx, [join(REPO_ROOT, "apps/keeper/src/main.ts")], { cwd: REPO_ROOT, env: { ...process.env, KEEPER_NAME: k } });
+  const out = createWriteStream(join(logDir, `${k}.log`), { flags: "a" });
   p.stdout!.pipe(out);
   p.stderr!.pipe(out);
   procs.push(p);
@@ -54,17 +55,18 @@ process.on("exit", stopAll);
 await new Promise((r) => setTimeout(r, 20_000));
 
 step("owner creates the plan (policy MONITOR, trigger PANIC, 3-of-5, fee 1.5 QOR)");
-const created = cli(["plan", "create", "--policy", "monitor", "--triggers", "panic", "--fee", "1.5"]);
+const created = cli(["plan", "create", "--keepers", KEEPERS.join(","), "--policy", "monitor", "--triggers", "panic", "--fee", "1.5"]);
 console.log(created.stdout.trim());
 if (created.status !== 0) throw new Error(created.stderr);
 const planId = /planId (0x[0-9a-f]{64})/.exec(created.stdout)![1] as Hex;
 
-async function health(i: number) {
-  return (await fetch(`http://127.0.0.1:${9100 + i}/health`).then((r) => r.json()).catch(() => null)) as any;
+const ports = KEEPERS.map((k) => 9100 + Number(k.replace(/\D/g, "")));
+async function health(port: number) {
+  return (await fetch(`http://127.0.0.1:${port}/health`).then((r) => r.json()).catch(() => null)) as any;
 }
 step("waiting for 5 keeper ACKs");
 for (let t = 0; t < 60; t++) {
-  const acks = (await Promise.all([1, 2, 3, 4, 5].map(health))).filter((h) => h?.assignedPlans?.some((p: any) => p.planId === planId && p.acked)).length;
+  const acks = (await Promise.all(ports.map(health))).filter((h) => h?.assignedPlans?.some((p: any) => p.planId === planId && p.acked)).length;
   process.stdout.write(`\r  ${acks}/5 acked`);
   if (acks === 5) break;
   await new Promise((r) => setTimeout(r, 5000));
@@ -88,8 +90,8 @@ console.log();
 step("waiting for the keeper broadcast and a signet confirmation");
 let txid: string | undefined;
 for (let t = 0; t < 120 && !txid; t++) {
-  for (const i of [1, 2, 3, 4, 5]) {
-    const mark = (await health(i))?.assignedPlans?.find((p: any) => p.planId === planId);
+  for (const port of ports) {
+    const mark = (await health(port))?.assignedPlans?.find((p: any) => p.planId === planId);
     if (mark?.executed && mark.executed !== "already-moved") txid = mark.executed;
   }
   if (!txid) await new Promise((r) => setTimeout(r, 5000));

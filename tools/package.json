@@ -18,12 +18,23 @@
     "keys:backup": "tsx keys/backup.ts",
     "keys:restore": "tsx keys/restore.ts",
     "register-keepers": "tsx deploy/register-keepers.ts",
-    "e1": "tsx e2e/e1.ts"
+    "e1": "tsx e2e/e1.ts",
+    "claim": "tsx coalmine/claim.ts",
+    "test-rung": "tsx e2e/test-rung.ts",
+    "e2": "tsx e2e/e2.ts",
+    "e3": "tsx e2e/e3.ts",
+    "e4": "tsx e2e/e4.ts",
+    "add-keeper": "tsx deploy/add-keeper.ts",
+    "attacker": "tsx demo/attacker.ts"
   },
   "dependencies": {
     "@casa/core": "workspace:*",
     "viem": "2.58.8",
     "@casa/qore": "workspace:*",
-    "@casa/btc": "workspace:*"
+    "@casa/btc": "workspace:*",
+    "@qorechain/sdk": "0.14.0"
+  },
+  "devDependencies": {
+    "bitcoinjs-lib": "7.0.5"
   }
 }

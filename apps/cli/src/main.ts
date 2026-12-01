@@ -1,5 +1,6 @@
 #!/usr/bin/env tsx
 // casa: the owner CLI (spec §10.1, plus `revoke` from spec v1.2 §2). Keys stay in this process.
+import { readdirSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { formatEther, parseEther, stringToHex, type Hex } from "viem";
 import {
@@ -60,7 +61,7 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
     address: { type: "string" },
-    keepers: { type: "string", default: "k1,k2,k3,k4,k5" },
+    keepers: { type: "string", default: process.env.CASA_KEEPERS ?? "k1,k2,k3,k4,k5" },
     threshold: { type: "string", default: "3" },
     policy: { type: "string", default: "monitor" },
     triggers: { type: "string", default: "panic" },
@@ -146,6 +147,10 @@ async function resolveKeepers(names: string[]): Promise<{ name: string; target: 
   return res;
 }
 
+function cardNames(): string[] {
+  return readdirSync(cfg.cardsDir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)).sort();
+}
+
 async function cmdKeepers() {
   const d = deployments();
   const pub = publicClient();
@@ -156,7 +161,7 @@ async function cmdKeepers() {
     const cosmos = cosmosOf(evm);
     let cardValid = false;
     let kemMatches = false;
-    const name = ["k1", "k2", "k3", "k4", "k5"].find((n) => { try { return readCard(n).address === cosmos; } catch { return false; } });
+    const name = cardNames().find((n) => { try { return readCard(n).address === cosmos; } catch { return false; } });
     if (name) {
       try {
         await verifyKeeperCard(readCard(name), { address: cosmos, expectedKemKeyHash: info.kemKeyHash });
@@ -254,6 +259,26 @@ async function cmdOwnerAction(cmd: keyof typeof ACTIONS, planId: Hex) {
   console.log(`${cmd} ${explorerTx(hash)}`);
 }
 
+/** Permissionless triggers (§6.4): missed heartbeat, or a broken Coalmine rung under the plan's policy. */
+async function cmdTrigger(planId: Hex) {
+  const d = deployments();
+  const id = await owner();
+  const pl = await getPlan(d, planId);
+  const pub = publicClient();
+  const expired = await pub.readContract({ address: d.casaPlans, abi: casaPlansAbi, functionName: "isExpired", args: [planId] });
+  const broken = pl.rungId > 0n && /^0x0+$/.test(pl.rung) === false
+    ? await pub.readContract({ address: pl.rung, abi: coalmineRungAbi, functionName: "isBroken", args: [pl.rungId] })
+    : false;
+  const fn = expired ? "triggerByHeartbeat" : broken ? "onRungBroken" : null;
+  if (!fn) {
+    console.log(`nothing to trigger: heartbeat ${expired ? "expired" : "fresh"}, rung ${broken ? "broken" : "intact"}`);
+    return;
+  }
+  const { hash } = await sendEvm(id, { address: d.casaPlans, abi: casaPlansAbi, functionName: fn, args: [planId] }, ownerWindow(d));
+  const after = await getPlan(d, planId);
+  console.log(`${fn} ${explorerTx(hash)} → ${after.stateName}${after.state === PlanState.TRIGGERED ? `, releaseNotBefore block ${after.releaseNotBefore}` : ""}`);
+}
+
 async function cmdRevoke(planId: Hex) {
   const rec = loadPlanRecord(planId);
   if (!rec) throw new Error(`no local record for ${planId}; revoke needs the plan's source outpoints`);
@@ -301,6 +326,7 @@ const usage = `casa <command>
   plan status <planId>
   heartbeat|approve <planId>
   panic|cancel <planId> --yes
+  trigger <planId>            permissionless: missed heartbeat or broken rung (per policy)
   revoke <planId> [--to tb1…] --yes   spend the source UTXOs: the only real revocation
   rung [--rung 1]             Coalmine rung state`;
 
@@ -321,6 +347,10 @@ try {
     case "heartbeat": case "panic": case "approve": case "cancel":
       if (!sub) throw new Error(`${cmd} <planId>`);
       await cmdOwnerAction(cmd, sub as Hex);
+      break;
+    case "trigger":
+      if (!sub) throw new Error("trigger <planId>");
+      await cmdTrigger(sub as Hex);
       break;
     case "revoke":
       if (!sub) throw new Error("revoke <planId>");

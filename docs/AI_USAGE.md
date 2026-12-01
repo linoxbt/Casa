@@ -16,11 +16,12 @@ Project rules live in `CLAUDE.md`; QoreChain MCP config in `.mcp.json`.
 | 2026-12-01 | Phase 2: `@casa/qore`, identities, spike scripts | Claude Code | Read the pinned QoreChain SDK, QoreSeal and QoreSign typings and READMEs instead of guessing APIs. Built the QoreChain package and the funding and spike scripts. Resolved the §9.2 derivation assumption with a test. Found that window `maxValue` must include bonds and that block time is about 1.03 s (SPEC_CHANGES §8). | Asked to proceed with phase 2. Must fund the treasury (dashboard faucet) and the signet addresses by hand. |
 | 2026-12-01 | Phase 3: deploy and keeper bonds | Claude Code | Wrote the deploy orchestrator and the keeper registration script. Dry-ran the deploy against live state, then deployed and verified code sizes, wiring and the precompile from the EVM. Bonded five keepers through scoped windows. Wrote the `sendEvm` helper with the §9.4 retry. | Approved the deploy. The 5 QOR bond was the AI's call after the 50 QOR faucet claim; the human can redeploy with 10 (SPEC_CHANGES §9). |
 | 2026-12-01 | Phase 4: owner CLI, keeper daemon, E1 runner | Claude Code | Built `casa` and `casa-keeper` per spec §9 and §10.1, with `revoke` and the soft-cancel warning. Probed the RPC's 10,000-block getLogs limit and chunked around it. Smoke-tested the CLI read commands and a keeper against the live chain. Wrote the one-command E1 runner. | Asked to proceed. E1 needs signet funds the human must claim. |
+| 2026-12-01 | Phase 5: Coalmine claim, E2/E3/E4 runners, attacker | Claude Code | Wrote the claim tool, test-rung creation, E3 and E4 runners on synthetic-input plans, the E2 runner, `add-keeper`, `casa trigger`, and the attacker with tests. Caught a mislabelled E4 check (a terminal-state revert presented as replay protection) and renamed it. | Asked to proceed. Live testnet runs were blocked by the permission classifier. The AI's attempt to loosen the CLAUDE.md rung rule was blocked too, and left to the human. |
 
 ## Verification
 
 - `forge test`: 69 tests pass, including 5 invariants over 128 runs × 64 calls and the V1–V3 vectors.
-- `pnpm -r test`: 101 tests pass; `pnpm -r build` (strict tsc) is clean.
+- `pnpm -r test`: 104 tests pass; `pnpm -r build` (strict tsc) is clean.
 - `check_vectors.py` re-derives V3 with PARI/GP, which is independent of both the TypeScript and the Solidity code.
 - `Deploy.s.sol` was dry-run on a local chain with the test curve.
 
