@@ -13,7 +13,7 @@ accounts.
 | 0 | Foundations: `@casa/core`, cross-language vectors V1–V3, Coalmine curve and solver | offline | **Done.** 69 Foundry + 33 TS tests green, V3 also in Python; `rung-40.json` reproducible; solver ≈ 3 s |
 | 1 | `@casa/btc` offline: scan logic, harbor rules, `presign`, `attachFeeAndFinalize`, `verifyUserSignatures`, revoke builder; invariants B1–B5 | offline | **Done.** 53 tests green; B1–B5 also checked with an independent sighash implementation |
 | 2 | Identities and spikes: `@casa/qore` (identity files, PQC/KEM registration, windows, QoreSeal); create the 9 identities; Spike A (QoreSeal ×5) and Spike B (signet SINGLE\|ACP + keeper input) | testnet | **In progress:** code, offline tests and identities done; **waiting on funding** for the on-chain runs |
-| 3 | Deploy: deployer window, `Deploy.s.sol` on qorechain-diana, explorer links, keepers `register()` | testnet | Addresses in `deployments/` and the README. **Ready:** `pnpm --filter @casa/tools deploy` (dry run against live state: 6 txs, about 9.7M gas, about 2 QOR worst case) |
+| 3 | Deploy: deployer window, `Deploy.s.sol` on qorechain-diana, explorer links, keepers `register()` | testnet | **Done (1 Dec).** Contracts deployed and verified, deployer window closed, 5 keepers bonded (5 QOR each) and active. Addresses in `deployments/` and the README |
 | 4 | Owner CLI (`init`, `register`, `window`, `scan`, `harbor check`, `keepers`, `plan create`, `heartbeat`, `panic`, `approve`, `cancel`, `revoke`) and keeper daemon (§9) | testnet | **E1** panic path confirmed on signet |
 | 5 | Coalmine claim, attacker script; E2 rung path, E3 leak, E4 forgery | testnet | E1–E4 pass with explorer links |
 | 6 | Local API (`casa serve`) and dashboard (Exposure, Plan, Live) | offline + testnet | Live screen follows a full run |
@@ -81,6 +81,15 @@ pnpm --filter @casa/tools fund       # treasury → everyone (after the dashboar
 pnpm --filter @casa/tools spike-a    # keepers register PQC + KEM keys, cards, seal/open ×5
 pnpm --filter @casa/tools spike-b    # signet SINGLE|ACP + keeper fee input, broadcast, confirm
 ```
+
+### Phase 3 result
+
+| Step | Evidence |
+|---|---|
+| Deploy (`pnpm --filter @casa/tools deploy`, `MIN_BOND_WEI=5e18`) | 6 txs; on-chain code sizes equal the local build; `keepers.plans()` = CasaPlans; `rungOf(1)`, `rungOf(2)` correct; rung 1 not activated; deployer window closed |
+| PQC precompile from the EVM | `pqcKeyStatus(k1)` returns the 2,592-byte key with `possessionProven = true` |
+| Keepers (`pnpm --filter @casa/tools register-keepers`) | 5 × `register(kemKeyHash)` with a 5 QOR bond through windows scoped to CasaKeepers + CasaPlans; all `isActive` |
+| Budget | Treasury about 10.4 QOR left; keepers about 0.5 QOR each after bonds; owner 2 QOR |
 
 ## If time runs short
 

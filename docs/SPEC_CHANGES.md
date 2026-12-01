@@ -270,6 +270,16 @@ and the live testnet on 1 December 2026.
 - **Gas.** Native transactions are simulated (`simulateTx`, exact on v3.2.5 and later) and priced
   at `recommendedGasPriceUqor`. No fixed gas limits.
 
+## 9. Deployment parameters (Phase 3)
+
+- **`MIN_BOND` = 5 QOR, not 10 (§6.7).** The spec chose 10 QOR as "large enough to matter on
+  testnet; fits faucet limits". The faucet claim delivered 50 QOR, not 100, so five 10 QOR bonds
+  wouldn't fit next to the owner's fee pools. `Deploy.s.sol` takes `MIN_BOND_WEI`, so a redeploy
+  can restore 10 QOR. The slashing logic and tests don't depend on the value.
+- **Keeper EVM windows include the bond.** `register()` sends the bond as value, so the keeper
+  window is sized with `valueWei = minBond` (§8). The first `register()` on the live chain
+  confirmed that the window admits it.
+
 ## Tests
 
 `forge test` in `contracts/` runs 69 tests:

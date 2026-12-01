@@ -10,7 +10,7 @@ heartbeat, or the Coalmine cryptanalysis canary. Built on QoreChain for Build Be
 
 | Part | State |
 |---|---|
-| Contracts (`contracts/`) | CasaKeepers, CasaPlans, CoalmineRung, CoalmineRegistry, PqcAuth, ModArith. 69 Foundry tests green (unit, fuzz, invariant, cross-language vectors). Not yet deployed. |
+| Contracts (`contracts/`) | CasaKeepers, CasaPlans, CoalmineRung, CoalmineRegistry, PqcAuth, ModArith. 69 Foundry tests green (unit, fuzz, invariant, cross-language vectors). **Deployed on qorechain-diana** (below). |
 | `@casa/core` (`packages/core`) | Done: ids and commitments, bundle (canonical JSON + AES-256-GCM), Shamir 3-of-5, share plaintext, ABIs. 25 tests. |
 | Coalmine tools (`tools/coalmine`) | Done: `gen_curve.py` → `rung-40.json`, baby-step giant-step solver (about 3 s on the 40-bit rung), V3 check in Python. |
 | `@casa/btc` (`packages/btc`) | Done offline: exposure scan, harbor check, SINGLE\|ANYONECANPAY pre-signing, keeper fee attachment, revocation, Esplora client. 53 tests (B1–B5). Not yet run on signet. |
@@ -22,6 +22,31 @@ The build plan is in [docs/PHASES.md](docs/PHASES.md).
 The contracts implement spec v1.1 with the v1.2 changes in [docs/SPEC_CHANGES.md](docs/SPEC_CHANGES.md):
 a Coalmine rung registry so the backup rung is usable, keeper liability after cancel, and the
 heartbeat switch staying live while an approval is pending.
+
+## Testnet deployment (qorechain-diana, EVM chain id 9800)
+
+Deployed 1 December 2026 at block 11090944 by `0xBb59fe3a1F990AA1a13a5EE7CAd5Ac36F936a028`. Parameters: minimum keeper bond 5 QOR,
+minimum fee per share 0.5 QOR, minimum heartbeat 600 s, exit delay 1 day, grace 20 blocks.
+
+| Contract | Address |
+|---|---|
+| CasaKeepers | [`0xCE991d4E2750235d754A6dAF2d43F2CbC4eBD8ff`](https://explore.qore.network/address/0xCE991d4E2750235d754A6dAF2d43F2CbC4eBD8ff) |
+| CasaPlans | [`0x6AEF120985c23055b2E46698C28344ff57C27c6d`](https://explore.qore.network/address/0x6AEF120985c23055b2E46698C28344ff57C27c6d) |
+| CoalmineRegistry | [`0x8D82AA82BE628e082b0d76C3963f51B2Dd0c2CE0`](https://explore.qore.network/address/0x8D82AA82BE628e082b0d76C3963f51B2Dd0c2CE0) |
+| CoalmineRung 1 (40-bit, not activated) | [`0x5fB69aB2C62Df529357fC7b3a0925004D613D873`](https://explore.qore.network/address/0x5fB69aB2C62Df529357fC7b3a0925004D613D873) |
+| CoalmineRung 2 (backup, not activated) | [`0x256534e6FD7Dd320f4DEfb79bC78b42e6dCE6f4b`](https://explore.qore.network/address/0x256534e6FD7Dd320f4DEfb79bC78b42e6dCE6f4b) |
+
+Keepers (each bonded 5 QOR; ML-DSA-87 possession proven; ML-KEM-1024 registered; cards in `cards/`):
+
+| Keeper | EVM address | Native address |
+|---|---|---|
+| k1 | `0xC60ce90b06F9f676142dFfB94cfcf6f0Fea585A5` | `qor1ccxwjzcxl8m8v9pdl7u5el8k7rl2tpd9cl03ve` |
+| k2 | `0xe9Ff165152564B4A09E8Ca6931d38ED7aFD6580a` | `qor1a8l3v52j2e955z0gef5nr5uw67havkq2f8e3fz` |
+| k3 | `0xFC186B5B93285aEced989Fb0220fA0d0a3B8326C` | `qor1lsvxkkun9pdwemvcn7czyraq6z3msvnvgktw5s` |
+| k4 | `0x7C3fB9A36E1E5999aac8bF94297A0C819019128F` | `qor10slmngmwreven2kgh72zj7svsxgpjy50hsfrac` |
+| k5 | `0xef7EFc40EEC89239aEa76348A4155e4886059b13` | `qor1aal0cs8wezfrnt48vdy2g927fzrqtxcn75uzhn` |
+
+Owner: `0x411e09928a9eb23F2f9Df0Dda4de71C9FA93CE5d` (`qor1gy0qny52n6er7tua7rw6fhn3e8af8njalm0xcy`).
 
 ## Build and test
 

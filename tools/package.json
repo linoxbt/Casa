@@ -16,7 +16,8 @@
     "spike-b": "tsx spikes/spike-b.ts",
     "deploy": "tsx deploy/deploy.ts",
     "keys:backup": "tsx keys/backup.ts",
-    "keys:restore": "tsx keys/restore.ts"
+    "keys:restore": "tsx keys/restore.ts",
+    "register-keepers": "tsx deploy/register-keepers.ts"
   },
   "dependencies": {
     "@casa/core": "workspace:*",
