@@ -4,7 +4,7 @@
 // printed or logged.
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { deriveUnifiedAccount, generateMnemonic, validateMnemonic, type UnifiedAccount } from "@qorechain/sdk";
+import { deriveUnifiedAccount, generateMnemonic, qoreAddresses, validateMnemonic, type UnifiedAccount } from "@qorechain/sdk";
 import { deriveSealKeys, type SealKeyPair } from "@qorechain/qoreseal";
 import type { Hex } from "@casa/core";
 import { loadConfig } from "./config.js";
@@ -102,4 +102,12 @@ async function fromFile(f: IdentityFile): Promise<Identity> {
     seal: f.role === "keeper" ? deriveSealKeys({ mnemonic: f.mnemonic, index: f.sealIndex }) : undefined,
     sealIndex: f.sealIndex,
   };
+}
+
+/** qor1… ⇄ 0x… for a unified account (same 20 bytes). */
+export function evmOf(cosmos: string): Hex {
+  return qoreAddresses({ cosmos }).evm as Hex;
+}
+export function cosmosOf(evm: string): string {
+  return qoreAddresses({ evm }).cosmos;
 }

@@ -21,6 +21,42 @@ importers:
         specifier: ^2.1.0
         version: 2.1.9(@types/node@22.20.7)
 
+  apps/cli:
+    dependencies:
+      '@casa/btc':
+        specifier: workspace:*
+        version: link:../../packages/btc
+      '@casa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@casa/qore':
+        specifier: workspace:*
+        version: link:../../packages/qore
+      '@qorechain/qoreseal':
+        specifier: 0.1.0
+        version: 0.1.0
+      viem:
+        specifier: 2.58.8
+        version: 2.58.8(typescript@5.9.3)
+
+  apps/keeper:
+    dependencies:
+      '@casa/btc':
+        specifier: workspace:*
+        version: link:../../packages/btc
+      '@casa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@casa/qore':
+        specifier: workspace:*
+        version: link:../../packages/qore
+      '@qorechain/qoreseal':
+        specifier: 0.1.0
+        version: 0.1.0
+      viem:
+        specifier: 2.58.8
+        version: 2.58.8(typescript@5.9.3)
+
   packages/btc:
     dependencies:
       '@casa/core':
@@ -499,10 +535,6 @@ packages:
     resolution: {integrity: sha512-gbKGcRUYIjA3/zCCNaWDciTMFI0dCkvou3TL8Zmy5Nc7sJ47a0jtOeZoTaMxkuqRo9cRhjOdZJXegxYE5FN/xw==}
     engines: {node: ^14.21.3 || >=16}
 
-  '@noble/curves@2.0.1':
-    resolution: {integrity: sha512-vs1Az2OOTBiP4q0pwjW5aF0xp9n4MxVrmkFBxc6EKZc6ddYx5gaZiAsZoq0uRRXWbi3AT/sBqn05eRPtn1JCPw==}
-    engines: {node: '>= 20.19.0'}
-
   '@noble/curves@2.4.0':
     resolution: {integrity: sha512-P4/62zrgfH33CneE3Dn4WhJVA22YUU0eR51wKIan4NVRvwsA0YnPTwWGpNbpuacSujmSFLvyzpyuR30+fbq2Ew==}
     engines: {node: '>= 20.19.0'}
@@ -510,10 +542,6 @@ packages:
   '@noble/hashes@1.8.0':
     resolution: {integrity: sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==}
     engines: {node: ^14.21.3 || >=16}
-
-  '@noble/hashes@2.0.1':
-    resolution: {integrity: sha512-XlOlEbQcE9fmuXxrVTXCTlG2nlRXa9Rj3rr5Ue/+tX+nmkgbX720YHh0VR3hBF9xDvwnb8D2shVGOwNx+ulArw==}
-    engines: {node: '>= 20.19.0'}
 
   '@noble/hashes@2.4.0':
     resolution: {integrity: sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==}
@@ -680,9 +708,6 @@ packages:
 
   '@scure/base@1.2.6':
     resolution: {integrity: sha512-g/nm5FgUa//MCj1gV09zTJTaM6KBAHqLN907YVQqf7zC49+DcO4B1so4ZX07Ef10Twr6nuqYEH9GEggFXA4Fmg==}
-
-  '@scure/base@2.0.0':
-    resolution: {integrity: sha512-3E1kpuZginKkek01ovG8krQ0Z44E3DHPjc5S2rjJw9lZn3KSQOs8S7wqikF/AH7iRanHypj85uGyxk0XAyC37w==}
 
   '@scure/base@2.2.0':
     resolution: {integrity: sha512-b8XEupJibegiXV+tDUseI8oLQc8ei3d/4Jkb2RpbHh3MfE054ov3uIz2dhFkB3FI8iwYkEh0gGCApkrYggkPNg==}
@@ -1183,19 +1208,19 @@ snapshots:
       '@cosmjs/math': 0.39.0
       '@cosmjs/utils': 0.39.0
       '@noble/ciphers': 2.4.0
-      '@noble/curves': 2.0.1
+      '@noble/curves': 2.4.0
       '@noble/hashes': 2.4.0
       '@scure/bip39': 2.4.0
 
   '@cosmjs/encoding@0.38.1':
     dependencies:
-      '@scure/base': 2.0.0
+      '@scure/base': 2.4.0
       base64-js: 1.5.1
       readonly-date-esm: 2.0.0
 
   '@cosmjs/encoding@0.39.0':
     dependencies:
-      '@scure/base': 2.0.0
+      '@scure/base': 2.4.0
       base64-js: 1.5.1
       readonly-date-esm: 2.0.0
 
@@ -1482,17 +1507,11 @@ snapshots:
     dependencies:
       '@noble/hashes': 1.8.0
 
-  '@noble/curves@2.0.1':
-    dependencies:
-      '@noble/hashes': 2.0.1
-
   '@noble/curves@2.4.0':
     dependencies:
       '@noble/hashes': 2.4.0
 
   '@noble/hashes@1.8.0': {}
-
-  '@noble/hashes@2.0.1': {}
 
   '@noble/hashes@2.4.0': {}
 
@@ -1635,15 +1654,13 @@ snapshots:
 
   '@scure/base@1.2.6': {}
 
-  '@scure/base@2.0.0': {}
-
   '@scure/base@2.2.0': {}
 
   '@scure/base@2.4.0': {}
 
   '@scure/bip32@1.7.0':
     dependencies:
-      '@noble/curves': 1.9.1
+      '@noble/curves': 1.9.7
       '@noble/hashes': 1.8.0
       '@scure/base': 1.2.6
 

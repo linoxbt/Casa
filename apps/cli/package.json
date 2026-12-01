@@ -1,0 +1,22 @@
+{
+  "name": "@casa/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "casa": "src/main.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "start": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@casa/core": "workspace:*",
+    "@casa/btc": "workspace:*",
+    "@casa/qore": "workspace:*",
+    "viem": "2.58.8",
+    "@qorechain/qoreseal": "0.1.0"
+  }
+}

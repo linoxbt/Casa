@@ -17,7 +17,8 @@
     "deploy": "tsx deploy/deploy.ts",
     "keys:backup": "tsx keys/backup.ts",
     "keys:restore": "tsx keys/restore.ts",
-    "register-keepers": "tsx deploy/register-keepers.ts"
+    "register-keepers": "tsx deploy/register-keepers.ts",
+    "e1": "tsx e2e/e1.ts"
   },
   "dependencies": {
     "@casa/core": "workspace:*",

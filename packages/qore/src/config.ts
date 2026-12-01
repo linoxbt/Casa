@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 
 export interface QoreConfig {
   chainId: string;
@@ -11,9 +12,24 @@ export interface QoreConfig {
   explorer: string;
   identityDir: string;
   cardsDir: string;
+  deployments: string;
 }
 
 const expandHome = (p: string) => (p.startsWith("~/") ? join(homedir(), p.slice(2)) : p);
+
+/** The Casa repository root (the directory with pnpm-workspace.yaml), or the cwd if not inside one. */
+export function repoRoot(start = process.cwd()): string {
+  let dir = resolve(start);
+  for (;;) {
+    if (existsSync(join(dir, "pnpm-workspace.yaml"))) return dir;
+    const up = dirname(dir);
+    if (up === dir) return resolve(start);
+    dir = up;
+  }
+}
+
+/** Relative paths in config are relative to the repo root, not the cwd. */
+export const fromRoot = (p: string) => (isAbsolute(p) ? p : join(repoRoot(), p));
 
 /** Testnet defaults (spec §3.1, §19), overridable through the environment. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): QoreConfig {
@@ -28,7 +44,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): QoreConfig {
     evmWs: env.QORE_EVM_WS_URL ?? "wss://evm-ws-testnet.qore.host",
     explorer: env.QORE_EXPLORER_URL ?? "https://explore.qore.network",
     identityDir: expandHome(env.CASA_IDENTITY_DIR ?? "~/.config/casa"),
-    cardsDir: env.CASA_CARDS_DIR ?? "cards",
+    cardsDir: fromRoot(env.CASA_CARDS_DIR ?? "cards"),
+    deployments: fromRoot(env.CASA_DEPLOYMENTS ?? "deployments/qorechain-diana.json"),
   };
 }
 

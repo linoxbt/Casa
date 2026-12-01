@@ -15,7 +15,8 @@ heartbeat, or the Coalmine cryptanalysis canary. Built on QoreChain for Build Be
 | Coalmine tools (`tools/coalmine`) | Done: `gen_curve.py` → `rung-40.json`, baby-step giant-step solver (about 3 s on the 40-bit rung), V3 check in Python. |
 | `@casa/btc` (`packages/btc`) | Done offline: exposure scan, harbor check, SINGLE\|ANYONECANPAY pre-signing, keeper fee attachment, revocation, Esplora client. 53 tests (B1–B5). Not yet run on signet. |
 | `@casa/qore` (`packages/qore`) | Done offline: identities, PQC and KEM registration, recipient cards, share envelopes, EVM windows. 12 tests. On-chain spikes waiting on testnet funding. |
-| Owner CLI, keeper daemon, dashboard | To do (phases 4–6) |
+| Owner CLI (`apps/cli`) and keeper daemon (`apps/keeper`) | Done; checked live against the testnet. The E1 panic path needs signet funds (`pnpm --filter @casa/tools e1`). |
+| Dashboard | To do (phase 6) |
 
 The build plan is in [docs/PHASES.md](docs/PHASES.md).
 

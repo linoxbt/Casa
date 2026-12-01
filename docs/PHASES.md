@@ -14,7 +14,7 @@ accounts.
 | 1 | `@casa/btc` offline: scan logic, harbor rules, `presign`, `attachFeeAndFinalize`, `verifyUserSignatures`, revoke builder; invariants B1–B5 | offline | **Done.** 53 tests green; B1–B5 also checked with an independent sighash implementation |
 | 2 | Identities and spikes: `@casa/qore` (identity files, PQC/KEM registration, windows, QoreSeal); create the 9 identities; Spike A (QoreSeal ×5) and Spike B (signet SINGLE\|ACP + keeper input) | testnet | **In progress:** code, offline tests and identities done; **waiting on funding** for the on-chain runs |
 | 3 | Deploy: deployer window, `Deploy.s.sol` on qorechain-diana, explorer links, keepers `register()` | testnet | **Done (1 Dec).** Contracts deployed and verified, deployer window closed, 5 keepers bonded (5 QOR each) and active. Addresses in `deployments/` and the README |
-| 4 | Owner CLI (`init`, `register`, `window`, `scan`, `harbor check`, `keepers`, `plan create`, `heartbeat`, `panic`, `approve`, `cancel`, `revoke`) and keeper daemon (§9) | testnet | **E1** panic path confirmed on signet |
+| 4 | Owner CLI (`init`, `register`, `window`, `scan`, `harbor check`, `keepers`, `plan create`, `heartbeat`, `panic`, `approve`, `cancel`, `revoke`) and keeper daemon (§9) | testnet | **E1** panic path confirmed on signet. **Code done; E1 waiting on signet funds** (`pnpm --filter @casa/tools e1`) |
 | 5 | Coalmine claim, attacker script; E2 rung path, E3 leak, E4 forgery | testnet | E1–E4 pass with explorer links |
 | 6 | Local API (`casa serve`) and dashboard (Exposure, Plan, Live) | offline + testnet | Live screen follows a full run |
 | 7 | Docs and submission: PROTOCOL, THREAT_MODEL, QCAI stage 1 and 2 with AUDIT.md, AI_USAGE, README addresses and credits, featured image, video | — | Submitted with 3+ hours to spare |
@@ -90,6 +90,15 @@ pnpm --filter @casa/tools spike-b    # signet SINGLE|ACP + keeper fee input, bro
 | PQC precompile from the EVM | `pqcKeyStatus(k1)` returns the 2,592-byte key with `possessionProven = true` |
 | Keepers (`pnpm --filter @casa/tools register-keepers`) | 5 × `register(kemKeyHash)` with a 5 QOR bond through windows scoped to CasaKeepers + CasaPlans; all `isActive` |
 | Budget | Treasury about 10.4 QOR left; keepers about 0.5 QOR each after bonds; owner 2 QOR |
+
+### Phase 4 status
+
+| Item | State |
+|---|---|
+| `casa` CLI (`apps/cli`) | Done: init, status, register, window, scan, harbor check, keepers, plan create/status, heartbeat, panic, approve, cancel (with the soft-cancel warning), revoke, rung. Read commands checked live: all 5 keepers active, KEM matches, cards valid |
+| `casa-keeper` (`apps/keeper`) | Done: fail-closed startup checks, log polling with persisted progress (resume −50 blocks), ACK/ALERT on PlanSealed, share posting after triggers (rung checked), bundle rebuild, executor order, partial evacuation, broadcast error mapping, reportExecution, window refresh every 60 s, health endpoint, JSON logs. k1 started live: checks pass, window reused, health served |
+| Offline E1 | Pass: plan built for 5 keepers, envelopes checked, 2 shares refused, forged share refused, 3 shares rebuild, evacuation finalized, partial evacuation |
+| E1 on testnet + signet | **Waiting for signet funds** in `owner-source` and `k1-fee`. Then: `pnpm --filter @casa/tools e1` |
 
 ## If time runs short
 

@@ -280,6 +280,23 @@ and the live testnet on 1 December 2026.
   window is sized with `valueWei = minBond` (§8). The first `register()` on the live chain
   confirmed that the window admits it.
 
+## 10. Owner CLI and keeper daemon (Phase 4)
+
+- **Log polling (§9.3).** The public EVM RPC refuses `eth_getLogs` ranges over 10,000 blocks.
+  Reads go in 5,000-block chunks. The keeper polls every 5 s and doesn't use the WebSocket feed:
+  polling alone covers the demo, and a restart resumes 50 blocks back.
+- **Keeper state (§9.1).** Besides `lastProcessedBlock`, the state file keeps public progress
+  markers per plan: index, ACK, posted, executed txid. Secrets are never stored: shares are
+  re-derived from the on-chain envelope each time.
+- **Executor order (§7.4 step 8).** Keepers that didn't post a share rank after every poster.
+  Before broadcasting, the executor checks each user outpoint and evacuates the unspent pairs
+  (SPEC_CHANGES §7).
+- **Owner plan record.** `casa plan create` saves a non-secret record (planId, salt, source
+  outpoints, harbor, keepers) in `<identityDir>/plans/`. `casa revoke` needs it after K is
+  discarded. K and the shares are zeroed in memory once sealed.
+- **Confirmations.** `casa panic` and `casa cancel` need `--yes`, and `cancel` prints the
+  soft-cancel warning with the number of keepers who could still collude.
+
 ## Tests
 
 `forge test` in `contracts/` runs 69 tests:
@@ -292,7 +309,7 @@ and the live testnet on 1 December 2026.
 - **Vectors:** V1–V3 against `contracts/test/vectors.json`, plus checks on the 40-bit rung
   parameters.
 
-`pnpm -r test` runs another 98 TypeScript tests:
+`pnpm -r test` runs another 101 TypeScript tests:
 
 - **`@casa/core` and tools (33):** K1, the identifier layouts, V1–V3 in TypeScript,
   curve-generation determinism, and the solver.
@@ -301,5 +318,7 @@ and the live testnet on 1 December 2026.
   re-checked with the BIP-143 digest from `@scure/btc-signer`, an implementation independent of
   bitcoinjs-lib.
 - **`@casa/qore` (12):** identity files, recipient cards from the unified account, share
-  envelopes for 5 keepers, ML-DSA-87 owner signatures, window sizing. `tools/coalmine/check_vectors.py`
+  envelopes for 5 keepers, ML-DSA-87 owner signatures, window sizing.
+- **`apps/keeper` (2):** executor order, plus an offline run of E1: plan building, envelope
+  checks, share rebuild, forged-share refusal, and partial evacuation. `tools/coalmine/check_vectors.py`
 checks V3 again with PARI/GP.
