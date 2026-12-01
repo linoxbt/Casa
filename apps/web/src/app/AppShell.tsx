@@ -90,8 +90,8 @@ function Sidebar({ page, collapsed, onNavigate }: { page: Page; collapsed: boole
                   <li key={p}>
                     <a href={href(p)} onClick={onNavigate} aria-current={on ? "page" : undefined} title={collapsed ? label : undefined}
                       className={`group relative flex items-center gap-3 rounded-xl py-2.5 text-[14px] font-medium transition ${collapsed ? "justify-center px-0" : "px-3"} ${on ? "bg-white/[0.06] text-text" : "text-white/55 hover:bg-white/[0.03] hover:text-text"}`}>
-                      {on && <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-lime" aria-hidden />}
-                      <Icon className={`h-[18px] w-[18px] shrink-0 ${on ? "text-lime" : ""}`} />
+                      {on && <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-brass" aria-hidden />}
+                      <Icon className={`h-[18px] w-[18px] shrink-0 ${on ? "text-brass" : ""}`} />
                       {!collapsed && <span>{label}</span>}
                     </a>
                   </li>
@@ -163,11 +163,11 @@ function Shell({ page, id, readOnly }: { page: Page; id?: string; readOnly: bool
           </div>
           <div className="flex items-center gap-2">
             <span className="hidden sm:inline-flex"><Pill tone="warn">Testnet</Pill></span>
-            {identity.data && <span className="hidden md:inline-flex"><Pill tone={pqOk ? "lime" : "muted"}>ML-DSA-87 {pqOk ? "✓" : "unregistered"}</Pill></span>}
+            {identity.data && <span className="hidden md:inline-flex"><Pill tone={pqOk ? "ok" : "muted"}>ML-DSA-87 {pqOk ? "✓" : "unregistered"}</Pill></span>}
             {identity.data && (
-              <span className="inline-flex items-center gap-2 rounded-full border border-moss bg-olive px-3.5 py-2 font-mono text-[12px] text-text md:text-[13px]" title={identity.data.evm}>
+              <span className="inline-flex items-center gap-2 rounded-full border border-seam bg-shade px-3.5 py-2 font-mono text-[12px] text-text md:text-[13px]" title={identity.data.evm}>
                 {short(identity.data.evm, 4)}
-                <span className={`inline-block h-1.5 w-1.5 rounded-full ${connected ? "bg-lime" : "bg-danger"}`} aria-label={connected ? "live feed connected" : "live feed offline"} />
+                <span className={`inline-block h-1.5 w-1.5 rounded-full ${connected ? "bg-brass" : "bg-danger"}`} aria-label={connected ? "live feed connected" : "live feed offline"} />
               </span>
             )}
           </div>
@@ -175,8 +175,8 @@ function Shell({ page, id, readOnly }: { page: Page; id?: string; readOnly: bool
 
         {readOnly && (
           <div className="mx-auto max-w-[1120px] px-4 pt-5 md:px-8">
-            <div className="flex flex-wrap items-center gap-3 rounded-panel border border-moss/70 bg-olive/70 px-4 py-2.5 text-[13px]">
-              <Pill tone="lime">Read-only preview</Pill>
+            <div className="flex flex-wrap items-center gap-3 rounded-panel border border-seam/70 bg-shade/70 px-4 py-2.5 text-[13px]">
+              <Pill tone="ok">Read-only preview</Pill>
               <span className="text-white/60">{READ_ONLY_NOTE.replace(/^Read-only preview: t/, "T")}</span>
             </div>
           </div>

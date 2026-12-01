@@ -23,12 +23,12 @@ export function Keepers() {
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-full border border-edge bg-white/[0.04] font-mono text-[13px] text-text">{String(i + 1).padStart(2, "0")}</span>
                 <span><span className="block text-[16px] font-medium text-text">{k.name ?? "Unknown keeper"}</span><ChainLink value={k.address} kind="address" n={4} /></span></span>
-              {k.slashed ? <Pill tone="danger">Slashed</Pill> : k.active ? <Pill tone="lime">Active</Pill> : <Pill>Inactive</Pill>}
+              {k.slashed ? <Pill tone="danger">Slashed</Pill> : k.active ? <Pill tone="ok">Active</Pill> : <Pill>Inactive</Pill>}
             </div>
             <div className="mt-6 font-mono text-[28px] font-light leading-none text-text">{k.bond}<span className="ml-2 text-[13px] text-white/40">QOR bonded</span></div>
             <ul className="mt-5 divide-y divide-white/5 text-[14px]">
-              <li className="flex justify-between py-2.5"><span className="text-white/60">Signed card</span><span className={k.cardValid ? "text-lime" : "text-danger"}>{k.cardValid ? "valid ✓" : "invalid ✗"}</span></li>
-              <li className="flex justify-between py-2.5"><span className="text-white/60">ML-KEM key on chain</span><span className={k.kemMatches ? "text-lime" : "text-danger"}>{k.kemMatches ? "matches ✓" : "differs ✗"}</span></li>
+              <li className="flex justify-between py-2.5"><span className="text-white/60">Signed card</span><span className={k.cardValid ? "text-brass" : "text-danger"}>{k.cardValid ? "valid ✓" : "invalid ✗"}</span></li>
+              <li className="flex justify-between py-2.5"><span className="text-white/60">ML-KEM key on chain</span><span className={k.kemMatches ? "text-brass" : "text-danger"}>{k.kemMatches ? "matches ✓" : "differs ✗"}</span></li>
             </ul>
           </div>
         ))}

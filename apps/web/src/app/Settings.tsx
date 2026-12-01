@@ -15,7 +15,7 @@ export function Settings({ identity, readOnly, connected }: { identity?: Identit
         <Sub className="max-w-lg">Keys live in ~/.config/casa and never reach the browser. This page only shows what the local process reports.</Sub>
       </section>
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Identity" right={<Pill tone={identity?.pqc?.registered && identity.pqc.matches ? "lime" : "muted"}>ML-DSA-87 {identity?.pqc?.registered ? (identity.pqc.matches ? "registered" : "mismatch") : "not registered"}</Pill>}>
+        <Card title="Identity" right={<Pill tone={identity?.pqc?.registered && identity.pqc.matches ? "ok" : "muted"}>ML-DSA-87 {identity?.pqc?.registered ? (identity.pqc.matches ? "registered" : "mismatch") : "not registered"}</Pill>}>
           {identity ? (
             <ul className="divide-y divide-white/5">
               <Row k="Owner (EVM)"><ChainLink value={identity.evm} kind="address" n={6} /><Copy value={identity.evm} /></Row>
@@ -30,8 +30,8 @@ export function Settings({ identity, readOnly, connected }: { identity?: Identit
         <div className="space-y-6">
           <Card title="Session">
             <ul className="divide-y divide-white/5">
-              <Row k="Mode">{readOnly ? <Pill tone="lime">Read-only preview</Pill> : <Pill tone="lime">Local · casa serve</Pill>}</Row>
-              <Row k="Live feed"><span className={`text-[14px] ${connected ? "text-lime" : "text-danger"}`}>{connected ? "connected" : "offline"}</span></Row>
+              <Row k="Mode">{readOnly ? <Pill tone="ok">Read-only preview</Pill> : <Pill tone="ok">Local · casa serve</Pill>}</Row>
+              <Row k="Live feed"><span className={`text-[14px] ${connected ? "text-brass" : "text-danger"}`}>{connected ? "connected" : "offline"}</span></Row>
               <Row k="Token">{readOnly ? <span className="text-[13px] text-white/40">not needed</span> : <Button tone="plain" disabled={!getToken()} onClick={() => { setToken(""); location.reload(); }}>Forget token</Button>}</Row>
             </ul>
             {readOnly && <p className="mt-3 text-[13px] text-white/40">{READ_ONLY_NOTE}</p>}
@@ -40,7 +40,7 @@ export function Settings({ identity, readOnly, connected }: { identity?: Identit
             <ul className="divide-y divide-white/5">
               <Row k="Chain"><span className="font-mono text-[13px] text-text">{NETWORK.chain} · EVM {NETWORK.evmChainId}</span></Row>
               <Row k="Bitcoin"><span className="font-mono text-[13px] text-text">{NETWORK.bitcoin}</span></Row>
-              {NETWORK.contracts.map((c) => <Row key={c.address} k={c.name}><a href={addressLink(c.address)} target="_blank" rel="noreferrer" className="font-mono text-[13px] text-text/90 underline decoration-white/15 underline-offset-4 hover:decoration-lime">{c.address.slice(0, 8)}…{c.address.slice(-6)}</a></Row>)}
+              {NETWORK.contracts.map((c) => <Row key={c.address} k={c.name}><a href={addressLink(c.address)} target="_blank" rel="noreferrer" className="font-mono text-[13px] text-text/90 underline decoration-white/15 underline-offset-4 hover:decoration-brass">{c.address.slice(0, 8)}…{c.address.slice(-6)}</a></Row>)}
             </ul>
           </Card>
         </div>

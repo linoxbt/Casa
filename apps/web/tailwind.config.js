@@ -1,15 +1,15 @@
 // Visual language adapted from the free Framer template "Held Crypto Wallet" (self-custody), rebuilt
 // in our own code: near-black surfaces, Manrope Light headings with tight tracking, Inter body,
-// JetBrains Mono numerals, hairline-bordered cards, pill buttons, one lime accent used sparingly.
+// JetBrains Mono numerals, hairline-bordered cards, pill buttons, one brass accent used sparingly.
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        bg: "#0A0A0A", card: "#0E0E10", panel: "#19191B", chip: "#232326", tile: "#1C1C1E",
-        edge: "rgba(255,255,255,0.08)", text: "#FDFDFD", muted: "#9B9C9B", dim: "#6F6F70",
-        lime: "#D1EE58", neon: "#D2F34A", moss: "#3A5027", glow: "#2E331F", olive: "#0f140b",
-        danger: "#FF6B5B", warn: "#E8B54B",
+        bg: "#0B0B0A", card: "#131311", panel: "#1A1917", chip: "#252320", tile: "#1D1C1A",
+        edge: "rgba(255,250,235,0.08)", text: "#F4F1EA", muted: "#A29E95", dim: "#74706A",
+        brass: "#C9A46A", seam: "#4F4026", shade: "#221C12", glow: "#2A2416",
+        danger: "#FF6B5B", warn: "#E8894F",
       },
       fontFamily: {
         sans: ['"Inter Variable"', "Inter", "ui-sans-serif", "system-ui", "-apple-system", "sans-serif"],

@@ -70,7 +70,7 @@ export function Exposure({ identity }: { identity?: Identity }) {
           <h2 className="text-[34px] font-light tracking-display text-text">Harbor it here.</h2>
           <p className="mt-3 max-w-md text-[17px] text-muted">A fresh address whose public key has never touched the chain. Fixed today, it can never be changed by a keeper.</p>
         </div>
-        <Card title="Harbor" right={harbor.data && (harbor.data.ok ? <Pill tone="lime">Fresh · key hidden</Pill> : <Pill tone="danger">Refused</Pill>)}>
+        <Card title="Harbor" right={harbor.data && (harbor.data.ok ? <Pill tone="ok">Fresh · key hidden</Pill> : <Pill tone="danger">Refused</Pill>)}>
           {harbor.data ? (
             <>
               <Panel>

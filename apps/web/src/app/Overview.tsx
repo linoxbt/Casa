@@ -7,8 +7,8 @@ import { describe } from "../screens/Live";
 
 const nice = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ");
 
-function Stat({ label, value, sub, page, tone }: { label: string; value: React.ReactNode; sub: React.ReactNode; page: Page; tone?: "lime" | "danger" | "warn" }) {
-  const c = tone === "lime" ? "text-lime" : tone === "danger" ? "text-danger" : tone === "warn" ? "text-warn" : "text-text";
+function Stat({ label, value, sub, page, tone }: { label: string; value: React.ReactNode; sub: React.ReactNode; page: Page; tone?: "ok" | "danger" | "warn" }) {
+  const c = tone === "ok" ? "text-brass" : tone === "danger" ? "text-danger" : tone === "warn" ? "text-warn" : "text-text";
   return (
     <a href={href(page)} className="group flex flex-col justify-between rounded-[18px] border border-edge bg-card p-5 transition hover:border-white/20">
       <div className="flex items-center justify-between text-[13px] text-white/50">{label}<Arrow className="h-3.5 w-3.5 opacity-0 transition group-hover:opacity-100" /></div>
@@ -41,7 +41,7 @@ export function Overview({ identity, events }: { identity?: Identity; events: Fe
 
       <section>
         <div className="font-mono text-[13px] text-white/50">{src ? `${src.slice(0, 8)} ${src.slice(8, 12)} .. ${src.slice(-8, -4)} ${src.slice(-4)}` : "no signet source configured"}</div>
-        <div className="mt-2 font-mono text-[64px] font-light leading-none tracking-[-0.04em] text-neon md:text-[96px]" aria-live="polite">
+        <div className="mt-2 font-mono text-[64px] font-light leading-none tracking-[-0.04em] text-brass md:text-[96px]" aria-live="polite">
           {exp.data ? Number(exp.data.totalSats).toLocaleString() : exp.isFetching ? <span className="breathe text-white/20">……</span> : "0"}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3 text-[14px] text-white/50">
@@ -52,13 +52,13 @@ export function Overview({ identity, events }: { identity?: Identity; events: Fe
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat page="exposure" label="Source" value={exp.data ? (exposed ? "Exposed" : "Hidden") : "—"} sub={exp.data ? `${exp.data.utxos.length} unspent output${exp.data.utxos.length === 1 ? "" : "s"}` : "scan to check"} tone={exposed ? "danger" : undefined} />
-        <Stat page="plans" label="Latest plan" value={latest.data ? nice(latest.data.state) : plans.data?.length === 0 ? "None" : "—"} sub={`${plans.data?.length ?? 0} plan${plans.data?.length === 1 ? "" : "s"} on chain`} tone={latest.data?.state === "ACTIVE" || latest.data?.state === "RELEASED" ? "lime" : latest.data?.state === "TRIGGERED" ? "warn" : undefined} />
-        <Stat page="keepers" label="Keepers" value={keepers.data ? `${active} of ${keepers.data.length}` : "—"} sub="bonded and active" tone={active >= 3 ? "lime" : undefined} />
+        <Stat page="plans" label="Latest plan" value={latest.data ? nice(latest.data.state) : plans.data?.length === 0 ? "None" : "—"} sub={`${plans.data?.length ?? 0} plan${plans.data?.length === 1 ? "" : "s"} on chain`} tone={latest.data?.state === "ACTIVE" || latest.data?.state === "RELEASED" ? "ok" : latest.data?.state === "TRIGGERED" ? "warn" : undefined} />
+        <Stat page="keepers" label="Keepers" value={keepers.data ? `${active} of ${keepers.data.length}` : "—"} sub="bonded and active" tone={active >= 3 ? "ok" : undefined} />
         <Stat page="coalmine" label="Coalmine" value={rung ? nice(rung.state) : "—"} sub={rung ? `rung ${rung.rungId} · ${rung.bits}-bit` : "loading"} tone={rung?.state === "BROKEN" ? "warn" : undefined} />
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[1fr_1.25fr]">
-        <Card title="This machine" right={<Pill tone={pqOk ? "lime" : "muted"}>{pqOk ? "ML-DSA-87 registered" : identity?.pqc?.registered ? "Key mismatch" : "Not registered"}</Pill>}>
+        <Card title="This machine" right={<Pill tone={pqOk ? "ok" : "muted"}>{pqOk ? "ML-DSA-87 registered" : identity?.pqc?.registered ? "Key mismatch" : "Not registered"}</Pill>}>
           {identity ? (
             <ul className="divide-y divide-white/5 text-[14px]">
               <li className="flex items-center justify-between gap-3 py-3"><span className="text-white/60">Owner</span><span className="flex items-center gap-2"><ChainLink value={identity.evm} kind="address" n={4} /><Copy value={identity.evm} /></span></li>
@@ -86,8 +86,8 @@ export function Overview({ identity, events }: { identity?: Identity; events: Fe
 
       <section className="grid gap-3 md:grid-cols-3">
         {([["exposure", "Scan an address", "See whether a public key is already on-chain."], ["plans", "Seal a plan", "Pre-sign, split, seal to five keepers."], ["live", "Watch the escape", "Shares, broadcast, confirmations."]] as [Page, string, string][]).map(([p, t, d]) => (
-          <a key={p} href={p === "plans" ? href("plans", "new") : href(p)} className="group rounded-[18px] border border-edge px-5 py-4 transition hover:border-moss hover:bg-olive/50">
-            <div className="flex items-center justify-between text-[15px] font-medium text-text">{t}<Arrow className="h-4 w-4 text-white/40 transition group-hover:text-lime" /></div>
+          <a key={p} href={p === "plans" ? href("plans", "new") : href(p)} className="group rounded-[18px] border border-edge px-5 py-4 transition hover:border-seam hover:bg-shade/50">
+            <div className="flex items-center justify-between text-[15px] font-medium text-text">{t}<Arrow className="h-4 w-4 text-white/40 transition group-hover:text-brass" /></div>
             <p className="mt-1 text-[13px] text-white/50">{d}</p>
           </a>
         ))}

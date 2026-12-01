@@ -12,7 +12,7 @@ const POLICY = {
 } as const;
 type PolicyKey = keyof typeof POLICY;
 const STATES = ["ACTIVE", "PENDING_APPROVAL", "TRIGGERED", "RELEASED", "CANCELLED", "COMPROMISED"];
-const STATE_TONE: Record<string, Tone> = { ACTIVE: "lime", PENDING_APPROVAL: "warn", TRIGGERED: "danger", RELEASED: "lime", CANCELLED: "muted", COMPROMISED: "danger" };
+const STATE_TONE: Record<string, Tone> = { ACTIVE: "ok", PENDING_APPROVAL: "warn", TRIGGERED: "danger", RELEASED: "ok", CANCELLED: "muted", COMPROMISED: "danger" };
 const nice = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace("_", " ");
 
 export function PlansPage({ id }: { id?: string }) {
@@ -108,16 +108,16 @@ function CreatePlanForm({ onCreated }: { onCreated: (id: string) => void }) {
             const ok = k.active && k.cardValid && !!k.name;
             const on = !!k.name && selected.includes(k.name);
             return (
-              <label key={k.address} className={`flex cursor-pointer items-center justify-between gap-3 rounded-panel border px-4 py-3 transition ${on ? "border-moss bg-olive" : "border-edge bg-panel"} ${ok ? "" : "cursor-not-allowed opacity-40"}`}>
+              <label key={k.address} className={`flex cursor-pointer items-center justify-between gap-3 rounded-panel border px-4 py-3 transition ${on ? "border-seam bg-shade" : "border-edge bg-panel"} ${ok ? "" : "cursor-not-allowed opacity-40"}`}>
                 <span className="flex items-center gap-3">
-                  <input type="checkbox" className="accent-[#D1EE58]" disabled={!ok} checked={on} onChange={() => setChosen(toggle(selected, k.name!))} />
+                  <input type="checkbox" className="accent-[#C9A46A]" disabled={!ok} checked={on} onChange={() => setChosen(toggle(selected, k.name!))} />
                   <span className="text-[15px] text-text">{k.name ?? "unknown"}</span>
                   <span className="font-mono text-[12px] text-dim">{short(k.address, 4)}</span>
                 </span>
                 <span className="flex items-center gap-1.5">
                   {k.slashed ? <Pill tone="danger">Slashed</Pill> : <>
-                    <Pill tone={k.cardValid ? "lime" : "danger"}>Card {k.cardValid ? "✓" : "✗"}</Pill>
-                    <Pill tone={k.kemMatches ? "lime" : "danger"}>ML-KEM {k.kemMatches ? "✓" : "✗"}</Pill>
+                    <Pill tone={k.cardValid ? "ok" : "danger"}>Card {k.cardValid ? "✓" : "✗"}</Pill>
+                    <Pill tone={k.kemMatches ? "ok" : "danger"}>ML-KEM {k.kemMatches ? "✓" : "✗"}</Pill>
                     <span className="ml-1 font-mono text-[12px] text-muted">{k.bond} QOR</span>
                   </>}
                 </span>
@@ -140,7 +140,7 @@ function CreatePlanForm({ onCreated }: { onCreated: (id: string) => void }) {
             <div className="flex flex-wrap gap-1.5">
               {[["PANIC", "Panic"], ["HEARTBEAT", "Missed heartbeat"], ["RUNG", "Coalmine rung"]].map(([t, l]) => (
                 <button key={t} type="button" aria-pressed={triggers.includes(t)} onClick={() => setTriggers(toggle(triggers, t))}
-                  className={`rounded-full border px-3.5 py-1.5 text-[13px] ${triggers.includes(t) ? "border-moss bg-olive text-text" : "border-edge text-muted hover:text-text"}`}>{l}</button>
+                  className={`rounded-full border px-3.5 py-1.5 text-[13px] ${triggers.includes(t) ? "border-seam bg-shade text-text" : "border-edge text-muted hover:text-text"}`}>{l}</button>
               ))}
             </div>
           </Field>
@@ -207,7 +207,7 @@ function PlanDetail({ planId }: { planId: string }) {
         <ol className="flex flex-wrap gap-1.5" aria-label="plan state">
           {STATES.map((s) => (
             <li key={s} aria-current={s === p.state ? "step" : undefined}
-              className={`rounded-full border px-3 py-1 text-[12px] ${s === p.state ? "border-moss bg-olive text-lime" : "border-edge text-dim"}`}>{nice(s)}</li>
+              className={`rounded-full border px-3 py-1 text-[12px] ${s === p.state ? "border-seam bg-shade text-brass" : "border-edge text-dim"}`}>{nice(s)}</li>
           ))}
         </ol>
         <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-3 md:grid-cols-4">
@@ -225,7 +225,7 @@ function PlanDetail({ planId }: { planId: string }) {
       <Card title="Keeper shares" right={<span className="font-mono text-[13px] text-dim">{p.sharesPosted} / {p.threshold} posted</span>}>
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
           {p.keepers.map((k) => {
-            const dot = k.leaked ? "text-danger" : k.posted ? "text-lime" : k.acked ? "text-text/80" : "text-dim";
+            const dot = k.leaked ? "text-danger" : k.posted ? "text-brass" : k.acked ? "text-text/80" : "text-dim";
             return (
               <div key={k.address} className={`rounded-panel border px-3.5 py-3 ${k.leaked ? "border-danger/40" : "border-edge"} bg-tile`}>
                 <div className="flex items-center justify-between font-mono text-[12px] text-dim"><span>{String(k.idx + 1).padStart(2, "0")}</span><ChainLink value={k.address} kind="address" n={3} /></div>

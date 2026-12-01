@@ -26,13 +26,13 @@ export function Coalmine() {
         {rungs.map((r) => (
           <div key={r.address} className="grid items-center gap-4 rounded-[18px] border border-edge bg-card p-5 md:grid-cols-[1.2fr_1fr_1fr_auto]">
             <div className="flex items-center gap-4">
-              <span className="font-mono text-[40px] font-light leading-none text-neon">{r.rungId}</span>
+              <span className="font-mono text-[40px] font-light leading-none text-brass">{r.rungId}</span>
               <span><span className="block text-[16px] font-medium text-text">Rung {r.rungId}{r.backup ? " · backup" : ""}</span><ChainLink value={r.address} kind="address" n={4} /></span>
             </div>
             <div><div className="text-[12px] text-white/40">Size</div><div className="font-mono text-[14px] text-text">{r.bits}-bit · {r.category.toLowerCase().replace(/_/g, " ")}</div></div>
             <div><div className="text-[12px] text-white/40">Bounty</div><div className="font-mono text-[14px] text-text">{r.bounty}</div></div>
             <div className="flex flex-col items-start gap-1.5 md:items-end">
-              <Pill tone={r.state === "BROKEN" ? "warn" : r.state === "ACTIVE" ? "lime" : "muted"}>{nice(r.state)}</Pill>
+              <Pill tone={r.state === "BROKEN" ? "warn" : r.state === "ACTIVE" ? "ok" : "muted"}>{nice(r.state)}</Pill>
               {r.solver && <span className="font-mono text-[12px] text-white/40">solver {short(r.solver, 3)}</span>}
             </div>
           </div>

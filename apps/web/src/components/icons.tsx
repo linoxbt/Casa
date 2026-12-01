@@ -27,7 +27,7 @@ export const Chevron = (p: P) => <I {...p}><path d="m9 6 6 6-6 6" /></I>;
 export const Exit = (p: P) => <I {...p}><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10" /></I>;
 
 /**
- * The Casa mark: a round arch of five voussoirs (the five keepers) on two jambs. The lime keystone
+ * The Casa mark: a round arch of five voussoirs (the five keepers) on two jambs. The brass keystone
  * is the threshold that makes it stand; the opening is the way out. Geometry: brand/README.md.
  */
 const STONES: [string, boolean][] = [
@@ -37,7 +37,7 @@ const STONES: [string, boolean][] = [
   ["M40.455 8.039A24 24 0 0 1 50.749 15.518L41.021 22.586A12 12 0 0 0 36.739 19.475Z", false],
   ["M52.043 17.298A24 24 0 0 1 56 30.5L56 56.5L44 56.5L44 30.5A12 12 0 0 0 42.314 24.366Z", false],
 ];
-export const CasaMark = ({ className = "h-7 w-7", keyColor = "#D1EE58" }: P & { keyColor?: string }) => (
+export const CasaMark = ({ className = "h-7 w-7", keyColor = "#C9A46A" }: P & { keyColor?: string }) => (
   <svg viewBox="4 0 56 60" className={className} aria-hidden>
     {STONES.map(([d, k], i) => <path key={i} d={d} fill={k ? keyColor : "currentColor"} />)}
   </svg>

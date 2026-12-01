@@ -10,7 +10,8 @@ A round arch of five stones on two jambs, with one lime keystone.
   the arch, above and below, so it reads as the stone that holds it all up.
 - **The opening is the door out.** Casa means home; the arch is the doorway the coins leave
   through, to the harbor.
-- The keystone is the only colour: lime `#D1EE58` on dark, deep lime `#6F8F0F` on light.
+- The keystone is the only colour: brass `#C9A46A` on dark, deep brass `#8C6A2C` on light. Brass
+  is the vault and the key: quiet, old, made to last. The stones are warm white `#F4F1EA`.
 
 Geometry (64 × 64 grid): arch centre (32, 30.5), inner radius 12, outer radius 24, five
 voussoirs at 36° each with 2.2-unit joints of constant width. The keystone is raised 3.2 units
@@ -31,7 +32,7 @@ wordmark and the type come from one family.
 | `casa-mark-light.svg` | Mark on light backgrounds |
 | `casa-mark-mono.svg` | One colour (`currentColor`), for print, stamps and embossing |
 | `casa-lockup.svg` / `-light` / `-mono` | Mark and wordmark, horizontal |
-| `casa-app-icon.svg` | App icon and social avatar (512, near-black tile, olive light behind the keystone) |
+| `casa-app-icon.svg` | App icon and social avatar (512, near-black tile, brass light behind the keystone) |
 | `casa-favicon.svg` | Favicon: the same tile, larger mark, small cut, for 16–48 px |
 | `png/` | Rendered sizes: icons 16, 32, 48, 180, 192, 512; mark at 1024; lockups |
 | `casa-brand-sheet.png` | Overview |
@@ -43,8 +44,9 @@ wordmark and the type come from one family.
   lockup.
 - **Don't change the mark:** don't recolour a voussoir, close the joints, drop the keystone
   flush, add effects, or set the wordmark in another font.
-- **Colours:** background `#0A0A0A`, card `#0E0E10`, text `#FDFDFD`, muted `#9B9C9B`, lime
-  `#D1EE58`, deep lime `#6F8F0F`, glow `#2E331F`.
+- **Colours:** background `#0B0B0A`, card `#131311`, text `#F4F1EA`, muted `#A29E95`, brass
+  `#C9A46A`, deep brass `#8C6A2C`, brass line `#4F4026`, glow `#2A2416`. Warnings use ember
+  `#E8894F` and errors `#FF6B5B`, so they never read as the brand colour.
 - **Type:** Manrope for headings and the wordmark, Inter for words, JetBrains Mono for numbers
   and addresses.
 

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { EXPLORER, MEMPOOL, short } from "../api";
 import { Arrow } from "./icons";
 
-/** Rounded card with a hairline border; `glow` adds the olive light in the top-right corner. */
+/** Rounded card with a hairline border; `glow` adds the brass light in the top-right corner. */
 export function Card({ title, right, children, className = "", glow = false }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; glow?: boolean }) {
   return (
     <section className={`rounded-card border border-edge bg-card p-6 ${glow ? "card-glow" : ""} ${className}`}>
@@ -23,8 +23,8 @@ export const Panel = ({ children, className = "" }: { children: ReactNode; class
 );
 
 const TONES = {
-  lime: "border-moss text-lime", ok: "border-moss text-lime", warn: "border-warn/40 text-warn",
-  danger: "border-danger/50 text-danger", muted: "border-edge text-muted", accent: "border-moss text-lime",
+  ok: "border-seam text-brass", warn: "border-warn/40 text-warn",
+  danger: "border-danger/50 text-danger", muted: "border-edge text-muted", accent: "border-seam text-brass",
 } as const;
 export type Tone = keyof typeof TONES;
 
@@ -38,9 +38,9 @@ export function Pill({ tone = "muted", children, pulse = false, title }: { tone?
 }
 export const Chip = Pill;
 
-/** SSE status → pill: pending (muted, breathing), verified (lime), actionable (amber), informational (muted). */
+/** SSE status → pill: pending (muted, breathing), verified (brass), actionable (amber), informational (muted). */
 export function StatusChip({ status }: { status: "pending" | "verified" | "actionable" | "informational" }) {
-  const map = { pending: ["muted", true, "Pending"], verified: ["lime", false, "Verified"], actionable: ["warn", false, "Action needed"], informational: ["muted", false, "Info"] } as const;
+  const map = { pending: ["muted", true, "Pending"], verified: ["ok", false, "Verified"], actionable: ["warn", false, "Action needed"], informational: ["muted", false, "Info"] } as const;
   const [tone, pulse, label] = map[status];
   return <Pill tone={tone} pulse={pulse}>{label}</Pill>;
 }
@@ -51,7 +51,7 @@ export const DemoChip = () => <Pill tone="warn" title="value produced by a demo 
 export function ChainLink({ value, kind, chain = "qore", n = 6 }: { value: string; kind: "tx" | "address"; chain?: "qore" | "btc"; n?: number }) {
   const href = chain === "btc" ? `${MEMPOOL}/${kind}/${value}` : `${EXPLORER}/${kind}/${value}`;
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="font-mono text-[13px] text-text/90 underline decoration-white/15 underline-offset-4 hover:decoration-lime">
+    <a href={href} target="_blank" rel="noreferrer" className="font-mono text-[13px] text-text/90 underline decoration-white/15 underline-offset-4 hover:decoration-brass">
       {short(value, n)}
     </a>
   );
@@ -67,10 +67,10 @@ export function Copy({ value }: { value: string }) {
   );
 }
 
-/** Pill button. `primary` is the template's moss-bordered "Open Held →" style. */
+/** Pill button. `primary` is the template's accent-bordered "Open Held →" style. */
 export function Button({ children, tone = "plain", arrow = false, ...p }: { tone?: "primary" | "plain" | "danger" | "warn" | "ghost"; arrow?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const t = {
-    primary: "border-moss bg-olive text-text hover:border-lime/60",
+    primary: "border-seam bg-shade text-text hover:border-brass/60",
     plain: "border-edge bg-chip/70 text-text hover:bg-chip",
     danger: "border-danger/50 bg-danger/5 text-danger hover:bg-danger/10",
     warn: "border-warn/40 bg-warn/5 text-warn hover:bg-warn/10",
@@ -94,7 +94,7 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 
-export const inputCls = "rounded-full border border-edge bg-panel px-4 py-2 font-mono text-[13px] text-text placeholder:text-dim focus:border-moss";
+export const inputCls = "rounded-full border border-edge bg-panel px-4 py-2 font-mono text-[13px] text-text placeholder:text-dim focus:border-seam";
 
 /** Numbered step list, like the template's "01 Amount / 02 Address / 03 Send". */
 export function Steps({ items }: { items: [string, string][] }) {

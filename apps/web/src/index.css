@@ -2,20 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body { background: #0A0A0A; }
+html, body { background: #0B0B0A; }
 body {
-  /* faint olive glow top-right, like the template's card light */
-  background-image: radial-gradient(900px 520px at 85% -10%, rgba(46, 51, 31, 0.55), transparent 60%);
+  /* faint brass light top-right, like the template's card light */
+  background-image: radial-gradient(900px 520px at 85% -10%, rgba(58, 47, 25, 0.42), transparent 60%);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
 .card-glow { position: relative; overflow: hidden; }
 .card-glow::before {
   content: ""; position: absolute; inset: -40% -30% auto auto; width: 70%; height: 90%;
-  background: radial-gradient(closest-side, rgba(46, 51, 31, 0.85), transparent); pointer-events: none;
+  background: radial-gradient(closest-side, rgba(64, 52, 28, 0.7), transparent); pointer-events: none;
 }
 .card-glow > * { position: relative; }
-:focus-visible { outline: 2px solid #D1EE58; outline-offset: 3px; border-radius: 999px; }
+:focus-visible { outline: 2px solid #C9A46A; outline-offset: 3px; border-radius: 999px; }
 @keyframes breathe { 0%, 100% { opacity: 1 } 50% { opacity: .45 } }
 .breathe { animation: breathe 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .breathe { animation: none; } }

@@ -10,7 +10,7 @@ const NAV: [string, string][] = [["exposure", "Exposure"], ["escape", "How it wo
 const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
 const OpenCasa = ({ children = "Open Casa", className = "" }: { children?: ReactNode; className?: string }) => (
-  <a href={href("overview")} className={`inline-flex items-center gap-2 rounded-full border border-moss bg-olive/60 px-5 py-2.5 text-[15px] font-medium text-text transition hover:border-lime/60 ${className}`}>
+  <a href={href("overview")} className={`inline-flex items-center gap-2 rounded-full border border-seam bg-shade/60 px-5 py-2.5 text-[15px] font-medium text-text transition hover:border-brass/60 ${className}`}>
     {children} <Arrow />
   </a>
 );
@@ -25,8 +25,8 @@ const Mono = ({ children, className = "" }: { children: ReactNode; className?: s
 const Section = ({ id, children, className = "" }: { id?: string; children: ReactNode; className?: string }) => (
   <section id={id} className={`mx-auto max-w-page scroll-mt-24 px-6 ${className}`}>{children}</section>
 );
-const Tag = ({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "lime" | "warn" }) => (
-  <span className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] ${tone === "lime" ? "border-moss text-lime" : tone === "warn" ? "border-warn/40 text-warn" : "border-edge text-muted"}`}>{children}</span>
+const Tag = ({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "ok" | "warn" }) => (
+  <span className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] ${tone === "ok" ? "border-seam text-brass" : tone === "warn" ? "border-warn/40 text-warn" : "border-edge text-muted"}`}>{children}</span>
 );
 
 function Nav() {
@@ -52,7 +52,7 @@ function PlanCard() {
       <div className="flex items-center justify-between"><span className="text-[15px] font-medium text-text">Casa</span><Mono>plan 0x6aef…7c6d</Mono></div>
       <div className="mt-5 flex items-center justify-between">
         <span className="inline-flex items-center gap-2 rounded-panel border border-edge bg-chip px-3 py-2 text-[15px]"><HexIcon />Bitcoin signet</span>
-        <Tag tone="lime">Sealed</Tag>
+        <Tag tone="ok">Sealed</Tag>
       </div>
       <div className="mt-5 font-mono text-[40px] font-light leading-none tracking-tight text-text">84,000<span className="ml-2 text-[15px] text-dim">sats</span></div>
       <div className="mt-5 rounded-panel border border-edge bg-panel px-4 py-3">
@@ -60,7 +60,7 @@ function PlanCard() {
         <div className="mt-0.5 font-mono text-[13px] text-white/80">tb1q 9h4x .. 2kq8 f0za</div>
       </div>
       <ul className="mt-3 divide-y divide-white/5 text-[14px]">
-        <li className="flex items-center justify-between py-3"><span><span className="block text-text">Keepers</span><Mono className="text-[12px]">3 of 5 to release</Mono></span><span className="flex gap-1">{[1, 1, 1, 0, 0].map((x, i) => <span key={i} className={`h-2 w-2 rounded-full ${x ? "bg-lime" : "bg-white/15"}`} />)}</span></li>
+        <li className="flex items-center justify-between py-3"><span><span className="block text-text">Keepers</span><Mono className="text-[12px]">3 of 5 to release</Mono></span><span className="flex gap-1">{[1, 1, 1, 0, 0].map((x, i) => <span key={i} className={`h-2 w-2 rounded-full ${x ? "bg-brass" : "bg-white/15"}`} />)}</span></li>
         <li className="flex items-center justify-between py-3"><span><span className="block text-text">Coalmine rung 1</span><Mono className="text-[12px]">40-bit canary</Mono></span><span className="text-text">Armed</span></li>
       </ul>
       <p className="mt-2 text-center text-[14px] text-muted">Sealed. Waiting for a trigger.</p>
@@ -101,7 +101,7 @@ function Exposure() {
       <H>Is your key already out?</H>
       <Lede>Quantum attacks start from a public key. Some outputs show it from day one.</Lede>
       <div className="mt-14"><Mono>{a.addr}</Mono></div>
-      <div className="mt-2 font-mono text-[72px] font-light leading-[1] tracking-[-0.04em] text-neon sm:text-[104px] md:text-[120px]" aria-live="polite">{a.big}</div>
+      <div className="mt-2 font-mono text-[72px] font-light leading-[1] tracking-[-0.04em] text-brass sm:text-[104px] md:text-[120px]" aria-live="polite">{a.big}</div>
       <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/60">{a.body}</p>
       <div role="tablist" aria-label="address types" className="mt-10 grid grid-cols-3 gap-4 md:gap-6">
         {ADDRESS_TYPES.map((x, i) => (
@@ -112,7 +112,7 @@ function Exposure() {
           </button>
         ))}
       </div>
-      <a href={href("exposure")} className="mt-10 inline-flex items-center gap-2 text-[15px] text-text underline decoration-white/20 underline-offset-[6px] hover:decoration-lime">Scan an address <Arrow /></a>
+      <a href={href("exposure")} className="mt-10 inline-flex items-center gap-2 text-[15px] text-text underline decoration-white/20 underline-offset-[6px] hover:decoration-brass">Scan an address <Arrow /></a>
     </Section>
   );
 }
@@ -184,7 +184,7 @@ function Escape() {
             {FEED.map(([t, m, s]) => (
               <div key={t} className="flex items-center justify-between gap-3 rounded-panel border border-edge bg-card px-4 py-3.5">
                 <span className="flex min-w-0 items-baseline gap-3"><span className="text-[15px] font-medium text-text">{t}</span><Mono className="truncate">{m}</Mono></span>
-                <Tag tone={s === "Verified" ? "lime" : "muted"}>{s}</Tag>
+                <Tag tone={s === "Verified" ? "ok" : "muted"}>{s}</Tag>
               </div>
             ))}
           </div>
@@ -247,7 +247,7 @@ function Coalmine() {
                 <Mono className="text-white/40">{String(i + 1).padStart(2, "0")}</Mono>
                 <span><span className="block text-[15px] font-medium text-text">Rung {i + 1}</span><Mono className="text-[12px]">{r.address.slice(0, 6)}…{r.address.slice(-4)}</Mono></span>
               </span>
-              <span className="flex items-center gap-2"><Tag>40-bit</Tag><Tag tone={i ? "muted" : "lime"}>{i ? "Backup" : "Bound to plans"}</Tag></span>
+              <span className="flex items-center gap-2"><Tag>40-bit</Tag><Tag tone={i ? "muted" : "ok"}>{i ? "Backup" : "Bound to plans"}</Tag></span>
             </a>
           ))}
           <div className="flex items-center justify-between rounded-panel border border-dashed border-edge px-4 py-3.5 text-white/40">
@@ -271,7 +271,7 @@ function Shares() {
           {[1, 0, 1, 1, 0].map((on, i) => (
             <div key={i} className="flex items-center gap-3 rounded-panel border border-edge bg-tile px-4 py-3.5 font-mono text-[13px]">
               <span className="text-white/40">{String(i + 1).padStart(2, "0")}</span>
-              <span className={`tracking-[0.25em] ${on ? "text-neon" : "text-white/60"}`}>••••••</span>
+              <span className={`tracking-[0.25em] ${on ? "text-brass" : "text-white/60"}`}>••••••</span>
             </div>
           ))}
         </div>
@@ -296,8 +296,8 @@ function Honesty() {
           <div className="flex items-center justify-between"><span className="text-[17px] font-medium text-text">Cancel</span><Tag>Soft</Tag></div>
           <p className="mt-4 text-[15px] leading-relaxed text-white/60">Signed with ML-DSA-87. Honest keepers stop. The pre-signed transaction stays valid until its source coins are spent.</p>
         </div>
-        <div className="rounded-[22px] border border-moss/70 bg-card p-6">
-          <div className="flex items-center justify-between"><span className="text-[17px] font-medium text-text">Revoke</span><Tag tone="lime">Final</Tag></div>
+        <div className="rounded-[22px] border border-seam/70 bg-card p-6">
+          <div className="flex items-center justify-between"><span className="text-[17px] font-medium text-text">Revoke</span><Tag tone="ok">Final</Tag></div>
           <p className="mt-4 text-[15px] leading-relaxed text-white/60">Spends every source coin to a fresh address with SIGHASH_ALL. Once it confirms, the escape can never be broadcast.</p>
         </div>
       </div>
@@ -372,7 +372,7 @@ function FinalCta() {
       <div className="pointer-events-none absolute inset-x-6 top-1/2 grid -translate-y-1/2 [mask-image:radial-gradient(ellipse_at_center,#000_45%,transparent_78%)]" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }} aria-hidden>
         {Array.from({ length: rows * cols }, (_, i) => {
           const k = `${Math.floor(i / cols)}-${i % cols}`;
-          return <div key={k} className={`aspect-[1.55] border-[0.5px] ${CELLS.has(k) ? "border-[#4d5a1e]" : "border-white/[0.045]"}`} />;
+          return <div key={k} className={`aspect-[1.55] border-[0.5px] ${CELLS.has(k) ? "border-seam" : "border-white/[0.045]"}`} />;
         })}
       </div>
       <div className="relative text-center">
@@ -405,7 +405,7 @@ function Footer() {
           {cols.map(([h, links]) => (
             <div key={h} className="flex flex-col gap-2.5 md:items-end">
               <span className="mb-1 font-mono text-[12px] text-white/40">{h}</span>
-              {links.map(([l, u]) => <a key={l} href={u} {...(u.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})} className="text-[15px] text-text/90 hover:text-lime">{l}</a>)}
+              {links.map(([l, u]) => <a key={l} href={u} {...(u.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})} className="text-[15px] text-text/90 hover:text-brass">{l}</a>)}
             </div>
           ))}
         </div>

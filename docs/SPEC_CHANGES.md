@@ -342,7 +342,7 @@ and the live testnet on 1 December 2026.
   - Its visual language is rebuilt in our own React and Tailwind code; no template code or assets
     are used. That means near-black surfaces, light Inter headlines with tight tracking, mono
     numerals and addresses, rounded hairline cards with an olive glow, moss-bordered pill buttons,
-    and one lime accent.
+    and one accent (lime at first, brass since the colour change below).
   - **Second pass (owner's request, 1 Dec): a public landing page and an inner app.** The owner
     asked for closer, section-by-section fidelity to Held, a landing page independent of the
     app, the footer on the landing page only, and every app page behind a collapsible sidebar
@@ -368,8 +368,13 @@ and the live testnet on 1 December 2026.
     - Headings now use Manrope Light (Held's heading face), bundled with Fontsource.
   - App. F.4's behaviour rules still hold: text on every status pill, links on chain values, demo
     labels, no signing in the browser, visible focus, reduced motion (the icon band stops).
+- **Colour (owner's decision, 1 Dec).** The owner found Held's lime accent generic. Four
+  directions were compared on the logo and UI (terracotta, brass, patina, stone). The owner chose
+  **brass** `#C9A46A` on warm near-black, with warm-white text `#F4F1EA`. Warnings moved to ember
+  `#E8894F` so they don't read as brass. Tailwind tokens: `brass`, `seam` (accent border),
+  `shade` (accent fill), `glow`.
 - **Logo.** The house-and-coin mark is replaced by an arch of five voussoirs (the five keepers)
-  with a raised lime keystone, over the lowercase wordmark "casa" in Manrope SemiBold.
+  with a raised brass keystone, over the lowercase wordmark "casa" in Manrope SemiBold.
   `brand/README.md` has the geometry and the rules.
 - **UI stack.** Vite, React 18, TypeScript, Tailwind and TanStack Query, as in §3.4. shadcn/ui isn't
   used: about ten small components cover Appendix F. Fonts fall back to the system monospace and
