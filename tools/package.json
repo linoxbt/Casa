@@ -14,7 +14,9 @@
     "fund": "tsx spikes/fund.ts",
     "spike-a": "tsx spikes/spike-a.ts",
     "spike-b": "tsx spikes/spike-b.ts",
-    "deploy": "tsx deploy/deploy.ts"
+    "deploy": "tsx deploy/deploy.ts",
+    "keys:backup": "tsx keys/backup.ts",
+    "keys:restore": "tsx keys/restore.ts"
   },
   "dependencies": {
     "@casa/core": "workspace:*",
