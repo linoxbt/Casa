@@ -1,0 +1,50 @@
+import { useQuery } from "@tanstack/react-query";
+import { api, short, type Rung } from "../api";
+import { Card, ChainLink, Display, ErrorLine, KV, Pill, Sub } from "../components/ui";
+
+const nice = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ");
+
+export function Coalmine() {
+  const q = useQuery({ queryKey: ["coalmine"], queryFn: () => api<{ registry: string; rungs: Rung[] }>("/api/coalmine"), refetchInterval: 30_000 });
+  const rungs = q.data?.rungs ?? [];
+  return (
+    <div className="space-y-14">
+      <section className="grid items-end gap-10 md:grid-cols-[1.2fr_1fr]">
+        <div>
+          <Display>A canary for<br />the curve.</Display>
+          <Sub className="max-w-lg">Each rung is an elliptic-curve discrete-log puzzle with a bounty. A solved rung is recorded on chain, and plans bound to it react by their policy.</Sub>
+        </div>
+        <KV items={[["Rungs", String(rungs.length || "—")], ["Registry", q.data ? short(q.data.registry, 4) : "—"]]} />
+      </section>
+
+      <div className="rounded-panel border border-warn/30 bg-warn/[0.05] px-4 py-3 text-[14px] text-white/70">
+        The 40-bit rung is a classical benchmark: a laptop solves it. It shows the trigger wiring, not a quantum result.
+      </div>
+
+      <section className="space-y-3">
+        {q.isLoading && <Card><p className="breathe text-[14px] text-muted">Reading the registry…</p></Card>}
+        {rungs.map((r) => (
+          <div key={r.address} className="grid items-center gap-4 rounded-[18px] border border-edge bg-card p-5 md:grid-cols-[1.2fr_1fr_1fr_auto]">
+            <div className="flex items-center gap-4">
+              <span className="font-mono text-[40px] font-light leading-none text-neon">{r.rungId}</span>
+              <span><span className="block text-[16px] font-medium text-text">Rung {r.rungId}{r.backup ? " · backup" : ""}</span><ChainLink value={r.address} kind="address" n={4} /></span>
+            </div>
+            <div><div className="text-[12px] text-white/40">Size</div><div className="font-mono text-[14px] text-text">{r.bits}-bit · {r.category.toLowerCase().replace(/_/g, " ")}</div></div>
+            <div><div className="text-[12px] text-white/40">Bounty</div><div className="font-mono text-[14px] text-text">{r.bounty}</div></div>
+            <div className="flex flex-col items-start gap-1.5 md:items-end">
+              <Pill tone={r.state === "BROKEN" ? "warn" : r.state === "ACTIVE" ? "lime" : "muted"}>{nice(r.state)}</Pill>
+              {r.solver && <span className="font-mono text-[12px] text-white/40">solver {short(r.solver, 3)}</span>}
+            </div>
+          </div>
+        ))}
+        <ErrorLine error={q.error} />
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-3">
+        {[["Warn me", "Monitor", "The break is logged as an advisory. Nothing moves."], ["Ask me", "Require approval", "The plan waits for your ML-DSA-87 approval before keepers release."], ["Act", "Pre-authorized", "The plan triggers after a 20-block grace period."]].map(([t, k, d]) => (
+          <Card key={t} title={t} right={<span className="font-mono text-[12px] text-white/40">{k}</span>}><p className="text-[14px] leading-relaxed text-white/60">{d}</p></Card>
+        ))}
+      </section>
+    </div>
+  );
+}

@@ -8,7 +8,7 @@ export function Card({ title, right, children, className = "", glow = false }: {
     <section className={`rounded-card border border-edge bg-card p-6 ${glow ? "card-glow" : ""} ${className}`}>
       {(title || right) && (
         <header className="mb-4 flex items-start justify-between gap-3">
-          <h2 className="text-[15px] font-medium text-text">{title}</h2>
+          <h3 className="text-[15px] font-medium text-text">{title}</h3>
           {right}
         </header>
       )}
@@ -70,7 +70,7 @@ export function Copy({ value }: { value: string }) {
 /** Pill button. `primary` is the template's moss-bordered "Open Held →" style. */
 export function Button({ children, tone = "plain", arrow = false, ...p }: { tone?: "primary" | "plain" | "danger" | "warn" | "ghost"; arrow?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const t = {
-    primary: "border-moss bg-[#0f140b] text-text hover:border-lime/60",
+    primary: "border-moss bg-olive text-text hover:border-lime/60",
     plain: "border-edge bg-chip/70 text-text hover:bg-chip",
     danger: "border-danger/50 bg-danger/5 text-danger hover:bg-danger/10",
     warn: "border-warn/40 bg-warn/5 text-warn hover:bg-warn/10",
@@ -112,7 +112,22 @@ export function Steps({ items }: { items: [string, string][] }) {
 
 /** Large display heading: light weight, tight tracking. */
 export const Display = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <h1 className={`text-[44px] font-light leading-[1.02] tracking-display text-text md:text-[56px] ${className}`}>{children}</h1>
+  <h1 className={`font-display text-[40px] font-light leading-[1.02] tracking-display text-text md:text-[52px] ${className}`}>{children}</h1>
+);
+
+/** Section heading (Held: Manrope Light 32px, −0.03em). */
+export const H2 = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
+  <h2 className={`font-display text-[28px] font-light leading-[1.1] tracking-h2 text-text md:text-[32px] ${className}`}>{children}</h2>
+);
+export const Sub = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
+  <p className={`mt-3 text-[17px] leading-relaxed text-white/60 ${className}`}>{children}</p>
+);
+
+/** Inline key-value pairs: "Device This device · Backup Encrypted". */
+export const KV = ({ items }: { items: [string, ReactNode][] }) => (
+  <dl className="flex flex-wrap gap-x-8 gap-y-2">
+    {items.map(([k, v]) => <div key={k} className="flex items-baseline gap-2"><dt className="text-[14px] font-medium text-text">{k}</dt><dd className="font-mono text-[13px] text-white/50">{v}</dd></div>)}
+  </dl>
 );
 
 export function ConfirmDialog(p: { title: string; body: ReactNode; confirmLabel: string; tone?: "danger" | "primary" | "warn"; onConfirm: () => void; onCancel: () => void; busy?: boolean }) {

@@ -19,3 +19,6 @@ body {
 @keyframes breathe { 0%, 100% { opacity: 1 } 50% { opacity: .45 } }
 .breathe { animation: breathe 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .breathe { animation: none; } }
+@keyframes band { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@media (prefers-reduced-motion: reduce) { [style*="band"] { animation: none !important; } }
+html { scroll-behavior: smooth; }

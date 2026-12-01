@@ -6,7 +6,7 @@ import { HexIcon } from "../components/icons";
 
 const SOURCE: Record<FeedEvent["source"], string> = { coalmine: "Coalmine", plans: "Plan", keepers: "Keeper", btc: "Bitcoin", demo: "Attacker" };
 
-function describe(e: FeedEvent): string {
+export function describe(e: FeedEvent): string {
   const d = e.data;
   switch (e.type) {
     case "RungActivated": return `Rung ${d.rungId} activated: target derived from a block hash`;
@@ -52,7 +52,7 @@ export function Live({ events, planId }: { events: FeedEvent[]; planId: string |
   return (
     <div className="space-y-14">
       <section>
-        <Display>Lose the key,<br />not the coins.</Display>
+        <Display>Watch the<br />escape happen.</Display>
         <p className="mt-5 max-w-lg text-[17px] text-muted">Every step of the evacuation as it happens: the canary, the trigger, three keeper shares, and the coins landing at your harbor.</p>
       </section>
 

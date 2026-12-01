@@ -343,16 +343,38 @@ and the live testnet on 1 December 2026.
     are used. That means near-black surfaces, light Inter headlines with tight tracking, mono
     numerals and addresses, rounded hairline cards with an olive glow, moss-bordered pill buttons,
     and one lime accent.
-  - Casa-specific mappings: the wallet card becomes the source address with exposure evidence; the
-    numbered "01 · 02 · 03" steps become pre-sign, seal, release; the masked recovery-phrase tiles
-    become keeper share tiles ("Sealed until a trigger."); "Lose the phone, not the coins." becomes
-    "Lose the key, not the coins."
+  - **Second pass (owner's request, 1 Dec): a public landing page and an inner app.** The owner
+    asked for closer, section-by-section fidelity to Held, a landing page independent of the
+    app, the footer on the landing page only, and every app page behind a collapsible sidebar
+    with a hamburger button.
+    - Landing (`#/`, `src/landing/`) follows Held's order. The nav has the logo, centred links and
+      an "Open Casa →" pill. The hero has a three-line Manrope Light headline and an example
+      sealed-plan card in the place of Held's wallet card. "Hold it here." becomes "Is your key
+      already out?": a mono address, a giant lime mono figure ("Day 0" / "At spend") and three
+      top-border tabs (P2PK, P2TR, P2WPKH). "Keys do not leave." becomes "Nobody holds the
+      escape.", with key-values beside a moving band of icons. "You sign the send." becomes "You
+      sign the escape once.", with steps 01–03 beside status rows. The recovery-phrase card
+      becomes the 3-of-5 share tiles. The closing grid CTA and the footer are kept.
+    - Casa adds sections Held has no counterpart for: the three triggers, the Coalmine (live
+      rung addresses), "Cancel is not revoke" (soft cancel vs revoke, per CLAUDE.md), the
+      post-quantum stack with the deployed contract addresses, and an FAQ.
+    - The landing page makes no API calls. Its contract addresses come from
+      `deployments/qorechain-diana.json`, and the hero card is labelled as an example plan.
+    - The app (`#/app/<page>`, `src/app/`) has seven pages: Overview, Exposure, Plans (list,
+      `new`, detail), Live, Keepers, Coalmine and Settings. They sit in a sidebar that collapses
+      to an icon rail on desktop (the hamburger button or `[`) and becomes a drawer on mobile.
+      There is no footer in the app. The token gate shows only when you enter the app in local
+      mode; read-only mode, the confirm dialogs and the disabled signing buttons are unchanged.
+    - Headings now use Manrope Light (Held's heading face), bundled with Fontsource.
   - App. F.4's behaviour rules still hold: text on every status pill, links on chain values, demo
-    labels, no signing in the browser, visible focus, reduced motion.
+    labels, no signing in the browser, visible focus, reduced motion (the icon band stops).
+- **Logo.** The house-and-coin mark is replaced by an arch of five voussoirs (the five keepers)
+  with a raised lime keystone, over the lowercase wordmark "casa" in Manrope SemiBold.
+  `brand/README.md` has the geometry and the rules.
 - **UI stack.** Vite, React 18, TypeScript, Tailwind and TanStack Query, as in §3.4. shadcn/ui isn't
   used: about ten small components cover Appendix F. Fonts fall back to the system monospace and
-  sans stacks, with no external font requests. Since the redesign, Inter and JetBrains Mono
-  are bundled with Fontsource, so there are still no external font requests.
+  sans stacks, with no external font requests. Since the redesign, Inter, Manrope and JetBrains
+  Mono are bundled with Fontsource, so there are still no external font requests.
 
 ## 13. Hosted read-only preview
 

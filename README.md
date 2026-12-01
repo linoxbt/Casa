@@ -23,7 +23,7 @@ heartbeat, or the Coalmine cryptanalysis canary. Built on QoreChain for Build Be
 | `@casa/btc` (`packages/btc`) | Done offline: exposure scan, harbor check, SINGLE\|ANYONECANPAY pre-signing, keeper fee attachment, revocation, Esplora client. 53 tests (B1–B5). Not yet run on signet. |
 | `@casa/qore` (`packages/qore`) | Done offline: identities, PQC and KEM registration, recipient cards, share envelopes, EVM windows. 12 tests. On-chain spikes waiting on testnet funding. |
 | Owner CLI (`apps/cli`) and keeper daemon (`apps/keeper`) | Done; checked live against the testnet. The E1 panic path needs signet funds (`pnpm --filter @casa/tools e1`). |
-| Local API and dashboard (`casa serve`, `apps/web`) | Done: Exposure, Plan and Live screens, SSE feed; visual style adapted from the Framer template Held Crypto Wallet; checked in a browser against the testnet (`docs/img/`). |
+| Local API and web app (`casa serve`, `apps/web`) | Done: a public landing page, and an app with seven pages (Overview, Exposure, Plans, Live, Keepers, Coalmine, Settings) behind a collapsible sidebar. SSE feed. Visual style taken from the Framer template Held Crypto Wallet. Checked in a browser against the testnet (`docs/img/`). |
 
 The build plan is in [docs/PHASES.md](docs/PHASES.md).
 
@@ -56,10 +56,15 @@ Keepers (each bonded 5 QOR; ML-DSA-87 possession proven; ML-KEM-1024 registered;
 
 Owner: `0x411e09928a9eb23F2f9Df0Dda4de71C9FA93CE5d` (`qor1gy0qny52n6er7tua7rw6fhn3e8af8njalm0xcy`).
 
-## Dashboard
+## Web app
 
-**Live read-only preview:** https://casa-preview-pi.vercel.app. It shows real testnet and signet
-data and holds no keys, so every signing action is disabled there.
+**Live read-only preview:** https://casa-preview-pi.vercel.app (landing page) and
+https://casa-preview-pi.vercel.app/#/app/overview (the app). It shows real testnet and signet data
+and holds no keys, so every signing action is disabled there.
+
+| Landing | App |
+|---|---|
+| ![Casa landing page](docs/img/landing.png) | ![Casa app overview](docs/img/overview.png) |
 
 ```sh
 pnpm --filter @casa/web build

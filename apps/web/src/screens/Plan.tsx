@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, post, short, type Keeper, type PlanSummary, type PlanView, type Rung } from "../api";
-import { Button, Card, ChainLink, ConfirmDialog, DemoChip, Display, ErrorLine, Field, Panel, Pill, Steps, inputCls, type Tone } from "../components/ui";
+import { Button, Card, ChainLink, ConfirmDialog, DemoChip, Display, ErrorLine, Field, Panel, Pill, Steps, Sub, inputCls, type Tone } from "../components/ui";
+import { go, href } from "../router";
 import { READ_ONLY_NOTE, useReadOnly } from "../mode";
 
 const POLICY = {
@@ -14,14 +15,28 @@ const STATES = ["ACTIVE", "PENDING_APPROVAL", "TRIGGERED", "RELEASED", "CANCELLE
 const STATE_TONE: Record<string, Tone> = { ACTIVE: "lime", PENDING_APPROVAL: "warn", TRIGGERED: "danger", RELEASED: "lime", CANCELLED: "muted", COMPROMISED: "danger" };
 const nice = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace("_", " ");
 
-export function Plan({ planId, setPlanId }: { planId: string | null; setPlanId: (id: string | null) => void }) {
+export function PlansPage({ id }: { id?: string }) {
+  if (id === "new") return (
+    <div className="space-y-8">
+      <Back />
+      <div><Display>Seal the<br />escape today.</Display><Sub className="max-w-lg">Pick keepers, a threshold and the triggers. Pre-signing and sealing happen in the local casa process.</Sub></div>
+      <CreatePlanForm onCreated={(pid) => go("plans", pid)} />
+    </div>
+  );
+  if (id) return <div className="space-y-8"><Back /><PlanDetail planId={id} /></div>;
+  return <PlanIndex />;
+}
+
+const Back = () => <a href={href("plans")} className="inline-flex items-center gap-2 text-[14px] text-white/50 hover:text-text"><span aria-hidden>←</span> All plans</a>;
+
+function PlanIndex() {
   const plans = useQuery({ queryKey: ["plans"], queryFn: () => api<PlanSummary[]>("/api/plans") });
   return (
-    <div className="space-y-20">
+    <div className="space-y-16">
       <section className="grid gap-12 md:grid-cols-[1.1fr_1fr]">
         <div>
           <Display>Seal the<br />escape today.</Display>
-          <p className="mt-6 max-w-md text-[17px] leading-relaxed text-muted">
+          <p className="mt-6 max-w-md text-[17px] leading-relaxed text-white/60">
             Released only by your ML-DSA-87 panic, a missed heartbeat, or the Coalmine canary. Keepers can broadcast it. They can never redirect it.
           </p>
           <div className="mt-8 max-w-md">
@@ -34,19 +49,19 @@ export function Plan({ planId, setPlanId }: { planId: string | null; setPlanId: 
         </div>
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[15px] text-text">Your plans</span>
-            <Button tone={planId ? "primary" : "plain"} onClick={() => setPlanId(null)} arrow>New plan</Button>
+            <span className="text-[15px] font-medium text-text">Your plans <span className="ml-1 font-mono text-[13px] text-white/40">{plans.data?.length ?? ""}</span></span>
+            <Button tone="primary" onClick={() => go("plans", "new")} arrow>New plan</Button>
           </div>
           {plans.data?.length ? plans.data.map((p) => (
-            <button key={p.planId} type="button" onClick={() => setPlanId(p.planId)}
-              className={`flex w-full items-center justify-between gap-3 rounded-panel border px-4 py-3.5 text-left transition ${p.planId === planId ? "border-moss bg-[#0f140b]" : "border-edge bg-card hover:bg-panel"}`}>
-              <span className="flex items-baseline gap-3"><span className="text-[15px] text-text">{POLICY[p.policy as PolicyKey]?.label ?? p.policy}</span><span className="font-mono text-[12px] text-dim">{short(p.planId, 4)}</span></span>
+            <a key={p.planId} href={href("plans", p.planId)}
+              className="flex w-full items-center justify-between gap-3 rounded-panel border border-edge bg-card px-4 py-3.5 text-left transition hover:border-white/20 hover:bg-panel">
+              <span><span className="block text-[15px] text-text">{POLICY[p.policy as PolicyKey]?.label ?? p.policy}</span><span className="font-mono text-[12px] text-dim">{short(p.planId, 4)}{p.createdAt ? ` · ${new Date(p.createdAt).toLocaleDateString()}` : ""}</span></span>
               <span className="flex gap-1.5">{p.demo && <DemoChip />}<Pill>{p.triggers.map((t) => t.toLowerCase()).join(" · ")}</Pill></span>
-            </button>
-          )) : <Panel className="text-[14px] text-muted">No plans yet. Seal your first one below.</Panel>}
+            </a>
+          )) : plans.isLoading ? <Panel className="breathe text-[14px] text-muted">Loading plans…</Panel> : <Panel className="text-[14px] text-muted">No plans yet. Seal your first one.</Panel>}
+          <ErrorLine error={plans.error} />
         </div>
       </section>
-      {planId ? <PlanDetail planId={planId} /> : <CreatePlanForm onCreated={setPlanId} />}
     </div>
   );
 }
@@ -93,7 +108,7 @@ function CreatePlanForm({ onCreated }: { onCreated: (id: string) => void }) {
             const ok = k.active && k.cardValid && !!k.name;
             const on = !!k.name && selected.includes(k.name);
             return (
-              <label key={k.address} className={`flex cursor-pointer items-center justify-between gap-3 rounded-panel border px-4 py-3 transition ${on ? "border-moss bg-[#0f140b]" : "border-edge bg-panel"} ${ok ? "" : "cursor-not-allowed opacity-40"}`}>
+              <label key={k.address} className={`flex cursor-pointer items-center justify-between gap-3 rounded-panel border px-4 py-3 transition ${on ? "border-moss bg-olive" : "border-edge bg-panel"} ${ok ? "" : "cursor-not-allowed opacity-40"}`}>
                 <span className="flex items-center gap-3">
                   <input type="checkbox" className="accent-[#D1EE58]" disabled={!ok} checked={on} onChange={() => setChosen(toggle(selected, k.name!))} />
                   <span className="text-[15px] text-text">{k.name ?? "unknown"}</span>
@@ -125,7 +140,7 @@ function CreatePlanForm({ onCreated }: { onCreated: (id: string) => void }) {
             <div className="flex flex-wrap gap-1.5">
               {[["PANIC", "Panic"], ["HEARTBEAT", "Missed heartbeat"], ["RUNG", "Coalmine rung"]].map(([t, l]) => (
                 <button key={t} type="button" aria-pressed={triggers.includes(t)} onClick={() => setTriggers(toggle(triggers, t))}
-                  className={`rounded-full border px-3.5 py-1.5 text-[13px] ${triggers.includes(t) ? "border-moss bg-[#0f140b] text-text" : "border-edge text-muted hover:text-text"}`}>{l}</button>
+                  className={`rounded-full border px-3.5 py-1.5 text-[13px] ${triggers.includes(t) ? "border-moss bg-olive text-text" : "border-edge text-muted hover:text-text"}`}>{l}</button>
               ))}
             </div>
           </Field>
@@ -188,11 +203,11 @@ function PlanDetail({ planId }: { planId: string }) {
   return (
     <div className="space-y-6">
       <Card glow title={<span className="flex items-center gap-3">Plan <ChainLink value={p.planId} kind="tx" n={6} /></span>}
-        right={<span className="flex gap-1.5">{p.demo && <Pill tone="warn">Demo policy</Pill>}<Pill tone={STATE_TONE[p.state] ?? "muted"}>{nice(p.state)}</Pill></span>}>
+        right={<span className="flex items-center gap-1.5"><a href={href("live", p.planId)} className="mr-2 text-[13px] text-white/50 underline decoration-white/15 underline-offset-4 hover:text-text">Watch live</a>{p.demo && <Pill tone="warn">Demo policy</Pill>}<Pill tone={STATE_TONE[p.state] ?? "muted"}>{nice(p.state)}</Pill></span>}>
         <ol className="flex flex-wrap gap-1.5" aria-label="plan state">
           {STATES.map((s) => (
             <li key={s} aria-current={s === p.state ? "step" : undefined}
-              className={`rounded-full border px-3 py-1 text-[12px] ${s === p.state ? "border-moss bg-[#0f140b] text-lime" : "border-edge text-dim"}`}>{nice(s)}</li>
+              className={`rounded-full border px-3 py-1 text-[12px] ${s === p.state ? "border-moss bg-olive text-lime" : "border-edge text-dim"}`}>{nice(s)}</li>
           ))}
         </ol>
         <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-3 md:grid-cols-4">
