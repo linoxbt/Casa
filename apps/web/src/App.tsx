@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, getToken, setToken, short, type Identity } from "./api";
 import { useEvents } from "./useEvents";
 import { Button, Copy, Display, Pill, inputCls } from "./components/ui";
-import { KeyIcon } from "./components/icons";
+import { CasaMark } from "./components/icons";
 import { Exposure } from "./screens/Exposure";
 import { Plan } from "./screens/Plan";
 import { Live } from "./screens/Live";
@@ -19,7 +19,7 @@ function TokenGate({ onSet }: { onSet: () => void }) {
   const [t, setT] = useState("");
   return (
     <main className="mx-auto flex min-h-screen max-w-page flex-col justify-center px-6">
-      <div className="mb-10 flex items-center gap-2 text-text"><KeyIcon /><span className="text-[17px] tracking-tightish">casa</span></div>
+      <div className="mb-10 flex items-center gap-2 text-text"><CasaMark className="h-8 w-8" /><span className="text-[20px] font-medium tracking-display">casa</span></div>
       <Display>Your keys stay<br />in your terminal.</Display>
       <p className="mt-5 max-w-md text-[17px] text-muted">This dashboard only shows and asks. Every signature is made by <span className="font-mono text-text">casa serve</span> on this machine. Paste the token it printed once.</p>
       <form onSubmit={(e) => { e.preventDefault(); setToken(t); onSet(); }} className="mt-8 flex max-w-xl gap-2">
@@ -55,7 +55,7 @@ function Shell(p: { screen: ScreenKey; setScreen: (s: ScreenKey) => void; planId
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-page items-center justify-between gap-4 px-6 pt-7">
-        <div className="flex items-center gap-2 text-text"><KeyIcon /><span className="text-[17px] tracking-tightish">casa</span></div>
+        <div className="flex items-center gap-1.5 text-text"><CasaMark className="h-7 w-7" /><span className="text-[18px] font-medium tracking-display">casa</span></div>
         <nav aria-label="screens" className="flex items-center gap-7 text-[15px]">
           {SCREENS.map((s) => (
             <button key={s.key} type="button" aria-current={p.screen === s.key ? "page" : undefined} onClick={() => p.setScreen(s.key)}

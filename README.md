@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/casa-lockup.svg">
+    <img alt="Casa" src="brand/casa-lockup-light.svg" height="64">
+  </picture>
+</p>
+
 # Casa
 
 Sealed, post-quantum evacuation plans for exposed Bitcoin, triggered by the owner, a missed
