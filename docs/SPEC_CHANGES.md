@@ -321,6 +321,24 @@ and the live testnet on 1 December 2026.
   `state/demo-events.jsonl` for the Live screen (§10.3), each marked `demo: true`. It broadcasts
   only with `--live`.
 
+## 12. Local API and dashboard (Phase 6)
+
+- **Reads go through the local API.** §10.3 has the dashboard read the chain directly with viem.
+  Here it reads through `casa serve`, which reads the chain. That gives one code path for the CLI
+  and the dashboard. The dashboard is still not a security boundary: it holds no key, and every
+  signature is made in the CLI process. The Live screen does read mempool.space directly, to
+  re-check the evacuation outputs on its own.
+- **SSE authentication.** `EventSource` can't send headers, so `/api/events` alone also accepts
+  the token as `?token=`. The server binds 127.0.0.1 only.
+- **Extra routes.** `GET /api/plans` (local list), `GET /api/harbor`,
+  `GET /api/plans/:id/message?action=` (the exact bytes the confirm dialog shows before signing,
+  plus the soft-cancel warning), and `POST /api/plans/:id/revoke` (needs `confirm`).
+- **Same origin.** `casa serve` also serves `apps/web/dist`, so there's no CORS and no second
+  server. In development, Vite proxies `/api`.
+- **UI stack.** Vite, React 18, TypeScript, Tailwind and TanStack Query, as in §3.4. shadcn/ui isn't
+  used: about ten small components cover Appendix F. Fonts fall back to the system monospace and
+  sans stacks, with no external font requests.
+
 ## Tests
 
 `forge test` in `contracts/` runs 69 tests:

@@ -16,7 +16,7 @@ heartbeat, or the Coalmine cryptanalysis canary. Built on QoreChain for Build Be
 | `@casa/btc` (`packages/btc`) | Done offline: exposure scan, harbor check, SINGLE\|ANYONECANPAY pre-signing, keeper fee attachment, revocation, Esplora client. 53 tests (B1–B5). Not yet run on signet. |
 | `@casa/qore` (`packages/qore`) | Done offline: identities, PQC and KEM registration, recipient cards, share envelopes, EVM windows. 12 tests. On-chain spikes waiting on testnet funding. |
 | Owner CLI (`apps/cli`) and keeper daemon (`apps/keeper`) | Done; checked live against the testnet. The E1 panic path needs signet funds (`pnpm --filter @casa/tools e1`). |
-| Dashboard | To do (phase 6) |
+| Local API and dashboard (`casa serve`, `apps/web`) | Done: Exposure, Plan and Live screens, SSE feed; checked in a browser against the testnet (`docs/img/`). |
 
 The build plan is in [docs/PHASES.md](docs/PHASES.md).
 
@@ -48,6 +48,13 @@ Keepers (each bonded 5 QOR; ML-DSA-87 possession proven; ML-KEM-1024 registered;
 | k5 | `0xef7EFc40EEC89239aEa76348A4155e4886059b13` | `qor1aal0cs8wezfrnt48vdy2g927fzrqtxcn75uzhn` |
 
 Owner: `0x411e09928a9eb23F2f9Df0Dda4de71C9FA93CE5d` (`qor1gy0qny52n6er7tua7rw6fhn3e8af8njalm0xcy`).
+
+## Dashboard
+
+```sh
+pnpm --filter @casa/web build
+pnpm --filter @casa/cli start serve   # open the printed URL and paste the token it prints once
+```
 
 ## Build and test
 

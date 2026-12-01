@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Corner-bracket cards (F.1): hard edges, 10 px brackets instead of rounded borders. */
+.card { position: relative; background: #0D1117; padding: 16px; }
+.card::before, .card::after { content: ""; position: absolute; width: 10px; height: 10px; border-color: #1F2A36; border-style: solid; }
+.card::before { top: 0; left: 0; border-width: 1px 0 0 1px; }
+.card::after { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
+.card > .br-tr, .card > .br-bl { position: absolute; width: 10px; height: 10px; border: solid #1F2A36; }
+.card > .br-tr { top: 0; right: 0; border-width: 1px 1px 0 0; }
+.card > .br-bl { bottom: 0; left: 0; border-width: 0 0 1px 1px; }
+:focus-visible { outline: 2px solid #2EE6C5; outline-offset: 2px; }
+@keyframes pulse-muted { 0%, 100% { opacity: 1 } 50% { opacity: .45 } }
+.pulse { animation: pulse-muted 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }

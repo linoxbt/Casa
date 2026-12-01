@@ -16,7 +16,7 @@ accounts.
 | 3 | Deploy: deployer window, `Deploy.s.sol` on qorechain-diana, explorer links, keepers `register()` | testnet | **Done (1 Dec).** Contracts deployed and verified, deployer window closed, 5 keepers bonded (5 QOR each) and active. Addresses in `deployments/` and the README |
 | 4 | Owner CLI (`init`, `register`, `window`, `scan`, `harbor check`, `keepers`, `plan create`, `heartbeat`, `panic`, `approve`, `cancel`, `revoke`) and keeper daemon (§9) | testnet | **E1** panic path confirmed on signet. **Code done; E1 waiting on signet funds** (`pnpm --filter @casa/tools e1`) |
 | 5 | Coalmine claim, attacker script; E2 rung path, E3 leak, E4 forgery | testnet | E1–E4 pass with explorer links. **Code done; live runs need the human's approval, and E1/E2 need signet funds** |
-| 6 | Local API (`casa serve`) and dashboard (Exposure, Plan, Live) | offline + testnet | Live screen follows a full run |
+| 6 | Local API (`casa serve`) and dashboard (Exposure, Plan, Live) | offline + testnet | Live screen follows a full run. **Built and checked in a browser against the live testnet; following a full run waits for E1/E2** |
 | 7 | Docs and submission: PROTOCOL, THREAT_MODEL, QCAI stage 1 and 2 with AUDIT.md, AI_USAGE, README addresses and credits, featured image, video | — | Submitted with 3+ hours to spare |
 
 ## Phase 0 detail
@@ -113,6 +113,20 @@ pnpm --filter @casa/tools spike-b    # signet SINGLE|ACP + keeper fee input, bro
 
 Offline: the attacker's decision logic has 3 tests. The contract behaviour behind E3 and E4 is covered by the Foundry suite.
 After E3 slashes k5, run the others with `CASA_KEEPERS=k1,k2,k3,k4,k6`.
+
+### Phase 6 status
+
+| Item | State |
+|---|---|
+| `casa serve` (`apps/cli/src/serve.ts`) | 127.0.0.1 only, random bearer token printed once, App. D routes plus `GET /api/plans`, `GET /api/harbor`, `GET /api/plans/:id/message?action=`, `POST /api/plans/:id/revoke`; panic, cancel and revoke need `{ "confirm": true }`; App. D error codes; serves the built dashboard on the same origin |
+| SSE feed (`apps/cli/src/events.ts`) | CasaPlans and every registry rung, backfilled from the deploy block then polled every 3 s; signet broadcast and confirmation for executed plans; demo attacker events; stable ids; status per F.4 |
+| Dashboard (`apps/web`) | Exposure, Plan, Live per §10.3 and App. F: tokens, top bar, rail with 1/2/3 shortcuts, keeper multi-select with card/KEM checks, threshold stepper, policy copy, state machine strip, keeper tiles, outputs table, confirm dialogs showing the exact ML-DSA message and signature size, soft-cancel warning, shares meter, signet tx card that re-checks outputs against the plan, attacker panel with DEMO chips |
+| Checks | API routes probed (auth refusal, confirm refusal, keepers, coalmine); Playwright run of all three screens against the live testnet with no console errors; screenshots in `docs/img/` |
+
+```sh
+pnpm --filter @casa/web build
+pnpm --filter @casa/cli start serve        # prints the URL and the bearer token once
+```
 
 ## If time runs short
 
