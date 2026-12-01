@@ -224,6 +224,40 @@ The spec left these choices open or contradicted itself. Each is now fixed by co
 - **Revocation.** `buildRevocation` spends every source UTXO with `SIGHASH_ALL` to a fresh
   address. That transaction conflicts with the pre-signed one (SPEC_CHANGES §2).
 
+## 8. QoreChain findings from Phase 2
+
+Checked against `@qorechain/sdk` 0.14.0, `@qorechain/qoreseal` 0.1.0, `@qorechain/qoresign` 0.1.0
+and the live testnet on 1 December 2026.
+
+- **Same account for KEM and EVM (§9.2 ASSUMPTION): resolved.** `deriveUnifiedAccount(mnemonic, 0)`
+  gives one secp256k1 key behind both `qor1…` and `0x…`, and the ML-DSA-87 key is derived from the
+  mnemonic and that address. A recipient card signed with QoreSign's `eth_secp256k1` key type (the
+  unified private key) plus the unified ML-DSA key verifies for the same `qor1` address. The KEM
+  key is registered by a transaction from that account, so the KEM key, the card and the EVM caller
+  are one identity. `packages/qore/test/offline.test.ts` covers this. The QoreSeal keys come from
+  the same mnemonic with `deriveSealKeys({ mnemonic, index })`.
+- **Proof of possession is required.** The testnet runs v3.2.9, so `MsgRegisterPQCKeyV2` carries
+  `signProofOfPossession(...)`. `PqcAuth.requireProvenKey` depends on it.
+- **Window `maxValue` must include value sent (§9.4, §4).** `maxValue` (uqor) covers the value
+  plus the maximum fee of every admitted transaction. The v1.1 snippet sized it from fees only, so
+  a keeper's `register()` with a 10 QOR bond would be refused. `ensureWindow({ valueWei })` adds
+  the value (bond, plan fee pool, bounty) on top of `evmWindowCost × maxTxs`.
+- **Block time (§3.1 ASSUMPTION).** The SDK documents about 1.03 s per block on the testnet, not
+  1.5 s. So 17,280 blocks is about 5 hours, `GRACE_BLOCKS = 20` is about 20 s, and the Coalmine
+  `revealWindow` of 600 blocks is about 10 minutes. Windows need refreshing every few hours, which
+  makes the keeper's 60 s window check (§9.4) more important.
+- **Live limits.** `GET /qorechain/pqc/v1/evm_limits` returns `tx_max_gas` 30,000,000 and
+  `precompile_input_max_bytes` 16,384, as the spec says. A `pqcVerify` call with a 4,627-byte
+  signature, a 2,592-byte key and the 117-byte owner message is under 7.5 KB of calldata.
+- **Envelope size measured (SPEC_CHANGES §4).** QoreSeal's `envelopeSize` and real envelopes are
+  both 1,786 bytes for one recipient and the 66-byte share plaintext.
+- **Faucet.** There is no programmatic faucet: the QoreChain MCP's `request_faucet` points to the
+  dashboard, which needs a sign-in. The treasury is funded by hand, and `tools/spikes/fund.ts`
+  distributes from it. Bank sends are hybrid-signed, so the treasury registers its ML-DSA key
+  first.
+- **Gas.** Native transactions are simulated (`simulateTx`, exact on v3.2.5 and later) and priced
+  at `recommendedGasPriceUqor`. No fixed gas limits.
+
 ## Tests
 
 `forge test` in `contracts/` runs 69 tests:
@@ -236,12 +270,14 @@ The spec left these choices open or contradicted itself. Each is now fixed by co
 - **Vectors:** V1–V3 against `contracts/test/vectors.json`, plus checks on the 40-bit rung
   parameters.
 
-`pnpm -r test` runs another 86 TypeScript tests:
+`pnpm -r test` runs another 98 TypeScript tests:
 
 - **`@casa/core` and tools (33):** K1, the identifier layouts, V1–V3 in TypeScript,
   curve-generation determinism, and the solver.
 - **`@casa/btc` (53):** B1–B5 for 1, 3 and 7 inputs at 1–50 sat/vB, partial evacuation,
   revocation, the Esplora client, and an offline run of the E1 data path. Every signature is
   re-checked with the BIP-143 digest from `@scure/btc-signer`, an implementation independent of
-  bitcoinjs-lib. `tools/coalmine/check_vectors.py`
+  bitcoinjs-lib.
+- **`@casa/qore` (12):** identity files, recipient cards from the unified account, share
+  envelopes for 5 keepers, ML-DSA-87 owner signatures, window sizing. `tools/coalmine/check_vectors.py`
 checks V3 again with PARI/GP.

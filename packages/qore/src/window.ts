@@ -1,0 +1,84 @@
+// EVM windows (spec §3.6, §9.4). Opening is a hybrid-signed native message and advances the
+// account's EVM nonce, so callers wait for it before sending EVM transactions.
+import { fetchEvmWindow, openEvmWindowMsg } from "@qorechain/sdk";
+import { evmWindowCost } from "@qorechain/evm";
+import type { Hex } from "@casa/core";
+import { loadConfig, type QoreConfig } from "./config.js";
+import type { Identity } from "./identity.js";
+import { sendNative } from "./tx.js";
+
+export interface WindowStatus {
+  found: boolean;
+  live: boolean;
+  remainingBlocks: bigint;
+  remainingTxs: bigint;
+  remainingValue: bigint;
+  allowedTargets: string[];
+}
+
+export async function windowStatus(id: Identity, cfg: QoreConfig = loadConfig()): Promise<WindowStatus> {
+  const w = await fetchEvmWindow({ rest: cfg.rest, address: id.cosmos });
+  return {
+    found: w.found,
+    live: w.live,
+    remainingBlocks: w.remainingBlocks,
+    remainingTxs: w.remainingTxs,
+    remainingValue: w.remainingValue,
+    allowedTargets: w.allowedTargets ?? [],
+  };
+}
+
+export interface WindowPlan {
+  /** Contracts the window may call. Empty = unscoped (needed for contract creation). */
+  targets: Hex[];
+  blocks?: bigint;
+  maxTxs?: bigint;
+  /** Per-tx gas limit and fee cap used to size maxValue. */
+  gasPerTx?: bigint;
+  maxFeePerGasWei?: bigint;
+  /**
+   * Total native value the window must allow on top of fees, in wei: a keeper's bond, a plan's
+   * fee pool, a rung bounty. The v1.1 spec sized maxValue from fees only (SPEC_CHANGES §8).
+   */
+  valueWei?: bigint;
+  /** Reopen when fewer blocks or txs than this remain. */
+  refreshBelowBlocks?: bigint;
+  refreshBelowTxs?: bigint;
+}
+
+export function windowMaxValue(p: WindowPlan): bigint {
+  const maxTxs = p.maxTxs ?? 50n;
+  const perTx = evmWindowCost({ gas: p.gasPerTx ?? 3_000_000n, maxFeePerGas: p.maxFeePerGasWei ?? 250_000_000_000n });
+  const valueUqor = ((p.valueWei ?? 0n) + 999_999_999_999n) / 1_000_000_000_000n;
+  return perTx * maxTxs + valueUqor;
+}
+
+function coversTargets(w: WindowStatus, targets: Hex[]): boolean {
+  if (targets.length === 0) return w.allowedTargets.length === 0;
+  const have = new Set(w.allowedTargets.map((t) => t.toLowerCase()));
+  return targets.every((t) => have.has(t.toLowerCase()));
+}
+
+/** Opens (or replaces) the window when it is missing, nearly spent, or scoped differently. */
+export async function ensureWindow(
+  id: Identity,
+  p: WindowPlan,
+  cfg: QoreConfig = loadConfig(),
+): Promise<{ opened: boolean; txHash?: string; status: WindowStatus }> {
+  const current = await windowStatus(id, cfg);
+  const ok =
+    current.live &&
+    current.remainingBlocks >= (p.refreshBelowBlocks ?? 1500n) &&
+    current.remainingTxs >= (p.refreshBelowTxs ?? 5n) &&
+    coversTargets(current, p.targets);
+  if (ok) return { opened: false, status: current };
+  const msg = openEvmWindowMsg({
+    sender: id.cosmos,
+    blocks: p.blocks ?? 17_280n,
+    maxTxs: p.maxTxs ?? 50n,
+    maxValue: windowMaxValue(p),
+    ...(p.targets.length ? { allowedTargets: p.targets } : {}),
+  });
+  const res = await sendNative(id, [msg], { mode: "hybrid", cfg });
+  return { opened: true, txHash: res.txHash, status: await windowStatus(id, cfg) };
+}

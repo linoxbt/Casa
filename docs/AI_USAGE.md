@@ -13,11 +13,12 @@ Project rules live in `CLAUDE.md`; QoreChain MCP config in `.mcp.json`.
 | 2026-12-01 | `contracts/` | Claude Code | Ported the reference contracts to Foundry. Added `CoalmineRegistry` and implemented the three fixes. Wrote 62 tests (the 29 reference checks, revert tests, fuzz tests, invariants and fix regressions) and `Deploy.s.sol`. | To review: the registry's curator model, and extending the leak window to cancelled and compromised plans. |
 | 2026-12-01 | Phase 0: `@casa/core`, vectors, Coalmine tools | Claude Code | Split the remaining work into phases (`docs/PHASES.md`). Implemented `@casa/core` per App. C.1. Generated cross-language vectors that Solidity, TypeScript and PARI/GP must all reproduce. Wrote `gen_curve.py` (PARI/GP) and the baby-step giant-step solver. | Asked for the phased plan and Phase 0. Still to review: the `0x` hex choice in the bundle JSON and the SHAKE256 encodings in `gen_curve.py` (SPEC_CHANGES §6). |
 | 2026-12-01 | Phase 1: `@casa/btc` | Claude Code | Implemented spec §7 (pre-signing, fee attachment, standardness, exposure scan, harbor check, Esplora client with backoff and fallback) and the revocation builder. Found a liveness gap in §7.4: a third party broadcasting some pairs stranded the rest. Fixed it with partial evacuation. Wrote the B1–B5 tests with an independent sighash cross-check. | Asked to keep everything local and continue. Still to review: partial evacuation and the `attachFeeAndFinalize` signature change (SPEC_CHANGES §7). |
+| 2026-12-01 | Phase 2: `@casa/qore`, identities, spike scripts | Claude Code | Read the pinned QoreChain SDK, QoreSeal and QoreSign typings and READMEs instead of guessing APIs. Built the QoreChain package and the funding and spike scripts. Resolved the §9.2 derivation assumption with a test. Found that window `maxValue` must include bonds and that block time is about 1.03 s (SPEC_CHANGES §8). | Asked to proceed with phase 2. Must fund the treasury (dashboard faucet) and the signet addresses by hand. |
 
 ## Verification
 
 - `forge test`: 69 tests pass, including 5 invariants over 128 runs × 64 calls and the V1–V3 vectors.
-- `pnpm -r test`: 86 tests pass; `pnpm -r build` (strict tsc) is clean.
+- `pnpm -r test`: 98 tests pass; `pnpm -r build` (strict tsc) is clean.
 - `check_vectors.py` re-derives V3 with PARI/GP, which is independent of both the TypeScript and the Solidity code.
 - `Deploy.s.sol` was dry-run on a local chain with the test curve.
 

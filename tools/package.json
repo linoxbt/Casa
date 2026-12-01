@@ -9,10 +9,16 @@
     "test": "vitest run",
     "abi": "tsx abi/gen.ts",
     "vectors": "tsx vectors/gen.ts",
-    "solve": "tsx coalmine/solve.ts"
+    "solve": "tsx coalmine/solve.ts",
+    "ids": "tsx spikes/identities.ts",
+    "fund": "tsx spikes/fund.ts",
+    "spike-a": "tsx spikes/spike-a.ts",
+    "spike-b": "tsx spikes/spike-b.ts"
   },
   "dependencies": {
     "@casa/core": "workspace:*",
-    "viem": "2.58.8"
+    "viem": "2.58.8",
+    "@casa/qore": "workspace:*",
+    "@casa/btc": "workspace:*"
   }
 }

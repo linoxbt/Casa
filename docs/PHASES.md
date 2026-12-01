@@ -12,7 +12,7 @@ accounts.
 | — | Contracts v1.2 + Foundry tests, repo scaffold | offline | **Done.** `forge test` green (62 tests) |
 | 0 | Foundations: `@casa/core`, cross-language vectors V1–V3, Coalmine curve and solver | offline | **Done.** 69 Foundry + 33 TS tests green, V3 also in Python; `rung-40.json` reproducible; solver ≈ 3 s |
 | 1 | `@casa/btc` offline: scan logic, harbor rules, `presign`, `attachFeeAndFinalize`, `verifyUserSignatures`, revoke builder; invariants B1–B5 | offline | **Done.** 53 tests green; B1–B5 also checked with an independent sighash implementation |
-| 2 | Identities and spikes: `@casa/qore` (identity files, PQC/KEM registration, windows, QoreSeal); create the 9 identities; Spike A (QoreSeal ×5) and Spike B (signet SINGLE\|ACP + keeper input) | testnet | Spike A and B pass, or the documented fallbacks (§17) are chosen |
+| 2 | Identities and spikes: `@casa/qore` (identity files, PQC/KEM registration, windows, QoreSeal); create the 9 identities; Spike A (QoreSeal ×5) and Spike B (signet SINGLE\|ACP + keeper input) | testnet | **In progress:** code, offline tests and identities done; **waiting on funding** for the on-chain runs |
 | 3 | Deploy: deployer window, `Deploy.s.sol` on qorechain-diana, explorer links, keepers `register()` | testnet | Addresses in `deployments/` and the README |
 | 4 | Owner CLI (`init`, `register`, `window`, `scan`, `harbor check`, `keepers`, `plan create`, `heartbeat`, `panic`, `approve`, `cancel`, `revoke`) and keeper daemon (§9) | testnet | **E1** panic path confirmed on signet |
 | 5 | Coalmine claim, attacker script; E2 rung path, E3 leak, E4 forgery | testnet | E1–E4 pass with explorer links |
@@ -63,6 +63,23 @@ pnpm --filter @casa/tools abi                    # regenerate packages/core/src/
 | Spec changes | SPEC_CHANGES §7: partial evacuation, `outputsCommitment` inside `attachFeeAndFinalize`, broadcast error mapping |
 
 Not covered offline: relay on the real signet network. That is Spike B in phase 2.
+
+### Phase 2 status
+
+| Item | State |
+|---|---|
+| `@casa/qore` | Done: identity files (0600), native-lane tx with simulated gas, ML-DSA-87 registration with proof of possession, KEM registration, recipient cards, card verification against the chain, share sealing and opening, EVM windows sized with value. 12 offline tests. |
+| Spike A, offline half | **Pass:** cards from the unified account verify (spec §9.2 assumption resolved); each keeper opens only its own 1,786-byte envelope |
+| Identities | Created in `~/.config/casa`: treasury, deployer, owner, solver, k1–k5, plus signet keys owner-source, owner-harbor, k1–k5 fee wallets |
+| Spike A, on chain | Waiting: `pnpm --filter @casa/tools fund`, then `spike-a` |
+| Spike B, signet | Waiting: fund `owner-source` and `k1-fee` from a signet faucet, then `spike-b` |
+
+```sh
+pnpm --filter @casa/tools ids        # addresses, balances, registration status (no secrets)
+pnpm --filter @casa/tools fund       # treasury → everyone (after the dashboard faucet)
+pnpm --filter @casa/tools spike-a    # keepers register PQC + KEM keys, cards, seal/open ×5
+pnpm --filter @casa/tools spike-b    # signet SINGLE|ACP + keeper fee input, broadcast, confirm
+```
 
 ## If time runs short
 
