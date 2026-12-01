@@ -2,15 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Corner-bracket cards (F.1): hard edges, 10 px brackets instead of rounded borders. */
-.card { position: relative; background: #0D1117; padding: 16px; }
-.card::before, .card::after { content: ""; position: absolute; width: 10px; height: 10px; border-color: #1F2A36; border-style: solid; }
-.card::before { top: 0; left: 0; border-width: 1px 0 0 1px; }
-.card::after { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
-.card > .br-tr, .card > .br-bl { position: absolute; width: 10px; height: 10px; border: solid #1F2A36; }
-.card > .br-tr { top: 0; right: 0; border-width: 1px 1px 0 0; }
-.card > .br-bl { bottom: 0; left: 0; border-width: 0 0 1px 1px; }
-:focus-visible { outline: 2px solid #2EE6C5; outline-offset: 2px; }
-@keyframes pulse-muted { 0%, 100% { opacity: 1 } 50% { opacity: .45 } }
-.pulse { animation: pulse-muted 1.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+html, body { background: #0A0A0A; }
+body {
+  /* faint olive glow top-right, like the template's card light */
+  background-image: radial-gradient(900px 520px at 85% -10%, rgba(46, 51, 31, 0.55), transparent 60%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+.card-glow { position: relative; overflow: hidden; }
+.card-glow::before {
+  content: ""; position: absolute; inset: -40% -30% auto auto; width: 70%; height: 90%;
+  background: radial-gradient(closest-side, rgba(46, 51, 31, 0.85), transparent); pointer-events: none;
+}
+.card-glow > * { position: relative; }
+:focus-visible { outline: 2px solid #D1EE58; outline-offset: 3px; border-radius: 999px; }
+@keyframes breathe { 0%, 100% { opacity: 1 } 50% { opacity: .45 } }
+.breathe { animation: breathe 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .breathe { animation: none; } }

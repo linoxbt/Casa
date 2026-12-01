@@ -1,30 +1,31 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MEMPOOL, api, short, type FeedEvent, type PlanView } from "../api";
-import { Card, ChainLink, Chip, DemoChip, StatusChip } from "../components/ui";
+import { Card, ChainLink, DemoChip, Display, Panel, Pill, StatusChip } from "../components/ui";
+import { HexIcon } from "../components/icons";
 
-const SOURCE: Record<FeedEvent["source"], string> = { coalmine: "COAL", plans: "PLAN", keepers: "KEEP", btc: "BTC ", demo: "DEMO" };
+const SOURCE: Record<FeedEvent["source"], string> = { coalmine: "Coalmine", plans: "Plan", keepers: "Keeper", btc: "Bitcoin", demo: "Attacker" };
 
 function describe(e: FeedEvent): string {
   const d = e.data;
   switch (e.type) {
-    case "RungActivated": return `rung ${d.rungId} activated: target derived on chain from a block hash`;
-    case "RungBroken": return `rung ${d.rungId} solved by ${short(String(d.solver), 4)}`;
-    case "PolicyAdvisory": return "policy: advisory only (MONITOR), nothing moves";
-    case "ApprovalRequested": return "policy: owner approval requested";
-    case "PlanCreated": return `plan created: ${d.threshold}-of-${(d.keepers ?? []).length}, ${d.policyName}`;
-    case "PlanSealed": return `sealed: bundle ${d.bundleBytes} B, ${d.envelopes} ML-KEM envelopes`;
-    case "PlanTriggered": return `TRIGGERED by ${d.kindName}${Number(d.releaseNotBefore) > Number(d.block) ? `, release from block ${d.releaseNotBefore}` : ""}`;
-    case "SharePosted": return `keeper ${d.idx} posted its share`;
-    case "PlanReleased": return "RELEASED: the threshold of shares is on chain";
-    case "PlanCancelled": return "cancelled by the owner (ML-DSA-87)";
-    case "LeakProven": return `leak proven: keeper ${d.idx} slashed`;
-    case "Heartbeat": return "owner heartbeat";
-    case "ExecutionReported": return `keeper reported the evacuation tx ${short(String(d.btcTxid), 6)}`;
-    case "BtcBroadcast": return `signet tx broadcast ${short(String(d.txid), 6)}`;
-    case "BtcConfirmed": return `confirmed in block ${d.blockHeight}`;
-    case "AttackerCountdown": return `attacker holds the old key: sweep in ${d.secondsLeft} s`;
-    case "AttackerSweep": return `sweep attempt: ${d.result}`;
+    case "RungActivated": return `Rung ${d.rungId} activated: target derived from a block hash`;
+    case "RungBroken": return `Rung ${d.rungId} solved by ${short(String(d.solver), 4)}`;
+    case "PolicyAdvisory": return "Advisory only: nothing moves";
+    case "ApprovalRequested": return "Your approval is requested";
+    case "PlanCreated": return `Plan sealed for ${(d.keepers ?? []).length} keepers, ${d.threshold} to release`;
+    case "PlanSealed": return `${d.envelopes} ML-KEM envelopes, bundle ${d.bundleBytes} bytes`;
+    case "PlanTriggered": return `Triggered by ${String(d.kindName ?? "").toLowerCase().replace("_", " ")}`;
+    case "SharePosted": return `Keeper ${Number(d.idx) + 1} posted its share`;
+    case "PlanReleased": return "Released: enough shares on chain";
+    case "PlanCancelled": return "Cancelled with your ML-DSA-87 key";
+    case "LeakProven": return `Leak proven: keeper ${Number(d.idx) + 1} slashed`;
+    case "Heartbeat": return "Heartbeat";
+    case "ExecutionReported": return `Keeper reported the evacuation`;
+    case "BtcBroadcast": return "Evacuation broadcast on signet";
+    case "BtcConfirmed": return `Confirmed in block ${d.blockHeight}`;
+    case "AttackerCountdown": return `Holding the old key: sweep in ${d.secondsLeft} s`;
+    case "AttackerSweep": return `Sweep attempt: ${d.result}`;
     default: return e.type;
   }
 }
@@ -35,73 +36,85 @@ export function Live({ events, planId }: { events: FeedEvent[]; planId: string |
   const shown = useMemo(() => events.filter((e) => !planId || !e.planId || e.planId === planId), [events, planId]);
   const focus = planId ?? [...events].reverse().find((e) => e.planId)?.planId ?? null;
   const plan = useQuery({ queryKey: ["plan", focus], queryFn: () => api<PlanView>(`/api/plans/${focus}`), enabled: !!focus, refetchInterval: 5000 });
+  const threshold = plan.data?.threshold ?? 3;
   const shares = events.filter((e) => e.type === "SharePosted" && e.planId === focus).length;
   const txid = (plan.data?.execution.txid ?? [...events].reverse().find((e) => e.type === "BtcBroadcast" && e.planId === focus)?.data.txid) as string | undefined;
   const tx = useQuery({ queryKey: ["btctx", txid], queryFn: () => fetch(`${MEMPOOL}/api/tx/${txid}`).then((r) => r.json()) as Promise<MempoolTx>, enabled: !!txid, refetchInterval: 20_000 });
   const tip = useQuery({ queryKey: ["tip"], queryFn: () => fetch(`${MEMPOOL}/api/blocks/tip/height`).then((r) => r.text()), enabled: !!tx.data?.status.confirmed, refetchInterval: 30_000 });
-  const attacker = events.filter((e) => e.source === "demo");
-  const lastAttack = attacker[attacker.length - 1];
+  const attack = events.filter((e) => e.source === "demo").at(-1);
 
-  // Outputs unchanged: the first k outputs of the broadcast tx pay the harbor exactly the planned values.
+  // Outputs unchanged: the broadcast tx's first k outputs pay the harbor exactly the planned values.
   const planned = plan.data?.outputs ?? [];
   const unchanged = tx.data && planned.length > 0 && planned.every((o, i) => tx.data!.vout[i]?.scriptpubkey_address === o.address && String(tx.data!.vout[i]?.value) === o.value);
   const confirmations = tx.data?.status.confirmed && tip.data ? Number(tip.data) - (tx.data.status.block_height ?? 0) + 1 : 0;
+  const received = planned.reduce((s, o) => s + Number(o.value), 0);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <div className="space-y-4 lg:col-span-2">
-        <Card title={`timeline${focus ? ` · plan ${short(focus)}` : ""}`}>
-          {shown.length === 0 && <p className="font-sans text-sm text-muted">Waiting for events: rung activation, triggers, shares and the signet broadcast appear here as they happen.</p>}
-          <ol className="space-y-1.5">
-            {shown.map((e) => (
-              <li key={e.id} className="grid grid-cols-[3.5rem_4.5rem_1fr_auto] items-start gap-2 border-b border-line/60 pb-1.5 text-xs">
-                <span className="text-muted">{SOURCE[e.source]}</span>
-                <span className="text-muted">{new Date(e.ts * 1000).toLocaleTimeString()}</span>
-                <span className="flex flex-wrap items-center gap-1.5">
-                  {describe(e)}
-                  {e.type === "RungBroken" && <Chip tone="warn">classical benchmark · {String(e.data.bits ?? 40)}-bit</Chip>}
+    <div className="space-y-14">
+      <section>
+        <Display>Lose the key,<br />not the coins.</Display>
+        <p className="mt-5 max-w-lg text-[17px] text-muted">Every step of the evacuation as it happens: the canary, the trigger, three keeper shares, and the coins landing at your harbor.</p>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+        <div className="space-y-2.5">
+          {shown.length === 0 && <Card><p className="text-[15px] text-muted">Waiting for events. Rung activation, triggers, shares and the signet broadcast appear here as they happen.</p></Card>}
+          {shown.map((e) => (
+            <div key={e.id} className="flex items-center justify-between gap-4 rounded-panel border border-edge bg-card px-4 py-3.5">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[15px] text-text">{describe(e)}</span>
+                  {e.type === "RungBroken" && <Pill tone="warn">Classical benchmark · {String(e.data.bits ?? 40)}-bit</Pill>}
                   {e.demo && <DemoChip />}
-                  {e.link && <a href={e.link} target="_blank" rel="noreferrer" className="text-accent underline decoration-line">link</a>}
-                </span>
-                <StatusChip status={e.status} />
-              </li>
-            ))}
-          </ol>
-        </Card>
-      </div>
-      <div className="space-y-4">
-        <Card title="shares">
-          <div className="text-2xl" aria-live="polite">{Math.min(shares, plan.data?.threshold ?? 3)}/{plan.data?.threshold ?? 3}</div>
-          <div className="mt-2 flex gap-1" aria-hidden>
-            {Array.from({ length: plan.data?.threshold ?? 3 }, (_, i) => <span key={i} className={`h-2 flex-1 ${i < shares ? "bg-ok" : "bg-surface2"}`} />)}
-          </div>
-          <p className="mt-2 text-xs text-muted">{plan.data ? plan.data.state : "no plan selected"}</p>
-        </Card>
-        <Card title="signet transaction">
-          {txid ? (
-            <div className="space-y-1 text-xs">
-              <ChainLink value={txid} kind="tx" chain="btc" />
-              <div className="flex flex-wrap gap-1">
-                {unchanged === undefined ? <Chip>checking outputs…</Chip> : unchanged ? <Chip tone="ok">outputs unchanged ✓</Chip> : <Chip tone="danger">outputs differ</Chip>}
-                <Chip tone={confirmations ? "ok" : "muted"} pulse={!confirmations}>{confirmations ? `${confirmations} confirmation(s)` : "in mempool"}</Chip>
+                </div>
+                <div className="mt-0.5 flex items-center gap-3 font-mono text-[12px] text-dim">
+                  <span>{SOURCE[e.source]}</span>
+                  <span>{new Date(e.ts * 1000).toLocaleTimeString()}</span>
+                  {e.link && <a href={e.link} target="_blank" rel="noreferrer" className="underline decoration-white/15 underline-offset-4 hover:text-text">view</a>}
+                </div>
               </div>
-              {tx.data && <div className="text-muted">keeper fee {tx.data.fee.toLocaleString()} sats (added by the keeper's own input)</div>}
-              {unchanged && confirmations > 0 && <p className="pt-1 text-ok">Funds at harbor · outputs unchanged · {confirmations} confirmation(s)</p>}
+              <StatusChip status={e.status} />
             </div>
-          ) : <p className="font-sans text-xs text-muted">No evacuation broadcast yet.</p>}
-        </Card>
-        <Card title={<span className="flex items-center gap-2">attacker <DemoChip /></span>}>
-          {lastAttack ? (
-            <div className="space-y-1 text-xs">
-              {lastAttack.type === "AttackerCountdown" ? (
-                <div className="text-2xl text-warn">{String(lastAttack.data.secondsLeft)} s</div>
-              ) : (
-                <div className={String(lastAttack.data.result).includes("empty") ? "text-ok" : "text-danger"}>sweep attempt: {String(lastAttack.data.result)}</div>
-              )}
-              <p className="text-muted">holds a copy of the exposed source key (demo script)</p>
+          ))}
+        </div>
+
+        <div className="space-y-6">
+          <Card title="Keeper shares" right={<span className="font-mono text-[13px] text-dim">{plan.data ? plan.data.state.toLowerCase().replace("_", " ") : "no plan"}</span>}>
+            <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${threshold}, minmax(0, 1fr))` }}>
+              {Array.from({ length: threshold }, (_, i) => (
+                <div key={i} className="rounded-panel border border-edge bg-tile px-3 py-3 font-mono">
+                  <div className="text-[12px] text-dim">{String(i + 1).padStart(2, "0")}</div>
+                  <div className={`mt-1 tracking-[0.25em] ${i < shares ? "text-lime" : "text-dim"}`} aria-hidden>••••••</div>
+                </div>
+              ))}
             </div>
-          ) : <p className="font-sans text-xs text-muted">Start <code className="font-mono">pnpm --filter @casa/tools attacker</code> to show the race.</p>}
-        </Card>
+            <p className="mt-3 font-mono text-[13px] text-muted" aria-live="polite">{Math.min(shares, threshold)} of {threshold} shares posted</p>
+          </Card>
+
+          <Card glow title="Harbor" right={txid ? (confirmations ? <Pill tone="lime">{confirmations} confirmation{confirmations === 1 ? "" : "s"}</Pill> : <Pill pulse>In mempool</Pill>) : <Pill>Waiting</Pill>}>
+            <span className="inline-flex items-center gap-2 rounded-panel border border-edge bg-chip px-3 py-2 text-[15px]"><HexIcon />Bitcoin signet</span>
+            <div className="mt-4 font-mono text-[36px] leading-none text-text">{txid ? received.toLocaleString() : "0"}<span className="ml-2 text-[15px] text-dim">sats</span></div>
+            <Panel className="mt-4">
+              <div className="text-[13px] text-muted">Evacuation transaction</div>
+              <div className="mt-0.5">{txid ? <ChainLink value={txid} kind="tx" chain="btc" n={10} /> : <span className="font-mono text-[13px] text-dim">not broadcast yet</span>}</div>
+            </Panel>
+            {txid && (
+              <ul className="mt-3 divide-y divide-white/5 text-[14px]">
+                <li className="flex justify-between py-2.5"><span className="text-text">Outputs</span>{unchanged === undefined ? <span className="text-muted">checking…</span> : unchanged ? <span className="text-lime">unchanged ✓</span> : <span className="text-danger">differ ✗</span>}</li>
+                <li className="flex justify-between py-2.5"><span className="text-text">Keeper fee</span><span className="font-mono text-muted">{tx.data ? `${tx.data.fee.toLocaleString()} sats` : "…"}</span></li>
+              </ul>
+            )}
+            <p className="mt-3 text-center text-[14px] text-muted">{unchanged && confirmations > 0 ? "Funds at harbor. Outputs unchanged." : "The destination was fixed when the plan was sealed."}</p>
+          </Card>
+
+          <Card title={<span className="flex items-center gap-2">Attacker <DemoChip /></span>}>
+            {attack ? (
+              attack.type === "AttackerCountdown"
+                ? <div><div className="font-mono text-[40px] leading-none text-warn">{String(attack.data.secondsLeft)}s</div><p className="mt-2 text-[14px] text-muted">Holds a copy of the exposed key. Sweep attempt when the timer ends.</p></div>
+                : <div><div className={`text-[20px] ${String(attack.data.result).includes("empty") ? "text-lime" : "text-danger"}`}>Sweep attempt: {String(attack.data.result)}</div><p className="mt-2 text-[14px] text-muted">By the time the attacker has the key, there is nothing left to take.</p></div>
+            ) : <p className="text-[14px] text-muted">Start <span className="font-mono text-text">pnpm --filter @casa/tools attacker</span> to show the race.</p>}
+          </Card>
+        </div>
       </div>
     </div>
   );

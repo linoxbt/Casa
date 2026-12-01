@@ -1,18 +1,22 @@
-// Design tokens: spec App. F.1 (dark terminal style, one teal accent, corner-bracket cards).
+// Visual language adapted from the free Framer template "Held Crypto Wallet" (self-custody), rebuilt
+// in our own code: near-black surfaces, large light headings with tight tracking, mono numerals,
+// rounded cards with hairline borders, pill buttons, one lime accent used sparingly.
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        bg: "#07090D", surface: "#0D1117", surface2: "#141A22", line: "#1F2A36",
-        text: "#E6EDF3", muted: "#7D8B99", accent: "#2EE6C5", warn: "#F2B84B", danger: "#FF5C5C", ok: "#3DDC84",
+        bg: "#0A0A0A", card: "#0E0E10", panel: "#19191B", chip: "#232326", tile: "#1C1C1E",
+        edge: "rgba(255,255,255,0.08)", text: "#FDFDFD", muted: "#9B9C9B", dim: "#6F6F70",
+        lime: "#D1EE58", moss: "#3A5027", glow: "#2E331F", danger: "#FF6B5B", warn: "#E8B54B",
       },
       fontFamily: {
-        mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
-        sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ['"Inter Variable"', "Inter", "ui-sans-serif", "system-ui", "-apple-system", "sans-serif"],
+        mono: ['"JetBrains Mono Variable"', '"JetBrains Mono"', '"SF Mono"', "ui-monospace", "Menlo", "monospace"],
       },
-      borderRadius: { DEFAULT: "2px" },
-      maxWidth: { main: "1120px" },
+      letterSpacing: { display: "-0.045em", tightish: "-0.02em" },
+      borderRadius: { card: "22px", panel: "12px" },
+      maxWidth: { page: "1040px" },
     },
   },
 };

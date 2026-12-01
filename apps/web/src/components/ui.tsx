@@ -1,14 +1,14 @@
 import { useState, type ReactNode } from "react";
 import { EXPLORER, MEMPOOL, short } from "../api";
+import { Arrow } from "./icons";
 
-export function Card({ title, right, children, className = "" }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
+/** Rounded card with a hairline border; `glow` adds the olive light in the top-right corner. */
+export function Card({ title, right, children, className = "", glow = false }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; glow?: boolean }) {
   return (
-    <section className={`card ${className}`}>
-      <span className="br-tr" />
-      <span className="br-bl" />
+    <section className={`rounded-card border border-edge bg-card p-6 ${glow ? "card-glow" : ""} ${className}`}>
       {(title || right) && (
-        <header className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-xs uppercase tracking-widest text-muted">{title}</h2>
+        <header className="mb-4 flex items-start justify-between gap-3">
+          <h2 className="text-[15px] font-medium text-text">{title}</h2>
           {right}
         </header>
       )}
@@ -17,35 +17,41 @@ export function Card({ title, right, children, className = "" }: { title?: React
   );
 }
 
+/** Inner panel (the template's address box). */
+export const Panel = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
+  <div className={`rounded-panel border border-edge bg-panel px-4 py-3 ${className}`}>{children}</div>
+);
+
 const TONES = {
-  accent: "border-accent text-accent", ok: "border-ok text-ok", warn: "border-warn text-warn",
-  danger: "border-danger text-danger", muted: "border-line text-muted",
+  lime: "border-moss text-lime", ok: "border-moss text-lime", warn: "border-warn/40 text-warn",
+  danger: "border-danger/50 text-danger", muted: "border-edge text-muted", accent: "border-moss text-lime",
 } as const;
 export type Tone = keyof typeof TONES;
 
-/** Every chip has a text label: never colour alone (F.4). */
-export function Chip({ tone = "muted", children, pulse = false, title }: { tone?: Tone; children: ReactNode; pulse?: boolean; title?: string }) {
+/** Status pill. Always a text label, never colour alone. */
+export function Pill({ tone = "muted", children, pulse = false, title }: { tone?: Tone; children: ReactNode; pulse?: boolean; title?: string }) {
   return (
-    <span title={title} className={`inline-flex items-center gap-1 border px-1.5 py-0.5 text-[11px] uppercase tracking-wider ${TONES[tone]} ${pulse ? "pulse" : ""}`}>
+    <span title={title} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-chip/60 px-2.5 py-1 text-[12px] ${TONES[tone]} ${pulse ? "breathe" : ""}`}>
       {children}
     </span>
   );
 }
+export const Chip = Pill;
 
-/** SSE status → chip (F.4): pending muted+pulse, verified ok, actionable warn, informational muted. */
+/** SSE status → pill: pending (muted, breathing), verified (lime), actionable (amber), informational (muted). */
 export function StatusChip({ status }: { status: "pending" | "verified" | "actionable" | "informational" }) {
-  const map = { pending: ["muted", true], verified: ["ok", false], actionable: ["warn", false], informational: ["muted", false] } as const;
-  const [tone, pulse] = map[status];
-  return <Chip tone={tone} pulse={pulse}>{status}</Chip>;
+  const map = { pending: ["muted", true, "Pending"], verified: ["lime", false, "Verified"], actionable: ["warn", false, "Action needed"], informational: ["muted", false, "Info"] } as const;
+  const [tone, pulse, label] = map[status];
+  return <Pill tone={tone} pulse={pulse}>{label}</Pill>;
 }
 
-export const DemoChip = () => <Chip tone="warn" title="value produced by a demo script">demo</Chip>;
+export const DemoChip = () => <Pill tone="warn" title="value produced by a demo script">Demo</Pill>;
 
-/** Every chain value links to its source (F.4). */
+/** Every chain value links to its explorer. */
 export function ChainLink({ value, kind, chain = "qore", n = 6 }: { value: string; kind: "tx" | "address"; chain?: "qore" | "btc"; n?: number }) {
   const href = chain === "btc" ? `${MEMPOOL}/${kind}/${value}` : `${EXPLORER}/${kind}/${value}`;
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="text-accent underline decoration-line underline-offset-2 hover:decoration-accent">
+    <a href={href} target="_blank" rel="noreferrer" className="font-mono text-[13px] text-text/90 underline decoration-white/15 underline-offset-4 hover:decoration-lime">
       {short(value, n)}
     </a>
   );
@@ -54,46 +60,69 @@ export function ChainLink({ value, kind, chain = "qore", n = 6 }: { value: strin
 export function Copy({ value }: { value: string }) {
   const [done, setDone] = useState(false);
   return (
-    <button
-      type="button"
-      className="text-muted hover:text-text"
-      aria-label={`copy ${value}`}
-      onClick={() => navigator.clipboard?.writeText(value).then(() => { setDone(true); setTimeout(() => setDone(false), 1200); })}
-    >
+    <button type="button" className="text-[12px] text-dim hover:text-text" aria-label={`copy ${value}`}
+      onClick={() => navigator.clipboard?.writeText(value).then(() => { setDone(true); setTimeout(() => setDone(false), 1200); })}>
       {done ? "copied" : "copy"}
     </button>
   );
 }
 
-export function Button({ children, tone = "accent", ...p }: { tone?: Tone } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const t = { accent: "border-accent text-accent hover:bg-accent/10", danger: "border-danger text-danger hover:bg-danger/10", warn: "border-warn text-warn hover:bg-warn/10", ok: "border-ok text-ok hover:bg-ok/10", muted: "border-line text-muted hover:text-text" }[tone];
+/** Pill button. `primary` is the template's moss-bordered "Open Held →" style. */
+export function Button({ children, tone = "plain", arrow = false, ...p }: { tone?: "primary" | "plain" | "danger" | "warn" | "ghost"; arrow?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  const t = {
+    primary: "border-moss bg-[#0f140b] text-text hover:border-lime/60",
+    plain: "border-edge bg-chip/70 text-text hover:bg-chip",
+    danger: "border-danger/50 bg-danger/5 text-danger hover:bg-danger/10",
+    warn: "border-warn/40 bg-warn/5 text-warn hover:bg-warn/10",
+    ghost: "border-transparent text-muted hover:text-text",
+  }[tone];
   return (
-    <button type="button" {...p} className={`border px-3 py-1.5 text-xs uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-40 ${t} ${p.className ?? ""}`}>
+    <button type="button" {...p} className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[14px] transition disabled:cursor-not-allowed disabled:opacity-35 ${t} ${p.className ?? ""}`}>
       {children}
+      {arrow && <Arrow />}
     </button>
   );
 }
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
-    <label className="flex flex-col gap-1 text-xs">
-      <span className="uppercase tracking-wider text-muted">{label}</span>
+    <label className="flex flex-col gap-1.5 text-[13px]">
+      <span className="text-muted">{label}</span>
       {children}
-      {hint && <span className="font-sans text-[11px] text-muted">{hint}</span>}
+      {hint && <span className="text-[12px] text-dim">{hint}</span>}
     </label>
   );
 }
 
-export const inputCls = "border border-line bg-surface2 px-2 py-1.5 text-sm text-text placeholder:text-muted";
+export const inputCls = "rounded-full border border-edge bg-panel px-4 py-2 font-mono text-[13px] text-text placeholder:text-dim focus:border-moss";
 
-export function ConfirmDialog(p: { title: string; body: ReactNode; confirmLabel: string; tone?: Tone; onConfirm: () => void; onCancel: () => void; busy?: boolean }) {
+/** Numbered step list, like the template's "01 Amount / 02 Address / 03 Send". */
+export function Steps({ items }: { items: [string, string][] }) {
   return (
-    <div role="dialog" aria-modal="true" aria-label={p.title} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <Card title={p.title} className="w-full max-w-2xl">
-        <div className="space-y-3 text-sm">{p.body}</div>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button tone="muted" onClick={p.onCancel} disabled={p.busy}>Back</Button>
-          <Button tone={p.tone ?? "danger"} onClick={p.onConfirm} disabled={p.busy}>{p.busy ? "signing…" : p.confirmLabel}</Button>
+    <ol className="space-y-3">
+      {items.map(([t, d], i) => (
+        <li key={t} className="grid grid-cols-[2.25rem_1fr] gap-x-2">
+          <span className="pt-0.5 font-mono text-[12px] text-dim">{String(i + 1).padStart(2, "0")}</span>
+          <span><span className="block text-[15px] text-text">{t}</span><span className="text-[14px] text-muted">{d}</span></span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Large display heading: light weight, tight tracking. */
+export const Display = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
+  <h1 className={`text-[44px] font-light leading-[1.02] tracking-display text-text md:text-[56px] ${className}`}>{children}</h1>
+);
+
+export function ConfirmDialog(p: { title: string; body: ReactNode; confirmLabel: string; tone?: "danger" | "primary" | "warn"; onConfirm: () => void; onCancel: () => void; busy?: boolean }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-label={p.title} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+      <Card title={p.title} className="w-full max-w-2xl" glow>
+        <div className="space-y-3 text-[14px] text-muted">{p.body}</div>
+        <div className="mt-6 flex justify-end gap-2">
+          <Button tone="ghost" onClick={p.onCancel} disabled={p.busy}>Back</Button>
+          <Button tone={p.tone ?? "danger"} onClick={p.onConfirm} disabled={p.busy} arrow>{p.busy ? "Signing…" : p.confirmLabel}</Button>
         </div>
       </Card>
     </div>
@@ -103,5 +132,5 @@ export function ConfirmDialog(p: { title: string; body: ReactNode; confirmLabel:
 export function ErrorLine({ error }: { error: unknown }) {
   if (!error) return null;
   const e = error as { code?: string; message?: string };
-  return <p role="alert" className="mt-2 text-xs text-danger">{e.code ? `${e.code}: ` : ""}{e.message ?? String(error)}</p>;
+  return <p role="alert" className="mt-3 text-[13px] text-danger">{e.code ? `${e.code}: ` : ""}{e.message ?? String(error)}</p>;
 }

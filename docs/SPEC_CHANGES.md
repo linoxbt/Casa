@@ -335,9 +335,24 @@ and the live testnet on 1 December 2026.
   plus the soft-cancel warning), and `POST /api/plans/:id/revoke` (needs `confirm`).
 - **Same origin.** `casa serve` also serves `apps/web/dist`, so there's no CORS and no second
   server. In development, Vite proxies `/api`.
+- **Visual design (owner's decision, 1 Dec): Appendix F's terminal style is replaced.** The owner
+  asked for a style taken from a Framer Marketplace template that relates to what Casa does. The
+  pick is **Held Crypto Wallet** (free; https://walletcrypto.framer.website/), a Bitcoin
+  self-custody wallet whose message, "private keys stay on this device", is Casa's.
+  - Its visual language is rebuilt in our own React and Tailwind code; no template code or assets
+    are used. That means near-black surfaces, light Inter headlines with tight tracking, mono
+    numerals and addresses, rounded hairline cards with an olive glow, moss-bordered pill buttons,
+    and one lime accent.
+  - Casa-specific mappings: the wallet card becomes the source address with exposure evidence; the
+    numbered "01 · 02 · 03" steps become pre-sign, seal, release; the masked recovery-phrase tiles
+    become keeper share tiles ("Sealed until a trigger."); "Lose the phone, not the coins." becomes
+    "Lose the key, not the coins."
+  - App. F.4's behaviour rules still hold: text on every status pill, links on chain values, demo
+    labels, no signing in the browser, visible focus, reduced motion.
 - **UI stack.** Vite, React 18, TypeScript, Tailwind and TanStack Query, as in §3.4. shadcn/ui isn't
   used: about ten small components cover Appendix F. Fonts fall back to the system monospace and
-  sans stacks, with no external font requests.
+  sans stacks, with no external font requests. Since the redesign, Inter and JetBrains Mono
+  are bundled with Fontsource, so there are still no external font requests.
 
 ## Tests
 
