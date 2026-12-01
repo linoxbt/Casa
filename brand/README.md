@@ -2,7 +2,7 @@
 
 ## The mark
 
-A round arch of five stones on two jambs, with one lime keystone.
+A round arch of five stones on two jambs, with one brass keystone.
 
 - **Five stones, five keepers.** The arch stands only because the stones lean on each other:
   no single keeper holds the escape.

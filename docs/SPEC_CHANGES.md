@@ -350,7 +350,7 @@ and the live testnet on 1 December 2026.
     - Landing (`#/`, `src/landing/`) follows Held's order. The nav has the logo, centred links and
       an "Open Casa →" pill. The hero has a three-line Manrope Light headline and an example
       sealed-plan card in the place of Held's wallet card. "Hold it here." becomes "Is your key
-      already out?": a mono address, a giant lime mono figure ("Day 0" / "At spend") and three
+      already out?": a mono address, a giant mono figure in the accent colour ("Day 0" / "At spend") and three
       top-border tabs (P2PK, P2TR, P2WPKH). "Keys do not leave." becomes "Nobody holds the
       escape.", with key-values beside a moving band of icons. "You sign the send." becomes "You
       sign the escape once.", with steps 01–03 beside status rows. The recovery-phrase card
