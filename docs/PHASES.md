@@ -11,7 +11,7 @@ accounts.
 |---|---|---|---|
 | — | Contracts v1.2 + Foundry tests, repo scaffold | offline | **Done.** `forge test` green (62 tests) |
 | 0 | Foundations: `@casa/core`, cross-language vectors V1–V3, Coalmine curve and solver | offline | **Done.** 69 Foundry + 33 TS tests green, V3 also in Python; `rung-40.json` reproducible; solver ≈ 3 s |
-| 1 | `@casa/btc` offline: scan logic, harbor rules, `presign`, `attachFeeAndFinalize`, `verifyUserSignatures`, revoke builder; invariants B1–B5 | offline | B1–B5 green with local keys |
+| 1 | `@casa/btc` offline: scan logic, harbor rules, `presign`, `attachFeeAndFinalize`, `verifyUserSignatures`, revoke builder; invariants B1–B5 | offline | **Done.** 53 tests green; B1–B5 also checked with an independent sighash implementation |
 | 2 | Identities and spikes: `@casa/qore` (identity files, PQC/KEM registration, windows, QoreSeal); create the 9 identities; Spike A (QoreSeal ×5) and Spike B (signet SINGLE\|ACP + keeper input) | testnet | Spike A and B pass, or the documented fallbacks (§17) are chosen |
 | 3 | Deploy: deployer window, `Deploy.s.sol` on qorechain-diana, explorer links, keepers `register()` | testnet | Addresses in `deployments/` and the README |
 | 4 | Owner CLI (`init`, `register`, `window`, `scan`, `harbor check`, `keepers`, `plan create`, `heartbeat`, `panic`, `approve`, `cancel`, `revoke`) and keeper daemon (§9) | testnet | **E1** panic path confirmed on signet |
@@ -53,6 +53,16 @@ python3 tools/coalmine/check_vectors.py          # needs: pip install cypari2==2
 pnpm --filter @casa/tools vectors                # regenerate vectors after a change in @casa/core
 pnpm --filter @casa/tools abi                    # regenerate packages/core/src/abi.ts after forge build
 ```
+
+### Phase 1 result
+
+| Check | Result |
+|---|---|
+| `@casa/btc` tests | 53 passed: B1–B5 for 1, 3 and 7 inputs at 1–50 sat/vB, partial evacuation, revocation, Esplora client (mocked), offline E1 data path |
+| Independent signature check | every user and keeper signature re-verified with the BIP-143 digest from `@scure/btc-signer` |
+| Spec changes | SPEC_CHANGES §7: partial evacuation, `outputsCommitment` inside `attachFeeAndFinalize`, broadcast error mapping |
+
+Not covered offline: relay on the real signet network. That is Spike B in phase 2.
 
 ## If time runs short
 

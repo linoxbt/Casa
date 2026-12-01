@@ -187,6 +187,43 @@ The spec left these choices open or contradicted itself. Each is now fixed by co
 - **Reveal gas.** One `ModArith.mul` on the 40-bit rung costs under 0.5 M gas
   (`Vectors.t.sol::test_rung40_mulGas`), far below `tx_max_gas`.
 
+## 7. Bitcoin adapter changes made in Phase 1
+
+- **Partial evacuation (§7.4 step 2).** Every user pair (input i, output i) is independently
+  valid. `SIGHASH_SINGLE|ANYONECANPAY` commits to the input's outpoint, amount and sequence and to
+  the output at the same index, but not to the index itself. So once a plan is released, anyone can
+  broadcast some of the pairs. If someone does, the keeper's full transaction fails with "missing
+  inputs". In v1.1 the keeper then stopped ("already moved"), and the remaining coins stayed at the
+  exposed address.
+  
+  New step 2: check `outspend` for each user input. If all are spent, report "already moved" and
+  stop. If only some are, finalize the unspent pairs with
+  `attachFeeAndFinalize({ …, onlyPairs })` and report "partially moved". The outputs commitment is
+  still checked over the full set first.
+- **`attachFeeAndFinalize` takes `outputsCommitment` (App. C.3).** B4 is enforced inside the
+  signing function: it refuses to sign unless outputs 0..k−1 hash to the on-chain commitment and
+  every user signature verifies. It also returns `vsize`, `feeRate` and `pairs`.
+- **What a keeper can't change (§7.3).** BIP-143 always commits to the transaction's version and
+  locktime, and `SIGHASH_SINGLE|ANYONECANPAY` also commits to each user input's sequence. A keeper
+  must keep version 2, locktime 0 and sequence `0xfffffffd` on user inputs. Tests check that
+  changing any of them breaks a user signature.
+- **The partial transaction alone isn't standard.** Its fee is zero, so only a keeper-finalized
+  transaction can be relayed.
+- **Dust (§7.3).** `presign` refuses UTXOs below 294 sats (P2WPKH dust), because the paired
+  output would be dust. The CLI leaves them out and says so. A plan holds at most 100 UTXOs.
+- **Broadcast errors (§9.5).**
+  - "already in mempool or chain" → done.
+  - "missing inputs" → `AlreadyMovedError`.
+  - A mempool conflict, or a refused replacement → `MempoolConflictError`. The keeper must then
+    look at the conflicting transaction: another keeper's version of the same plan (same user
+    outputs) means done; anything else is the RBF race in §5.8.
+- **Fee route (§3.5).** `/v1/fees/recommended` is mempool.space-specific. On a plain Esplora
+  fallback, the client uses `GET /fee-estimates` (the 1-block target).
+- **P2PK scanning (§7.1).** P2PK outputs have no address, so `scanAddress` can't find them.
+  `classifyLockingScript` flags them from the raw locking script instead.
+- **Revocation.** `buildRevocation` spends every source UTXO with `SIGHASH_ALL` to a fresh
+  address. That transaction conflicts with the pre-signed one (SPEC_CHANGES §2).
+
 ## Tests
 
 `forge test` in `contracts/` runs 69 tests:
@@ -199,6 +236,12 @@ The spec left these choices open or contradicted itself. Each is now fixed by co
 - **Vectors:** V1–V3 against `contracts/test/vectors.json`, plus checks on the 40-bit rung
   parameters.
 
-`pnpm -r test` runs another 33 TypeScript tests: K1, the identifier layouts, V1–V3 in
-TypeScript, curve-generation determinism, and the solver. `tools/coalmine/check_vectors.py`
+`pnpm -r test` runs another 86 TypeScript tests:
+
+- **`@casa/core` and tools (33):** K1, the identifier layouts, V1–V3 in TypeScript,
+  curve-generation determinism, and the solver.
+- **`@casa/btc` (53):** B1–B5 for 1, 3 and 7 inputs at 1–50 sat/vB, partial evacuation,
+  revocation, the Esplora client, and an offline run of the E1 data path. Every signature is
+  re-checked with the BIP-143 digest from `@scure/btc-signer`, an implementation independent of
+  bitcoinjs-lib. `tools/coalmine/check_vectors.py`
 checks V3 again with PARI/GP.
