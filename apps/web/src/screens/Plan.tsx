@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, post, short, type Keeper, type PlanSummary, type PlanView, type Rung } from "../api";
 import { Button, Card, ChainLink, ConfirmDialog, DemoChip, Display, ErrorLine, Field, Panel, Pill, Steps, inputCls, type Tone } from "../components/ui";
+import { READ_ONLY_NOTE, useReadOnly } from "../mode";
 
 const POLICY = {
   MONITOR: { label: "Warn me only", help: "A broken Coalmine rung is recorded as an advisory. Nothing moves." },
@@ -63,6 +64,7 @@ function Segmented<T extends string>({ value, options, onChange, label }: { valu
 
 function CreatePlanForm({ onCreated }: { onCreated: (id: string) => void }) {
   const qc = useQueryClient();
+  const readOnly = useReadOnly();
   const keepers = useQuery({ queryKey: ["keepers"], queryFn: () => api<Keeper[]>("/api/keepers") });
   const coalmine = useQuery({ queryKey: ["coalmine"], queryFn: () => api<{ rungs: Rung[] }>("/api/coalmine") });
   const usable = useMemo(() => (keepers.data ?? []).filter((k) => k.active && k.cardValid && k.name), [keepers.data]);
@@ -146,7 +148,8 @@ function CreatePlanForm({ onCreated }: { onCreated: (id: string) => void }) {
           </Field>
         </div>
         <div className="md:col-span-2">
-          <Button type="submit" tone="primary" arrow disabled={!valid || create.isPending}>{create.isPending ? "Pre-signing, sealing, sending…" : "Seal plan"}</Button>
+          <Button type="submit" tone="primary" arrow disabled={readOnly || !valid || create.isPending}>{create.isPending ? "Pre-signing, sealing, sending…" : "Seal plan"}</Button>
+          {readOnly && <p className="mt-3 text-[13px] text-dim">{READ_ONLY_NOTE}</p>}
           <ErrorLine error={create.error} />
         </div>
       </form>
@@ -158,6 +161,7 @@ type Act = "heartbeat" | "panic" | "approve" | "cancel" | "revoke";
 
 function PlanDetail({ planId }: { planId: string }) {
   const qc = useQueryClient();
+  const readOnly = useReadOnly();
   const plan = useQuery({ queryKey: ["plan", planId], queryFn: () => api<PlanView>(`/api/plans/${planId}`), refetchInterval: 5000 });
   const [confirm, setConfirm] = useState<Act | null>(null);
   const message = useQuery({
@@ -171,7 +175,7 @@ function PlanDetail({ planId }: { planId: string }) {
   });
   const p = plan.data;
   if (!p) return <Card title="Plan"><p className="breathe text-[14px] text-muted">Loading…</p><ErrorLine error={plan.error} /></Card>;
-  const can = {
+  const can = readOnly ? { heartbeat: false, panic: false, approve: false, cancel: false, revoke: false } : {
     heartbeat: p.triggers.includes("HEARTBEAT") && ["ACTIVE", "PENDING_APPROVAL"].includes(p.state),
     panic: ["ACTIVE", "PENDING_APPROVAL"].includes(p.state),
     approve: p.state === "PENDING_APPROVAL",
@@ -220,6 +224,7 @@ function PlanDetail({ planId }: { planId: string }) {
       </Card>
 
       <Card title="Outputs, fixed when the plan was sealed">
+        {p.outputs.length === 0 && <p className="py-2 text-[14px] text-muted">The outputs are inside the sealed bundle; only their commitment is public until release.</p>}
         <ul className="divide-y divide-white/5">
           {p.outputs.map((o, i) => (
             <li key={i} className="flex items-center justify-between gap-3 py-3">
@@ -240,7 +245,7 @@ function PlanDetail({ planId }: { planId: string }) {
           <Button tone="plain" onClick={() => run("cancel")} disabled={!can.cancel}>Cancel</Button>
           <Button tone="ghost" onClick={() => run("revoke")} disabled={!can.revoke}>Revoke on Bitcoin</Button>
         </div>
-        <p className="mt-4 text-[13px] text-dim">Nothing leaves until you sign. Cancel stops honest keepers; only a revoke makes the pre-signed transaction invalid.</p>
+        <p className="mt-4 text-[13px] text-dim">{readOnly ? READ_ONLY_NOTE : "Nothing leaves until you sign. Cancel stops honest keepers; only a revoke makes the pre-signed transaction invalid."}</p>
         <ErrorLine error={!confirm && act.error} />
       </Card>
 

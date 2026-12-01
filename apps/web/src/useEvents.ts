@@ -6,11 +6,13 @@ export function useEvents() {
   const [events, setEvents] = useState<FeedEvent[]>([]);
   const [connected, setConnected] = useState(false);
   useEffect(() => {
-    if (!getToken()) return;
-    const es = new EventSource(`/api/events?token=${encodeURIComponent(getToken())}`);
+    // The local server needs the token; the read-only preview ignores it.
+    const es = new EventSource(getToken() ? `/api/events?token=${encodeURIComponent(getToken())}` : "/api/events");
     const seen = new Set<string>();
     es.onopen = () => setConnected(true);
-    es.onerror = () => setConnected(false);
+    // The hosted preview ends each stream after ~25 s and the browser reconnects: only a closed
+    // stream counts as offline.
+    es.onerror = () => setConnected(es.readyState !== EventSource.CLOSED);
     es.onmessage = (m) => {
       const e = JSON.parse(m.data) as FeedEvent;
       if (seen.has(e.id)) return;

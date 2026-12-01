@@ -12,3 +12,4 @@ inbox/
 contracts/out/
 contracts/cache/
 contracts/broadcast/
+apps/cli/.preview/

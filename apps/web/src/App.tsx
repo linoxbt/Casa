@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ReadOnlyContext, READ_ONLY_NOTE, fetchMode } from "./mode";
 import { useQuery } from "@tanstack/react-query";
 import { api, getToken, setToken, short, type Identity } from "./api";
 import { useEvents } from "./useEvents";
@@ -32,6 +33,8 @@ function TokenGate({ onSet }: { onSet: () => void }) {
 
 export function App() {
   const [ready, setReady] = useState(!!getToken());
+  const [mode, setMode] = useState<{ readOnly: boolean } | null>(null);
+  useEffect(() => { fetchMode().then(setMode); }, []);
   const [screen, setScreen] = useState<ScreenKey>(() => (location.hash.slice(1) as ScreenKey) || "exposure");
   const [planId, setPlanId] = useState<string | null>(null);
   useEffect(() => {
@@ -44,11 +47,16 @@ export function App() {
     return () => removeEventListener("keydown", onKey);
   }, []);
   useEffect(() => { location.hash = screen; }, [screen]);
-  if (!ready) return <TokenGate onSet={() => setReady(true)} />;
-  return <Shell screen={screen} setScreen={setScreen} planId={planId} setPlanId={setPlanId} />;
+  if (!mode) return null;
+  if (!mode.readOnly && !ready) return <TokenGate onSet={() => setReady(true)} />;
+  return (
+    <ReadOnlyContext.Provider value={mode.readOnly}>
+      <Shell screen={screen} setScreen={setScreen} planId={planId} setPlanId={setPlanId} readOnly={mode.readOnly} />
+    </ReadOnlyContext.Provider>
+  );
 }
 
-function Shell(p: { screen: ScreenKey; setScreen: (s: ScreenKey) => void; planId: string | null; setPlanId: (id: string | null) => void }) {
+function Shell(p: { screen: ScreenKey; setScreen: (s: ScreenKey) => void; planId: string | null; setPlanId: (id: string | null) => void; readOnly: boolean }) {
   const id = useQuery({ queryKey: ["identity"], queryFn: () => api<Identity>("/api/identity"), refetchInterval: 15_000 });
   const { events, connected } = useEvents();
   const pqOk = id.data?.pqc?.registered && id.data.pqc.matches;
@@ -74,6 +82,14 @@ function Shell(p: { screen: ScreenKey; setScreen: (s: ScreenKey) => void; planId
           )}
         </div>
       </header>
+      {p.readOnly && (
+        <div className="mx-auto mt-5 max-w-page px-6">
+          <div className="flex flex-wrap items-center gap-3 rounded-panel border border-moss bg-[#0f140b] px-4 py-2.5 text-[13px] text-text">
+            <Pill tone="lime">Read-only preview</Pill>
+            <span className="text-muted">{READ_ONLY_NOTE} Live data from the qorechain-diana testnet and Bitcoin signet.</span>
+          </div>
+        </div>
+      )}
       {id.data && (
         <div className="mx-auto mt-3 flex max-w-page flex-wrap items-center gap-x-5 gap-y-1 px-6 font-mono text-[12px] text-dim">
           <span className={pqOk ? "text-lime" : ""}>ML-DSA-87 {pqOk ? "registered" : id.data.pqc?.registered ? "key mismatch" : "not registered yet"}</span>

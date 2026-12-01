@@ -13,10 +13,14 @@
     "start": "tsx src/main.ts"
   },
   "dependencies": {
-    "@casa/core": "workspace:*",
     "@casa/btc": "workspace:*",
+    "@casa/core": "workspace:*",
     "@casa/qore": "workspace:*",
-    "viem": "2.58.8",
-    "@qorechain/qoreseal": "0.1.0"
+    "@qorechain/qoreseal": "0.1.0",
+    "viem": "2.58.8"
+  },
+  "devDependencies": {
+    "@bitcoinerlab/secp256k1": "1",
+    "esbuild": "0.25"
   }
 }

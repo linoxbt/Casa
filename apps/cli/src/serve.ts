@@ -38,7 +38,7 @@ const MIME: Record<string, string> = { ".html": "text/html", ".js": "text/javasc
 
 export async function serve(port: number) {
   const token = randomBytes(24).toString("hex");
-  const hub = new EventHub();
+  const hub = new EventHub({ d: O.deployments() });
   await hub.start();
   const web = join(repoRoot(), "apps", "web", "dist");
 
@@ -60,6 +60,7 @@ export async function serve(port: number) {
         res.writeHead(200, { "content-type": MIME[extname(target)] ?? "application/octet-stream" });
         return res.end(readFileSync(target));
       }
+      if (path === "/api/mode") return json(res, 200, { readOnly: false });
       if (!authed(req, url)) return fail(res, 401, "BAD_REQUEST", "missing or wrong bearer token");
 
       if (path === "/api/events" && req.method === "GET") {

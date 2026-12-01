@@ -354,6 +354,29 @@ and the live testnet on 1 December 2026.
   sans stacks, with no external font requests. Since the redesign, Inter and JetBrains Mono
   are bundled with Fontsource, so there are still no external font requests.
 
+## 13. Hosted read-only preview
+
+- **What it is.** https://casa-preview-pi.vercel.app (Vercel project `casa-preview`, team
+  `linoxbt1`). The dashboard plus `apps/cli/src/readonly.ts` bundled as one function. It holds
+  **no keys**: its baked config (`apps/cli/scripts/preview-config.ts`) carries only deployments,
+  keeper recipient cards, and the owner's and signet addresses. Every write route returns
+  `403 READ_ONLY`, and the dashboard asks `/api/mode`, skips the token screen and disables every
+  signing action.
+- **Secret checks.** The config generator refuses secret-named fields, and both it and
+  `scripts/check-bundle.ts` verify that no mnemonic or WIF from the identity directory appears in
+  the config or anywhere in the built output.
+- **Serverless differences.**
+  - The SSE feed streams for 25 s from the last 20,000 blocks; EventSource reconnects and
+    de-duplicates by id.
+  - Plans are listed from public `PlanCreated` logs (the owner is an indexed topic).
+  - Plan outputs stay hidden until release (only the commitment is public).
+  - Keeper ACKs aren't shown (they come from local keeper health endpoints).
+  - The bundle aliases `tiny-secp256k1` to the pure-JS `@bitcoinerlab/secp256k1` (§3.4). The
+    preview never signs; the local CLI and keepers still use `tiny-secp256k1`.
+- **Rebuild and redeploy.** `pnpm --filter @casa/web build`, then in `apps/cli`:
+  `tsx scripts/preview-config.ts && node scripts/build-preview.mjs && tsx scripts/check-bundle.ts`.
+  Then upload `.preview/out` to Vercel.
+
 ## Tests
 
 `forge test` in `contracts/` runs 69 tests:

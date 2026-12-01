@@ -4,9 +4,9 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Hex } from "viem";
-import { Policy, TriggerKind, coalmineRegistryAbi } from "@casa/core";
+import { Policy, TriggerKind, coalmineRegistryAbi, type Deployments } from "@casa/core";
 import { decodeCasaLog, getLogsChunked, loadConfig, publicClient, repoRoot, type CasaEvent } from "@casa/qore";
-import { deployments, esplora, mempoolTx } from "./owner.js";
+import { esplora, mempoolTx } from "./owner.js";
 
 export type Status = "pending" | "verified" | "actionable" | "informational";
 export interface FeedEvent {
@@ -42,6 +42,16 @@ export class EventHub {
   private demoOffset = 0;
   private watched = new Set<string>();
   private cfg = loadConfig();
+  private d: Deployments;
+  private fromBlock?: bigint;
+  private demoPath: string | null;
+
+  /** `demoPath` null disables demo events; `fromBlock` limits the backfill (default: the deploy block). */
+  constructor(opts: { d: Deployments; fromBlock?: bigint; demoPath?: string | null }) {
+    this.d = opts.d;
+    this.fromBlock = opts.fromBlock;
+    this.demoPath = opts.demoPath === undefined ? join(repoRoot(), "state", "demo-events.jsonl") : opts.demoPath;
+  }
 
   subscribe(fn: (e: FeedEvent) => void): () => void {
     this.listeners.add(fn);
@@ -68,7 +78,7 @@ export class EventHub {
   }
 
   private async refreshRungs() {
-    const d = deployments();
+    const d = this.d;
     const pub = publicClient();
     const n = (await pub.readContract({ address: d.coalmineRegistry, abi: coalmineRegistryAbi, functionName: "rungCount" })) as bigint;
     const out: Hex[] = [];
@@ -116,8 +126,8 @@ export class EventHub {
   }
 
   private tailDemo() {
-    const path = join(repoRoot(), "state", "demo-events.jsonl");
-    if (!existsSync(path)) return;
+    const path = this.demoPath;
+    if (!path || !existsSync(path)) return;
     const size = statSync(path).size;
     if (size < this.demoOffset) this.demoOffset = 0;
     if (size === this.demoOffset) return;
@@ -131,10 +141,16 @@ export class EventHub {
     }
   }
 
+  /** One polling round: new chain logs since the last round, plus new demo events. */
+  async pollOnce() {
+    await this.poll();
+    this.tailDemo();
+  }
+
   private async poll() {
-    const d = deployments();
+    const d = this.d;
     const head = await publicClient().getBlockNumber();
-    const from = this.last === 0n ? BigInt(process.env.CASA_EVENTS_FROM ?? d.deployedAtBlock) : this.last + 1n;
+    const from = this.last === 0n ? (this.fromBlock ?? BigInt(process.env.CASA_EVENTS_FROM ?? d.deployedAtBlock)) : this.last + 1n;
     if (from > head) return;
     const logs = await getLogsChunked({ address: [d.casaPlans, ...this.rungs], fromBlock: from, toBlock: head });
     for (const l of logs) {
@@ -146,15 +162,18 @@ export class EventHub {
     this.last = head;
   }
 
-  async start() {
+  async init() {
     await this.refreshRungs();
     // The attacker file only holds events from this demo session onward.
-    const path = join(repoRoot(), "state", "demo-events.jsonl");
-    this.demoOffset = existsSync(path) && process.env.CASA_DEMO_REPLAY !== "1" ? statSync(path).size : 0;
+    const path = this.demoPath;
+    this.demoOffset = path && existsSync(path) && process.env.CASA_DEMO_REPLAY !== "1" ? statSync(path).size : 0;
+  }
+
+  async start() {
+    await this.init();
     const loop = async () => {
       try {
-        await this.poll();
-        this.tailDemo();
+        await this.pollOnce();
       } catch {}
       setTimeout(loop, 3000);
     };

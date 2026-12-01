@@ -58,6 +58,9 @@ Owner: `0x411e09928a9eb23F2f9Df0Dda4de71C9FA93CE5d` (`qor1gy0qny52n6er7tua7rw6fh
 
 ## Dashboard
 
+**Live read-only preview:** https://casa-preview-pi.vercel.app. It shows real testnet and signet
+data and holds no keys, so every signing action is disabled there.
+
 ```sh
 pnpm --filter @casa/web build
 pnpm --filter @casa/cli start serve   # open the printed URL and paste the token it prints once

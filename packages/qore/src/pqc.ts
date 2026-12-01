@@ -53,3 +53,9 @@ export function pqSign(id: Identity, message: Hex): Hex {
   if (!pqcVerify(id.account.pqc.publicKey, hexToBytesStrict(message), sig)) throw new Error("signature self-check failed");
   return toHex(sig);
 }
+
+/** Registration status for any address (no keys needed): used by the read-only preview. */
+export async function pqcStatusOf(cosmos: string, cfg: QoreConfig = loadConfig()): Promise<{ registered: boolean; possessionProven?: boolean }> {
+  const s = (await fetchPqcStatus({ rest: cfg.rest, address: cosmos })) as { registered: boolean; possessionProven?: boolean };
+  return { registered: !!s.registered, possessionProven: s.possessionProven };
+}

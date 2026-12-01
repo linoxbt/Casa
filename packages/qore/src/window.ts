@@ -99,3 +99,8 @@ export async function waitBlocks(blocks: number, cfg: QoreConfig = loadConfig())
   const target = (await height()) + blocks;
   while ((await height()) < target) await new Promise((r) => setTimeout(r, 500));
 }
+
+/** Window status for any address (no keys needed). */
+export async function windowStatusOf(cosmos: string, cfg: QoreConfig = loadConfig()): Promise<WindowStatus> {
+  return windowStatus({ cosmos } as Identity, cfg);
+}
