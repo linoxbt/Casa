@@ -13,7 +13,8 @@
     "ids": "tsx spikes/identities.ts",
     "fund": "tsx spikes/fund.ts",
     "spike-a": "tsx spikes/spike-a.ts",
-    "spike-b": "tsx spikes/spike-b.ts"
+    "spike-b": "tsx spikes/spike-b.ts",
+    "deploy": "tsx deploy/deploy.ts"
   },
   "dependencies": {
     "@casa/core": "workspace:*",

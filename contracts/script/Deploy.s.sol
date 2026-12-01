@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {Script, console2} from "forge-std/Script.sol";
+import {VmSafe} from "forge-std/Vm.sol";
 import {CasaKeepers} from "../src/CasaKeepers.sol";
 import {CasaPlans} from "../src/CasaPlans.sol";
 import {CoalmineRung} from "../src/CoalmineRung.sol";
@@ -55,7 +56,11 @@ contract Deploy is Script {
         vm.serializeUint(o, "rungBits", bits);
         vm.serializeAddress(o, "deployer", msg.sender);
         string memory out = vm.serializeUint(o, "deployedAtBlock", block.number);
-        vm.writeJson(out, "../deployments/qorechain-diana.json");
+        if (vm.isContext(VmSafe.ForgeContext.ScriptBroadcast) || vm.isContext(VmSafe.ForgeContext.ScriptResume)) {
+            vm.writeJson(out, "../deployments/qorechain-diana.json");
+        } else {
+            console2.log("Dry run: deployments/qorechain-diana.json not written");
+        }
 
         console2.log("CasaKeepers      ", address(keepers));
         console2.log("CoalmineRegistry ", address(registry));

@@ -24,6 +24,8 @@ Project rules live in `CLAUDE.md`; QoreChain MCP config in `.mcp.json`.
 
 ## Failures
 
+- The first live KEM registration was refused in simulation: QoreSeal's message builder returns pre-encoded bytes that the SDK signer re-encoded as an empty message. Simulation runs before signing, so no funds were lost. Fixed with the SDK builder, plus a regression test.
+
 - Strict tsc again caught string concatenation passed where a `0x${string}` was required, in a test. The test was fixed.
 
 - A strict typecheck caught `as const` string scripts in a test that didn't fit the `0x${string}` type. The test was fixed.

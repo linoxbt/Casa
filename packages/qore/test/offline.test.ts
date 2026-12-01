@@ -155,3 +155,19 @@ describe("window sizing", () => {
     expect(withBond - fees).toBe(10_000_000n);
   });
 });
+
+describe("native message encoding", () => {
+  it("MsgRegisterKEMKey keeps its sender and 1568-byte key through the signer's registry", async () => {
+    const { qorechainRegistry } = await import("@qorechain/sdk");
+    const { registerKemKeyMsg } = await import("../src/index.js");
+    const k = keepers[0]!;
+    const m = registerKemKeyMsg(k);
+    expect(m.typeUrl).toBe("/qorechain.pqc.v1.MsgRegisterKEMKey");
+    const registry = qorechainRegistry();
+    const any = registry.encodeAsAny(m);
+    const decoded = registry.decode(any) as { sender: string; algorithmId: number; publicKey: Uint8Array };
+    expect(decoded.sender).toBe(k.cosmos);
+    expect(decoded.algorithmId).toBe(2);
+    expect(decoded.publicKey.length).toBe(1568);
+  });
+});

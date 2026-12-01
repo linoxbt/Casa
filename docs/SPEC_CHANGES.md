@@ -255,6 +255,18 @@ and the live testnet on 1 December 2026.
   dashboard, which needs a sign-in. The treasury is funded by hand, and `tools/spikes/fund.ts`
   distributes from it. Bank sends are hybrid-signed, so the treasury registers its ML-DSA key
   first.
+- **KEM registration message.** QoreSeal's `buildRegisterKemKeyMessage` returns pre-encoded
+  protobuf bytes. `EthNativeSigner` re-encodes messages through its registry, so passing those
+  bytes produced an empty message, which the chain refused in simulation ("empty address
+  string"). Use the SDK's `msg.pqc.registerKemKey({ sender, algorithmId: 2, publicKey })`. A test
+  now encodes and decodes the message through the registry.
+- **Live results (Spike A, 1 Dec).**
+  - The hybrid bank send from the treasury verified on chain (`get_pq_status`: one PQC layer,
+    sign-bytes v2).
+  - Every keeper key reports `possession_proven: true`.
+  - A keeper's ML-DSA and KEM registrations cost about 0.09 QOR together.
+  - EVM gas: base fee 100 gwei plus a 12.5 gwei tip.
+  - The deploy dry run against live state: 6 transactions, 9.69 M gas.
 - **Gas.** Native transactions are simulated (`simulateTx`, exact on v3.2.5 and later) and priced
   at `recommendedGasPriceUqor`. No fixed gas limits.
 

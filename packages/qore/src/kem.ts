@@ -1,9 +1,9 @@
 // Keeper KEM keys and recipient cards (spec §4, §6.2, §9.2).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fetchKemKey, fetchPqcStatus, pqcStatusPublicKey, type EncodeObject } from "@qorechain/sdk";
+import { fetchKemKey, fetchPqcStatus, msg, pqcStatusPublicKey, type EncodeObject } from "@qorechain/sdk";
 import {
-  buildRegisterKemKeyMessage,
+  ALGORITHM_ML_KEM_1024,
   signRecipientCard,
   verifyRecipientCard,
   type RecipientCard,
@@ -28,13 +28,22 @@ export function kemKeyHash(mlkemPublicKey: Uint8Array): Hex {
   return keccak256(bytesToHex(mlkemPublicKey));
 }
 
+/**
+ * MsgRegisterKEMKey as a registry message object. QoreSeal's buildRegisterKemKeyMessage returns
+ * pre-encoded protobuf bytes, which EthNativeSigner's registry would re-encode as an empty message
+ * (the chain then refuses it: "empty address string").
+ */
+export function registerKemKeyMsg(id: Identity): EncodeObject {
+  const keys = sealKeysOf(id);
+  return msg.pqc.registerKemKey({ sender: id.cosmos, algorithmId: ALGORITHM_ML_KEM_1024, publicKey: keys.mlkemPublicKey });
+}
+
 /** Registers (or replaces) the keeper's ML-KEM-1024 key. Hybrid-signed. Idempotent. */
 export async function ensureKemRegistered(id: Identity, cfg: QoreConfig = loadConfig()): Promise<NativeTxResult | null> {
   const keys = sealKeysOf(id);
   const onChain = await fetchKemKey({ rest: cfg.rest, address: id.cosmos });
   if (onChain.found && onChain.key && bytesEq(onChain.key.publicKey, keys.mlkemPublicKey)) return null;
-  const msg = buildRegisterKemKeyMessage({ sender: id.cosmos, mlkemPublicKey: keys.mlkemPublicKey });
-  return sendNative(id, [msg as EncodeObject], { mode: "hybrid", cfg });
+  return sendNative(id, [registerKemKeyMsg(id)], { mode: "hybrid", cfg });
 }
 
 /**

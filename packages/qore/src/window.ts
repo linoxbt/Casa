@@ -1,6 +1,6 @@
 // EVM windows (spec §3.6, §9.4). Opening is a hybrid-signed native message and advances the
 // account's EVM nonce, so callers wait for it before sending EVM transactions.
-import { fetchEvmWindow, openEvmWindowMsg } from "@qorechain/sdk";
+import { closeEvmWindowMsg, fetchEvmWindow, openEvmWindowMsg } from "@qorechain/sdk";
 import { evmWindowCost } from "@qorechain/evm";
 import type { Hex } from "@casa/core";
 import { loadConfig, type QoreConfig } from "./config.js";
@@ -81,4 +81,21 @@ export async function ensureWindow(
   });
   const res = await sendNative(id, [msg], { mode: "hybrid", cfg });
   return { opened: true, txHash: res.txHash, status: await windowStatus(id, cfg) };
+}
+
+/** Closes the account's window (spec §6.8 step 3: close the deployer's unscoped window). */
+export async function closeWindow(id: Identity, cfg: QoreConfig = loadConfig()): Promise<string | null> {
+  const w = await windowStatus(id, cfg);
+  if (!w.found || !w.live) return null;
+  return (await sendNative(id, [closeEvmWindowMsg(id.cosmos)], { mode: "hybrid", cfg })).txHash;
+}
+
+/** Waits until the chain is at least `blocks` past the current height (window opening advances the nonce). */
+export async function waitBlocks(blocks: number, cfg: QoreConfig = loadConfig()): Promise<void> {
+  const height = async () => {
+    const r = await fetch(`${cfg.rest}/cosmos/base/tendermint/v1beta1/blocks/latest`);
+    return Number(((await r.json()) as any).block.header.height);
+  };
+  const target = (await height()) + blocks;
+  while ((await height()) < target) await new Promise((r) => setTimeout(r, 500));
 }

@@ -1,5 +1,12 @@
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
 import { loadOrCreateIdentity, type Identity, type Role } from "@casa/qore";
 import { loadOrCreateBtcKey, type BtcKey } from "@casa/btc";
+
+/** Repo root, so cards/ and deployments/ resolve the same from any working directory. */
+export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+process.env.CASA_CARDS_DIR ??= join(REPO_ROOT, "cards");
+process.env.CASA_DEPLOYMENTS ??= join(REPO_ROOT, "deployments", "qorechain-diana.json");
 
 /** The 9 QoreChain identities of spec §17 (owner, 5 keepers, solver, deployer, treasury). */
 export const QORE_IDS: { role: Role; name: string }[] = [
