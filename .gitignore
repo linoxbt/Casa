@@ -1,0 +1,14 @@
+node_modules/
+dist/
+out/
+cache/
+broadcast/
+coverage/
+.env
+state/
+inbox/
+*.key
+*.wif
+contracts/out/
+contracts/cache/
+contracts/broadcast/
