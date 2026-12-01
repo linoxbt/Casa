@@ -1,0 +1,18 @@
+{
+  "name": "@casa/tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "abi": "tsx abi/gen.ts",
+    "vectors": "tsx vectors/gen.ts",
+    "solve": "tsx coalmine/solve.ts"
+  },
+  "dependencies": {
+    "@casa/core": "workspace:*",
+    "viem": "2.58.8"
+  }
+}

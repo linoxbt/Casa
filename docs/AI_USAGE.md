@@ -11,13 +11,17 @@ Project rules live in `CLAUDE.md`; QoreChain MCP config in `.mcp.json`.
 |---|---|---|---|---|
 | 2026-12-01 | Spec review | Claude Code | Read both PDFs and found three design gaps: the backup rung couldn't be used, cancel doesn't revoke the pre-signed transaction, and the heartbeat switch stopped while an approval was pending. It also found two documentation errors (envelope sizes, Jacobian vs affine). It ruled out a suspected `1 << idx` truncation by compiling it with solc 0.8.28. | Chose to fix the gaps in both the contracts and the spec. |
 | 2026-12-01 | `contracts/` | Claude Code | Ported the reference contracts to Foundry. Added `CoalmineRegistry` and implemented the three fixes. Wrote 62 tests (the 29 reference checks, revert tests, fuzz tests, invariants and fix regressions) and `Deploy.s.sol`. | To review: the registry's curator model, and extending the leak window to cancelled and compromised plans. |
+| 2026-12-01 | Phase 0: `@casa/core`, vectors, Coalmine tools | Claude Code | Split the remaining work into phases (`docs/PHASES.md`). Implemented `@casa/core` per App. C.1. Generated cross-language vectors that Solidity, TypeScript and PARI/GP must all reproduce. Wrote `gen_curve.py` (PARI/GP) and the baby-step giant-step solver. | Asked for the phased plan and Phase 0. Still to review: the `0x` hex choice in the bundle JSON and the SHAKE256 encodings in `gen_curve.py` (SPEC_CHANGES §6). |
 
 ## Verification
 
-- `forge test`: 62 tests pass, including 5 invariants over 128 runs × 64 calls.
+- `forge test`: 69 tests pass, including 5 invariants over 128 runs × 64 calls and the V1–V3 vectors.
+- `pnpm -r test`: 33 tests pass; `pnpm -r build` (strict tsc) is clean.
+- `check_vectors.py` re-derives V3 with PARI/GP, which is independent of both the TypeScript and the Solidity code.
 - `Deploy.s.sol` was dry-run on a local chain with the test curve.
 
 ## Failures
 
+- A strict typecheck caught `as const` string scripts in a test that didn't fit the `0x${string}` type. The test was fixed.
 - One test first failed because `vm.prank` was consumed by an argument expression
   (`rung1.category()`). This was a test bug, not a contract bug; the test was fixed.

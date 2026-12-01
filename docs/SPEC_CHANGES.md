@@ -163,14 +163,42 @@ Confirm the formula against QoreSeal 0.1.0 in Spike A, and record the measured s
 - Licence: the repository is MIT (the `LICENSE` file), which the fest allows. The SPDX headers say
   MIT, and App. E's `"license": "Apache-2.0"` is replaced by `"MIT"`.
 
+## 6. Clarifications made in Phase 0
+
+The spec left these choices open or contradicted itself. Each is now fixed by code and tests.
+
+- **Bundle hex (§5.3 vs App. C.1).** The §5.3 example shows bare hex (`"02000000…"`,
+  `"0014…"`), but the C.1 types are `Hex` (`0x…`). Every hex field in the bundle JSON
+  (`planId`, `partialTxHex`, each `script`) carries the `0x` prefix. Satoshi values are JSON
+  integers (all fit the safe-integer range). `decodeBundle` rejects anything that isn't exactly
+  canonical, including unknown fields.
+- **Curve generation (§11.1).** The pseudo-code didn't fix the byte encodings. `gen_curve.py`
+  uses these, which are documented in its header:
+  - SHAKE256 outputs are 32 bytes for p and G, and 64 bytes for (a, b): the first half mod p
+    gives a, the second half gives b.
+  - `ctr` is appended as an ASCII decimal string.
+  - A p candidate that reaches 2^bits moves on to the next ctr.
+
+  The result for seed `casa-coalmine-v1` is ctr 150, p = 880668497959, n = 880669177547. It
+  is in `tools/coalmine/rung-40.json`, and a test re-runs the script and compares.
+- **Solver timing (§11.2).** The baby-step giant-step solver takes about **3 s** (2.6–3.2 s
+  over 3 runs) on the 40-bit rung: single-threaded Node 22, in the build container. Measure it
+  again on the demo laptop and quote that number.
+- **Reveal gas.** One `ModArith.mul` on the 40-bit rung costs under 0.5 M gas
+  (`Vectors.t.sol::test_rung40_mulGas`), far below `tx_max_gas`.
+
 ## Tests
 
-`forge test` in `contracts/` runs 62 tests:
+`forge test` in `contracts/` runs 69 tests:
 
 - **Unit:** the 29 reference checks plus the revert tests for each function (C1–C12).
 - **Fuzz (C13):** `postShare`, `reportLeak`, cross-plan replay, `createPlan` bounds, and
   `ModArith.mul`.
 - **Invariants (C14):** §12.3 1–6 plus assignment accounting, over 128 runs × 64 calls.
 - **Regression:** `Fixes.t.sol` covers each of the fixes above.
+- **Vectors:** V1–V3 against `contracts/test/vectors.json`, plus checks on the 40-bit rung
+  parameters.
 
-Cross-language vectors V1–V3 come with `@casa/core`.
+`pnpm -r test` runs another 33 TypeScript tests: K1, the identifier layouts, V1–V3 in
+TypeScript, curve-generation determinism, and the solver. `tools/coalmine/check_vectors.py`
+checks V3 again with PARI/GP.

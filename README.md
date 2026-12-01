@@ -10,18 +10,23 @@ heartbeat, or the Coalmine cryptanalysis canary. Built on QoreChain for Build Be
 
 | Part | State |
 |---|---|
-| Contracts (`contracts/`) | CasaKeepers, CasaPlans, CoalmineRung, CoalmineRegistry, PqcAuth, ModArith. 62 Foundry tests green (unit, fuzz, invariant). Not yet deployed. |
-| `@casa/core`, `@casa/btc`, `@casa/qore` | To do |
-| Owner CLI, keeper daemon, dashboard | To do |
-| Coalmine curve generation and solver | To do (`tools/coalmine/vectors/test-10007.json` is the test curve) |
+| Contracts (`contracts/`) | CasaKeepers, CasaPlans, CoalmineRung, CoalmineRegistry, PqcAuth, ModArith. 69 Foundry tests green (unit, fuzz, invariant, cross-language vectors). Not yet deployed. |
+| `@casa/core` (`packages/core`) | Done: ids and commitments, bundle (canonical JSON + AES-256-GCM), Shamir 3-of-5, share plaintext, ABIs. 25 tests. |
+| Coalmine tools (`tools/coalmine`) | Done: `gen_curve.py` → `rung-40.json`, baby-step giant-step solver (about 3 s on the 40-bit rung), V3 check in Python. |
+| `@casa/btc`, `@casa/qore` | To do (phases 1–2) |
+| Owner CLI, keeper daemon, dashboard | To do (phases 4–6) |
+
+The build plan is in [docs/PHASES.md](docs/PHASES.md).
 
 The contracts implement spec v1.1 with the v1.2 changes in [docs/SPEC_CHANGES.md](docs/SPEC_CHANGES.md):
 a Coalmine rung registry so the backup rung is usable, keeper liability after cancel, and the
 heartbeat switch staying live while an approval is pending.
 
-## Contracts
+## Build and test
 
 ```sh
+pnpm install && pnpm -r build && pnpm -r test   # TypeScript packages and tools
+python3 tools/coalmine/check_vectors.py          # V3 with PARI/GP (pip install cypari2==2.2.9)
 cd contracts
 forge build
 forge test
@@ -45,8 +50,8 @@ rung 2 (neither activated), and writes `deployments/qorechain-diana.json`.
 ## Credits
 
 QoreChain `build-before-qday` workshop patterns (QDayVault precompile ABI, `vm.etch` mocks, EVM
-window scripts), Foundry and forge-std. To come: QoreChain SDK, QoreSeal, QoreSign, bitcoinjs-lib,
-shamir-secret-sharing, @noble/ciphers and @noble/hashes, viem.
+window scripts), Foundry and forge-std, viem, @noble/ciphers and @noble/hashes, shamir-secret-sharing (Privy),
+PARI/GP via cypari2. To come: QoreChain SDK, QoreSeal, QoreSign, bitcoinjs-lib.
 
 ## Licence
 

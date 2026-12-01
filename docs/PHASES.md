@@ -1,0 +1,62 @@
+# Casa build phases
+
+This replaces the spec's day-by-day plan (§17). Each phase ends at a gate that must be true before
+the next phase starts. The deadline is 2 December 2026, 23:59 UTC. The phases follow the spec's
+cut order (§17): what can be cut sits in the later phases.
+
+Legend: **offline** = no network or keys needed; **testnet** = needs funded QoreChain or signet
+accounts.
+
+| Phase | Scope | Needs | Gate |
+|---|---|---|---|
+| — | Contracts v1.2 + Foundry tests, repo scaffold | offline | **Done.** `forge test` green (62 tests) |
+| 0 | Foundations: `@casa/core`, cross-language vectors V1–V3, Coalmine curve and solver | offline | **Done.** 69 Foundry + 33 TS tests green, V3 also in Python; `rung-40.json` reproducible; solver ≈ 3 s |
+| 1 | `@casa/btc` offline: scan logic, harbor rules, `presign`, `attachFeeAndFinalize`, `verifyUserSignatures`, revoke builder; invariants B1–B5 | offline | B1–B5 green with local keys |
+| 2 | Identities and spikes: `@casa/qore` (identity files, PQC/KEM registration, windows, QoreSeal); create the 9 identities; Spike A (QoreSeal ×5) and Spike B (signet SINGLE\|ACP + keeper input) | testnet | Spike A and B pass, or the documented fallbacks (§17) are chosen |
+| 3 | Deploy: deployer window, `Deploy.s.sol` on qorechain-diana, explorer links, keepers `register()` | testnet | Addresses in `deployments/` and the README |
+| 4 | Owner CLI (`init`, `register`, `window`, `scan`, `harbor check`, `keepers`, `plan create`, `heartbeat`, `panic`, `approve`, `cancel`, `revoke`) and keeper daemon (§9) | testnet | **E1** panic path confirmed on signet |
+| 5 | Coalmine claim, attacker script; E2 rung path, E3 leak, E4 forgery | testnet | E1–E4 pass with explorer links |
+| 6 | Local API (`casa serve`) and dashboard (Exposure, Plan, Live) | offline + testnet | Live screen follows a full run |
+| 7 | Docs and submission: PROTOCOL, THREAT_MODEL, QCAI stage 1 and 2 with AUDIT.md, AI_USAGE, README addresses and credits, featured image, video | — | Submitted with 3+ hours to spare |
+
+## Phase 0 detail
+
+| Item | Spec | Output |
+|---|---|---|
+| `@casa/core` | §5, App. C.1 | ids and commitments, bundle (canonical JSON, AES-256-GCM with AAD), Shamir 3-of-5, share plaintext, ABIs, enums, deployments loader |
+| Vectors V1, V2 | §13.1 | `tools/vectors/gen.ts` writes `contracts/test/vectors.json`; `Vectors.t.sol` checks Solidity against it; vitest checks TS |
+| Vectors V3 | §13.1 | scalarMul on the test curve, checked in TS, Python and Solidity |
+| K1 | §13.1 | bundle round trip, wrong AAD or planId fails, any 3 of 5 shares rebuild K, any 2 don't |
+| Curve generation | §11.1 | `tools/coalmine/gen_curve.py` → `rung-40.json` (decimal strings, SPEC_CHANGES §1) |
+| Solver | §11.2 | `tools/coalmine/solve.ts` (baby-step giant-step), timed on the 40-bit rung |
+
+`claim.ts` needs the chain, so it moves to phase 5.
+
+### Phase 0 result
+
+| Check | Result |
+|---|---|
+| `pnpm -r build` (tsc, strict) | clean |
+| `pnpm -r test` | 33 passed (`@casa/core` 25, tools 8) |
+| `forge test` | 69 passed (adds `Vectors.t.sol`: V1 15 vectors, V2 9, V3 6, rung-40 checks) |
+| `python3 tools/coalmine/check_vectors.py` | V3 and rung-40 confirmed with PARI/GP |
+| `rung-40.json` | seed `casa-coalmine-v1`, ctr 150, p = 880668497959, n = 880669177547; regenerates identically |
+| Solver (`pnpm --filter @casa/tools solve --self-test`) | 2.6–3.2 s per 40-bit solve in this container |
+| `Deploy.s.sol` dry run with the real `rung-40.json` | ok |
+
+Commands:
+
+```sh
+pnpm install && pnpm -r build && pnpm -r test
+(cd contracts && forge test)
+python3 tools/coalmine/check_vectors.py          # needs: pip install cypari2==2.2.9
+pnpm --filter @casa/tools vectors                # regenerate vectors after a change in @casa/core
+pnpm --filter @casa/tools abi                    # regenerate packages/core/src/abi.ts after forge build
+```
+
+## If time runs short
+
+Cut in this order (spec §17): the dashboard Exposure screen (phase 6), the heartbeat trigger in the
+demo, the live leak segment, then the whole dashboard. Never cut the real signet evacuation, ML-DSA
+panic authorisation, ML-KEM share sealing, the 3-of-5 threshold, the destination checks, the
+Coalmine rung event, or the security docs.
