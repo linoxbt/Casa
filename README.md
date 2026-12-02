@@ -67,6 +67,19 @@ Keepers (each bonded 5 QOR; ML-DSA-87 possession proven; ML-KEM-1024 registered;
 
 Owner: `0x411e09928a9eb23F2f9Df0Dda4de71C9FA93CE5d` (`qor1gy0qny52n6er7tua7rw6fhn3e8af8njalm0xcy`). ML-DSA-87 key registered with proof of possession on 2 December 2026: [`8AA2DBD7…6B8B`](https://explore.qore.network/tx/8AA2DBD7D799E3143A769B92A32975164E4C9A77508002516239FC2B38C06B8B).
 
+## End-to-end results
+
+| Test | What it proves | Result | Evidence |
+|---|---|---|---|
+| **E1** panic path | create → 5 keeper ACKs → ML-DSA-87 panic → 3 shares → RELEASED → signet evacuation confirmed | **PASS, 2 Dec 2026** | Plan `0x8d2e…e072`: [createPlan](https://explore.qore.network/tx/0xa7f1ca610cb46cec235ec5abbb1e4eaec1aa21cce18d099f25989fcc07d9d501) · [panic (4,627-byte ML-DSA-87 signature)](https://explore.qore.network/tx/0x10d03974ce6960bafda8a38015d0f4198d96ee6854938e14ca5d28c50970eb7e) · shares [k3](https://explore.qore.network/tx/0xbb5a5fe5cbb1de417e00664ba415a8cfdce4494d30c4a09d670adba38ec43360), [k5](https://explore.qore.network/tx/0x417373a6a8ea819f79ecb5c784c32789d3a3df4de92c51e824dc5115c0ef2eee), k1 · evacuation [`0811d7f2…72a3`](https://mempool.space/signet/tx/0811d7f2b50b2271e60b91db85f5cae20b27199889b491e50e77a95f2bd372a3), confirmed in signet block 333426: 10,000 sats from the exposed source to the harbor, unchanged; the keeper paid the 834-sat fee |
+| E2 rung path | Coalmine break → PRE_AUTHORIZED trigger → grace → shares → evacuation | Pending | Needs a fresh signet UTXO and the rung activation decision |
+| E3 leak path | Leaked share → `reportLeak` → slashed → COMPROMISED | Pending approval | Runner ready (`tools/e2e/e3.ts`) |
+| E4 forgery | Random ML-DSA key and ECDSA-only panics refused | Pending approval | Runner ready (`tools/e2e/e4.ts`) |
+
+The first E1 run stalled at 2 of 3 shares: three keepers raced for the last share with exact gas
+estimates and ran out of gas, because the threshold-th share also releases the plan. Keepers now add
+gas headroom and retry (SPEC_CHANGES §10), and the run was resumed on the same plan.
+
 ## Web app
 
 **Live read-only preview:** https://casa-preview-pi.vercel.app (landing page) and

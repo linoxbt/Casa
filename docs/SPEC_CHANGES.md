@@ -297,6 +297,13 @@ and the live testnet on 1 December 2026.
 - **Confirmations.** `casa panic` and `casa cancel` need `--yes`, and `cancel` prints the
   soft-cancel warning with the number of keepers who could still collude.
 
+- **Gas headroom and retry (found in the first live E1 run, 2 Dec).** Keepers that post shares
+  at the same time race for the threshold-th share, which also releases the plan and costs about
+  20k more gas. With exact estimates, three keepers ran out of gas and stopped, leaving the plan at
+  2 of 3. `sendEvm` now sets 1.5 × the estimate plus 60k (capped at the window's per-transaction
+  gas), and a keeper retries a reverted `postShare` up to 3 times while the plan still needs its
+  share. E1 then passed on the same plan.
+
 ## 11. End-to-end tests and demo tooling (Phase 5)
 
 - **E3 and E4 use synthetic Bitcoin inputs.** Both test only QoreChain behaviour: leak slashing,

@@ -27,6 +27,7 @@ Project rules live in `CLAUDE.md`; QoreChain MCP config in `.mcp.json`.
 | 2026-12-02 | Template change to Merito | Claude Code | Screenshotted 29 free fintech templates, then 180 crypto, Web3, security, fintech and SaaS templates (free and paid), filtered the light ones by brightness and sent the owner two visual shortlists. Studied Merito's fonts, sizes, colours and section order, then rebuilt the landing page section by section and restyled the app in its language on soft white and brass. Drew the guilloché ring procedurally. Screenshotted every page and checked the redeployed preview in a browser. | Rejected Held and the first shortlist, then picked Merito from the second. |
 | 2026-12-02 | Sleek, smooth, responsive pass | Claude Code | Scripted a one-step reduction of every font size, added reveal-on-scroll, page transitions, a slow ring rotation, hover lift and press states (all off under reduced motion), and ran an overflow audit of all nine routes at six widths, fixing the two layouts it flagged. | Asked for a sleeker, smoother, responsive app with the font size reduced by one. |
 | 2026-12-02 | Phase 7 documents and owner key | Claude Code | Registered the owner's ML-DSA-87 key and confirmed it with the QoreChain MCP. Wrote PROTOCOL.md and THREAT_MODEL.md from spec §5–§7 and §12 plus the v1.2 amendments, checking every claim against the contract source and the vector file. That caught three of its own drafting errors (on-chain card checks, the Coalmine commit encoding, a live-E4 claim) and a wrong owner-message size in SPEC_CHANGES (117 → 129–133 bytes). Wrote AUDIT.md with an internal pre-audit review, clearly separated from the QCAI reports it can't run, and rendered the featured image. | Asked for the docs and the key registration. QCAI runs need the owner's dashboard sign-in. |
+| 2026-12-02 | E1 live run and keeper fix | Claude Code | Ran E1 once the owner funded signet. It stalled at 2/3 shares; the AI decoded the reverts (each used exactly its gas limit, and replaying the call succeeded), traced it to keepers racing with exact gas estimates for the threshold-th share, added gas headroom and a bounded retry with a test, added a resume mode, and completed E1 on the same plan. It checked the evacuation's inputs and outputs on mempool.space before reporting the pass. | Funded the signet wallets. |
 
 ## Verification
 
@@ -36,6 +37,8 @@ Project rules live in `CLAUDE.md`; QoreChain MCP config in `.mcp.json`.
 - `Deploy.s.sol` was dry-run on a local chain with the test curve.
 
 ## Failures
+
+- The keeper code (AI-written) used exact gas estimates for `postShare`. In the first live E1 run, three keepers raced for the threshold-th share, which also releases the plan, and all three ran out of gas; the code didn't retry either. Unit tests couldn't catch it because it needs concurrent keepers on a live chain. Caught by the E1 runner's RELEASED wait, diagnosed from the receipts, and fixed with gas headroom and a retry.
 
 - The first live KEM registration was refused in simulation: QoreSeal's message builder returns pre-encoded bytes that the SDK signer re-encoded as an empty message. Simulation runs before signing, so no funds were lost. Fixed with the SDK builder, plus a regression test.
 
