@@ -1,6 +1,7 @@
 // E1 (spec §13.1): panic path end to end on qorechain-diana + signet.
 //   create → 5 keeper ACKs → ML-DSA panic → 3 shares → RELEASED → signet tx to the harbor → confirmed
 //   pnpm --filter @casa/tools e1
+//   E1_RESUME_PLAN=0x… resumes a plan created by an earlier run (keepers restart, then RELEASED → broadcast)
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createWriteStream, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -54,16 +55,24 @@ const stopAll = () => procs.forEach((p) => p.kill());
 process.on("exit", stopAll);
 await new Promise((r) => setTimeout(r, 20_000));
 
-step("owner creates the plan (policy MONITOR, trigger PANIC, 3-of-5, fee 1.5 QOR)");
-const created = cli(["plan", "create", "--keepers", KEEPERS.join(","), "--policy", "monitor", "--triggers", "panic", "--fee", "1.5"]);
-console.log(created.stdout.trim());
-if (created.status !== 0) throw new Error(created.stderr);
-const planId = /planId (0x[0-9a-f]{64})/.exec(created.stdout)![1] as Hex;
+const resume = process.env.E1_RESUME_PLAN as Hex | undefined;
+let planId: Hex;
+if (resume) {
+  planId = resume;
+  step(`resuming plan ${planId}`);
+} else {
+  step("owner creates the plan (policy MONITOR, trigger PANIC, 3-of-5, fee 1.5 QOR)");
+  const created = cli(["plan", "create", "--keepers", KEEPERS.join(","), "--policy", "monitor", "--triggers", "panic", "--fee", "1.5"]);
+  console.log(created.stdout.trim());
+  if (created.status !== 0) throw new Error(created.stderr);
+  planId = /planId (0x[0-9a-f]{64})/.exec(created.stdout)![1] as Hex;
+}
 
 const ports = KEEPERS.map((k) => 9100 + Number(k.replace(/\D/g, "")));
 async function health(port: number) {
   return (await fetch(`http://127.0.0.1:${port}/health`).then((r) => r.json()).catch(() => null)) as any;
 }
+if (!resume) {
 step("waiting for 5 keeper ACKs");
 for (let t = 0; t < 60; t++) {
   const acks = (await Promise.all(ports.map(health))).filter((h) => h?.assignedPlans?.some((p: any) => p.planId === planId && p.acked)).length;
@@ -77,12 +86,14 @@ step("owner panics (ML-DSA-87)");
 const panic = cli(["panic", planId, "--yes"]);
 console.log(panic.stdout.trim());
 if (panic.status !== 0) throw new Error(panic.stderr);
+}
 
 step("waiting for RELEASED");
 for (let t = 0; t < 120; t++) {
   const pl = await getPlan(d, planId);
   process.stdout.write(`\r  ${pl.stateName}, ${pl.sharesPosted}/${pl.threshold} shares`);
   if (pl.state === PlanState.RELEASED) break;
+  if (t === 119) throw new Error(`plan not RELEASED after 6 minutes (${pl.stateName}, ${pl.sharesPosted}/${pl.threshold}); see state/logs/`);
   await new Promise((r) => setTimeout(r, 3000));
 }
 console.log();

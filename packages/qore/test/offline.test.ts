@@ -171,3 +171,11 @@ describe("native message encoding", () => {
     expect(decoded.publicKey.length).toBe(1568);
   });
 });
+
+import { gasWithHeadroom } from "../src/evm.js";
+describe("gas headroom", () => {
+  it("adds 1.5x + 60k and caps at the window limit", () => {
+    expect(gasWithHeadroom(78_000n, 1_000_000n)).toBe(177_000n);
+    expect(gasWithHeadroom(900_000n, 1_000_000n)).toBe(1_000_000n);
+  });
+});

@@ -75,8 +75,13 @@ export async function sendEvm<TAbi extends Abi, F extends ContractFunctionName<T
         value: w.value,
         gas: w.gas,
       } as never);
+      // Gas headroom: an exact estimate can run out when another transaction lands first and changes
+      // the path (e.g. a keeper's share becomes the threshold-th one and also releases the plan).
+      const gas = w.gas ?? gasWithHeadroom(await pub.estimateContractGas({
+        account: wallet.account, address: w.address, abi: w.abi, functionName: w.functionName, args: w.args, value: w.value,
+      } as never), window.gasPerTx ?? 3_000_000n);
       const nonce = await pub.getTransactionCount({ address: wallet.account.address, blockTag: "pending" });
-      const hash = await wallet.writeContract({ ...(request as object), nonce } as never);
+      const hash = await wallet.writeContract({ ...(request as object), gas, nonce } as never);
       const receipt = await pub.waitForTransactionReceipt({ hash, timeout: 60_000 });
       if (receipt.status !== "success") throw new Error(`${String(w.functionName)} reverted in ${hash}`);
       return { hash, receipt };
@@ -92,6 +97,12 @@ export async function sendEvm<TAbi extends Abi, F extends ContractFunctionName<T
     }
   }
   throw new Error("unreachable");
+}
+
+/** 1.5 × the estimate plus 60k, capped at what the EVM window admits per transaction. */
+export function gasWithHeadroom(estimate: bigint, cap: bigint): bigint {
+  const g = (estimate * 3n) / 2n + 60_000n;
+  return g > cap ? cap : g;
 }
 
 /** Window used by keepers: scoped to CasaKeepers + CasaPlans (§9.4), sized for the bond on top. */

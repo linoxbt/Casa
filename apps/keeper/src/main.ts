@@ -152,14 +152,26 @@ async function onTriggered(planId: Hex) {
   if (pl.state !== PlanState.TRIGGERED) return log("info", "skip-trigger", { planId, state: pl.stateName });
   const { share } = await myEnvelope(planId, mark);
   try {
-    const { hash, receipt } = await sendEvm(
-      id, { address: d.casaPlans, abi: casaPlansAbi, functionName: "postShare", args: [planId, mark.idx, `0x${Buffer.from(share).toString("hex")}`] }, keeperWindow(d),
-    );
-    log("info", "postShare", { planId, idx: mark.idx, txHash: hash, block: receipt.blockNumber, latencyMs: Date.now() - t0 });
-  } catch (err) {
-    const msg = String((err as Error).message);
-    if (!/AlreadyPosted|WrongState/.test(msg)) throw err;
-    log("info", "postShare-done", { planId, msg: "already posted or no longer TRIGGERED" });
+    // Retry a reverted post while the plan still needs this share: keepers race, and the path (and gas)
+    // changes when another share lands first.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const { hash, receipt } = await sendEvm(
+          id, { address: d.casaPlans, abi: casaPlansAbi, functionName: "postShare", args: [planId, mark.idx, `0x${Buffer.from(share).toString("hex")}`] }, keeperWindow(d),
+        );
+        log("info", "postShare", { planId, idx: mark.idx, txHash: hash, block: receipt.blockNumber, attempt, latencyMs: Date.now() - t0 });
+        break;
+      } catch (err) {
+        const msg = String((err as Error).message);
+        if (/AlreadyPosted|WrongState/.test(msg)) { log("info", "postShare-done", { planId, msg: "already posted or no longer TRIGGERED" }); break; }
+        const now = await getPlan(d, planId);
+        const mine = (now.postedBitmap >> BigInt(mark.idx)) & 1n;
+        if (now.state !== PlanState.TRIGGERED || mine === 1n) { log("info", "postShare-done", { planId, state: now.stateName, msg: "no longer needed" }); break; }
+        if (attempt >= 3) throw err;
+        log("warn", "postShare-retry", { planId, attempt, msg: msg.slice(0, 160) });
+        await waitForBlock((await pub.getBlockNumber()) + 1n);
+      }
+    }
   } finally {
     share.fill(0);
   }
