@@ -6,7 +6,7 @@
   "coalmineRung": "0x41404D7a5EA74B30835A4a5734FE447c3557B7f6",
   "coalmineRungBackup": "0xb5D9694d13fdd9824344A37F6BFd3940F272e896",
   "deployedAtBlock": 11162869,
-  "deployer": "0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38",
+  "deployer": "0xBb59fe3a1F990AA1a13a5EE7CAd5Ac36F936a028",
   "evmChainId": 9800,
   "rungBits": 40,
   "rungParams": "../tools/coalmine/rung-40.json"

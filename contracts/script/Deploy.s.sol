@@ -64,7 +64,7 @@ contract Deploy is Script {
         vm.serializeAddress(o, "coalmineRungBackup", rung2);
         vm.serializeString(o, "rungParams", path);
         vm.serializeUint(o, "rungBits", bits);
-        vm.serializeAddress(o, "deployer", msg.sender);
+        vm.serializeAddress(o, "deployer", pk != 0 ? vm.addr(pk) : msg.sender);
         string memory out = vm.serializeUint(o, "deployedAtBlock", block.number);
         if (vm.isContext(VmSafe.ForgeContext.ScriptBroadcast) || vm.isContext(VmSafe.ForgeContext.ScriptResume)) {
             vm.writeJson(out, "../deployments/qorechain-diana.json");
