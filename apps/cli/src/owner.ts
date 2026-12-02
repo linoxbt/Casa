@@ -1,6 +1,7 @@
 // The owner's operations as data-returning functions, shared by the `casa` CLI and `casa serve`.
 // Keys never leave this process; nothing here returns a secret.
-import { readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { formatEther, parseEther, stringToHex, type Hex } from "viem";
 import {
   PlanState,
@@ -88,7 +89,7 @@ export async function identity() {
   const id = await owner();
   const [bal, pq, win] = await Promise.all([balanceUqor(id.cosmos).catch(() => 0n), pqcRegistration(id).catch(() => null), windowStatus(id).catch(() => null)]);
   const src = (() => { try { return loadBtcKey("owner-source").address; } catch { return null; } })();
-  const harbor = (() => { try { return loadBtcKey("owner-harbor").address; } catch { return null; } })();
+  const harbor = (() => { try { return loadBtcKey(currentHarborLabel()).address; } catch { return null; } })();
   return { ...describeIdentity(id), balance: fmtQor(bal), pqc: pq, window: win, signetSource: src, signetHarbor: harbor, params: await chainParams() };
 }
 
@@ -114,8 +115,29 @@ export async function exposure(address?: string): Promise<ExposureReport> {
   return scanAddress(address ? signetAddress(address, "address") : loadBtcKey("owner-source").address, esplora);
 }
 
+/**
+ * The harbor key in use. A harbor must be fresh (no history), so once one has received coins the
+ * owner rotates with `casa harbor new`; older harbor keys are kept, since they may hold coins.
+ */
+export function currentHarborLabel(): string {
+  const f = join(loadConfig().identityDir, "harbor.current");
+  if (!existsSync(f)) return "owner-harbor";
+  const label = readFileSync(f, "utf8").trim();
+  if (!/^owner-harbor(-[0-9]{1,13})?$/.test(label)) throw new AppError("BAD_REQUEST", `bad harbor pointer in ${f}`);
+  return label;
+}
+
+/** Creates a fresh harbor key and makes it current. Refuses while a live plan pays the current one. */
+export async function newHarbor() {
+  const old = currentHarborLabel();
+  const label = `owner-harbor-${Date.now()}`;
+  const key = createBtcKey(label);
+  writeFileSync(join(loadConfig().identityDir, "harbor.current"), label + "\n", { mode: 0o600 });
+  return { previous: (() => { try { return loadBtcKey(old).address; } catch { return null; } })(), harbor: key.address, label };
+}
+
 export async function harborCheck(address?: string) {
-  const harbor = address ? signetAddress(address, "address") : loadBtcKey("owner-harbor").address;
+  const harbor = address ? signetAddress(address, "address") : loadBtcKey(currentHarborLabel()).address;
   return { harbor, ...(await checkHarbor(harbor, [loadBtcKey("owner-source").address], esplora)) };
 }
 
@@ -224,7 +246,7 @@ async function createPlanLocked(o: ValidPlanRequest, log: (m: string) => void) {
   const d = deployments();
   const id = await owner();
   const src = loadBtcKey("owner-source");
-  const harbor = loadBtcKey("owner-harbor");
+  const harbor = loadBtcKey(currentHarborLabel());
   const policy = Policy[o.policy];
   const triggers = triggerMask(o.triggers);
   const fee = parseEther(o.feeQor);
@@ -393,7 +415,7 @@ export async function prepareAction(action: ActionName, planId: Hex, opts: { che
 export async function cancelWarning(planId: Hex): Promise<string> {
   const pl = await getPlan(deployments(), planId);
   const rec = loadPlanRecord(planId);
-  const harbor = rec?.harbor ?? (() => { try { return `the plan's harbor (current harbor key ${loadBtcKey("owner-harbor").address})`; } catch { return "the plan's harbor"; } })();
+  const harbor = rec?.harbor ?? (() => { try { return `the plan's harbor (current harbor key ${loadBtcKey(currentHarborLabel()).address})`; } catch { return "the plan's harbor"; } })();
   const n = Math.max(0, pl.threshold - pl.sharesPosted);
   return `Cancelling stops honest keepers, but the pre-signed transaction stays valid. ${n} colluding keeper(s) can still send these coins to ${harbor}. To revoke it, run \`casa revoke ${planId}\` (spends the source UTXOs).`;
 }

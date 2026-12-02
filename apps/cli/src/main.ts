@@ -154,6 +154,7 @@ const usage = `casa <command>
   window open|status|close    owner window scoped to CasaPlans
   scan [--address tb1…]       exposure report
   harbor check                harbor rules
+  harbor new                  create a fresh harbor key and make it current (a used harbor is refused)
   keepers                     active keepers, KEM and card checks
   plan create [--keepers k1,…] [--threshold 3] [--policy monitor|approval|preauth]
               [--triggers panic,heartbeat,rung] [--heartbeat 7d] [--rung 1] [--fee 1.5] [--demo]
@@ -172,7 +173,7 @@ try {
     case "register": out(await O.register()); break;
     case "window": await cmdWindow(sub ?? "status"); break;
     case "scan": out(await O.exposure(values.address)); break;
-    case "harbor": out(await O.harborCheck(values.address)); break;
+    case "harbor": out(sub === "new" ? await O.newHarbor() : await O.harborCheck(values.address)); break;
     case "keepers": {
       const rows = await O.keepers();
       values.json ? out(rows) : console.table(rows.map(({ link: _l, cosmos: _c, ...r }) => r));
