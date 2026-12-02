@@ -19,7 +19,7 @@ export function PlansPage({ id }: { id?: string }) {
   if (id === "new") return (
     <div className="space-y-8">
       <Back />
-      <div><Display>Seal the<br />escape today.</Display><Sub className="max-w-lg">Pick keepers, a threshold and the triggers. Pre-signing and sealing happen in the local casa process.</Sub></div>
+      <div><Display>Seal the escape today.<br /><span className="text-ink/45">Released only when you say.</span></Display><Sub className="max-w-lg">Pick keepers, a threshold and the triggers. Pre-signing and sealing happen in the local casa process.</Sub></div>
       <CreatePlanForm onCreated={(pid) => go("plans", pid)} />
     </div>
   );
@@ -35,7 +35,7 @@ function PlanIndex() {
     <div className="space-y-16">
       <section className="grid gap-12 md:grid-cols-[1.1fr_1fr]">
         <div>
-          <Display>Seal the<br />escape today.</Display>
+          <Display>Seal the escape today.<br /><span className="text-ink/45">Released only when you say.</span></Display>
           <p className="mt-6 max-w-md text-[17px] leading-relaxed text-ink/60">
             Released only by your ML-DSA-87 panic, a missed heartbeat, or the Coalmine canary. Keepers can broadcast it. They can never redirect it.
           </p>

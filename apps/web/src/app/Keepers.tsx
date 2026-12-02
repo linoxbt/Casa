@@ -10,7 +10,7 @@ export function Keepers() {
     <div className="space-y-14">
       <section className="grid items-end gap-10 md:grid-cols-[1.2fr_1fr]">
         <div>
-          <Display>Five keepers.<br />None alone.</Display>
+          <Display>Five keepers.<br /><span className="text-ink/45">None of them alone.</span></Display>
           <Sub className="max-w-lg">Each keeper bonds QOR, publishes a signed card and an ML-KEM-1024 key. Any three can open a released plan. None can change where the coins go.</Sub>
         </div>
         <KV items={[["Active", `${active} of ${ks.length || "—"}`], ["Minimum bond", "5 QOR"], ["Envelope", "ML-KEM-1024"]]} />

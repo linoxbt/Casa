@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, short, type Exposure, type FeedEvent, type Identity, type Keeper, type PlanSummary, type PlanView, type Rung } from "../api";
 import { Card, Display, Panel, Pill, StatusChip, Sub, Copy, ChainLink } from "../components/ui";
 import { Arrow } from "../components/icons";
+import { Guilloche, PillLink } from "../components/ornament";
 import { href, type Page } from "../router";
 import { describe } from "../screens/Live";
 
@@ -10,9 +11,9 @@ const nice = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g,
 function Stat({ label, value, sub, page, tone }: { label: string; value: React.ReactNode; sub: React.ReactNode; page: Page; tone?: "ok" | "danger" | "warn" }) {
   const c = tone === "ok" ? "text-brass" : tone === "danger" ? "text-danger" : tone === "warn" ? "text-warn" : "text-text";
   return (
-    <a href={href(page)} className="group flex flex-col justify-between rounded-[18px] border border-edge bg-card p-5 transition hover:border-ink/20">
+    <a href={href(page)} className="group flex flex-col justify-between rounded-2xl border border-edge bg-card p-5 transition hover:border-ink/20">
       <div className="flex items-center justify-between text-[13px] text-ink/50">{label}<Arrow className="h-3.5 w-3.5 opacity-0 transition group-hover:opacity-100" /></div>
-      <div className={`mt-6 font-display text-[26px] font-light tracking-h2 ${c}`}>{value}</div>
+      <div className={`mt-6 font-display text-[26px] font-medium tracking-h2 ${c}`}>{value}</div>
       <div className="mt-1 font-mono text-[12px] text-ink/40">{sub}</div>
     </a>
   );
@@ -34,19 +35,24 @@ export function Overview({ identity, events }: { identity?: Identity; events: Fe
 
   return (
     <div className="space-y-14">
-      <section>
-        <Display>Your escape,<br />at a glance.</Display>
-        <Sub className="max-w-lg">What is exposed, what is sealed, and who is standing by. Every number here comes from the chain.</Sub>
-      </section>
-
-      <section>
-        <div className="font-mono text-[13px] text-ink/50">{src ? `${src.slice(0, 8)} ${src.slice(8, 12)} .. ${src.slice(-8, -4)} ${src.slice(-4)}` : "no signet source configured"}</div>
-        <div className="mt-2 font-mono text-[64px] font-light leading-none tracking-[-0.04em] text-brass md:text-[96px]" aria-live="polite">
-          {exp.data ? Number(exp.data.totalSats).toLocaleString() : exp.isFetching ? <span className="breathe text-ink/20">……</span> : "0"}
+      <section className="grid items-center gap-10 lg:grid-cols-[1.15fr_1fr]">
+        <div>
+          <Display>Your escape, at a glance.<br /><span className="text-ink/45">Straight from the chain.</span></Display>
+          <Sub className="max-w-lg">What is exposed, what is sealed, and who is standing by.</Sub>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <PillLink href={href("plans", "new")}>Seal a plan</PillLink>
+            <PillLink tone="light" href={href("exposure")}>Scan an address</PillLink>
+          </div>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-[14px] text-ink/50">
-          <span>sats at your signet source</span>
-          {exp.data && (exposed ? <Pill tone="danger">Key exposed</Pill> : <Pill>Hidden until spent</Pill>)}
+        <div className="mx-auto w-full max-w-[420px]">
+          <Guilloche size={420} className="!h-auto !w-full aspect-square">
+            <div className="font-mono text-[12px] text-ink/45">{src ? `${src.slice(0, 8)} .. ${src.slice(-6)}` : "no signet source"}</div>
+            <div className="mt-2 font-display text-[56px] font-medium leading-none tracking-[-0.04em] text-ink md:text-[64px]" aria-live="polite">
+              {exp.data ? Number(exp.data.totalSats).toLocaleString() : exp.isFetching ? <span className="breathe text-ink/20">…</span> : "0"}
+            </div>
+            <div className="mt-2 text-[15px] text-ink/60">sats at your signet source</div>
+            {exp.data && <div className="mt-3">{exposed ? <Pill tone="danger">Key exposed</Pill> : <Pill>Hidden until spent</Pill>}</div>}
+          </Guilloche>
         </div>
       </section>
 

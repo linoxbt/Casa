@@ -8,7 +8,7 @@ export function Card({ title, right, children, className = "", glow = false }: {
     <section className={`rounded-card border border-edge bg-card p-6 ${glow ? "card-glow" : ""} ${className}`}>
       {(title || right) && (
         <header className="mb-4 flex items-start justify-between gap-3">
-          <h3 className="text-[15px] font-medium text-text">{title}</h3>
+          <h3 className="text-[17px] font-medium text-text">{title}</h3>
           {right}
         </header>
       )}
@@ -67,19 +67,19 @@ export function Copy({ value }: { value: string }) {
   );
 }
 
-/** Pill button. `primary` is the template's accent-bordered "Open Held →" style. */
+/** Pill button. `primary` is Merito's black pill; with `arrow` it carries the round brass chip. */
 export function Button({ children, tone = "plain", arrow = false, ...p }: { tone?: "primary" | "plain" | "danger" | "warn" | "ghost"; arrow?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const t = {
-    primary: "border-seam bg-shade text-text hover:border-brass/60",
-    plain: "border-edge bg-chip/70 text-text hover:bg-chip",
+    primary: "border-ink bg-ink text-white hover:bg-black",
+    plain: "border-edge bg-white text-text hover:border-ink/25",
     danger: "border-danger/50 bg-danger/5 text-danger hover:bg-danger/10",
     warn: "border-warn/40 bg-warn/5 text-warn hover:bg-warn/10",
     ghost: "border-transparent text-muted hover:text-text",
   }[tone];
   return (
-    <button type="button" {...p} className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[14px] transition disabled:cursor-not-allowed disabled:opacity-35 ${t} ${p.className ?? ""}`}>
+    <button type="button" {...p} className={`inline-flex items-center gap-2.5 rounded-full border text-[15px] font-medium transition disabled:cursor-not-allowed disabled:opacity-35 ${arrow ? "py-1 pl-4 pr-1" : "px-4 py-2"} ${t} ${p.className ?? ""}`}>
       {children}
-      {arrow && <Arrow />}
+      {arrow && <span className={`flex h-7 w-7 items-center justify-center rounded-full ${tone === "primary" ? "bg-gold text-ink" : "bg-ink/[0.07]"}`}><Arrow /></span>}
     </button>
   );
 }
@@ -94,7 +94,7 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 
-export const inputCls = "rounded-full border border-edge bg-panel px-4 py-2 font-mono text-[13px] text-text placeholder:text-dim focus:border-seam";
+export const inputCls = "rounded-full border border-edge bg-white px-4 py-2.5 font-mono text-[13px] text-text placeholder:text-dim focus:border-ink/40";
 
 /** Numbered step list, like the template's "01 Amount / 02 Address / 03 Send". */
 export function Steps({ items }: { items: [string, string][] }) {
@@ -110,17 +110,17 @@ export function Steps({ items }: { items: [string, string][] }) {
   );
 }
 
-/** Large display heading: light weight, tight tracking. */
+/** Large display heading: Funnel Display 500, tight tracking; greyed second line by convention. */
 export const Display = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <h1 className={`font-display text-[40px] font-light leading-[1.02] tracking-display text-text md:text-[52px] ${className}`}>{children}</h1>
+  <h1 className={`font-display text-[38px] font-medium leading-[1.06] tracking-[-0.03em] text-ink md:text-[52px] ${className}`}>{children}</h1>
 );
 
 /** Section heading (Held: Manrope Light 32px, −0.03em). */
 export const H2 = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <h2 className={`font-display text-[28px] font-light leading-[1.1] tracking-h2 text-text md:text-[32px] ${className}`}>{children}</h2>
+  <h2 className={`font-display text-[28px] font-medium leading-[1.1] tracking-[-0.03em] text-ink md:text-[34px] ${className}`}>{children}</h2>
 );
 export const Sub = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <p className={`mt-3 text-[17px] leading-relaxed text-ink/60 ${className}`}>{children}</p>
+  <p className={`mt-4 text-[17px] leading-relaxed text-ink/65 ${className}`}>{children}</p>
 );
 
 /** Inline key-value pairs: "Device This device · Backup Encrypted". */

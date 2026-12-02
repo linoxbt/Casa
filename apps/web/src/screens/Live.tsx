@@ -52,7 +52,7 @@ export function Live({ events, planId }: { events: FeedEvent[]; planId: string |
   return (
     <div className="space-y-14">
       <section>
-        <Display>Watch the<br />escape happen.</Display>
+        <Display>Watch the escape.<br /><span className="text-ink/45">Every step, as it happens.</span></Display>
         <p className="mt-5 max-w-lg text-[17px] text-muted">Every step of the evacuation as it happens: the canary, the trigger, three keeper shares, and the coins landing at your harbor.</p>
       </section>
 

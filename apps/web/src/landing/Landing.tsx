@@ -1,386 +1,405 @@
 // The public landing page. Independent from the app: its own nav, its own footer, no API calls.
-// Structure follows the Held template section by section (hero card, giant mono figure with tabs,
-// key-values beside a moving icon band, numbered steps beside status rows, hidden tiles, grid CTA).
+// Layout follows the Framer template Merito section by section: guilloché hero with a stat row, a
+// black "choose" picker, step cards, rules in plain words, a black record table with a certificate,
+// an interactive calculator, a list beside a feature card, FAQ, a colour band CTA and a black footer.
 import { useEffect, useState, type ReactNode } from "react";
-import { CasaLogo, CasaMark, Arrow, HexIcon, Lock, KeyIcon, Shield, Node, Canary, Phone, Pulse } from "../components/icons";
+import { CasaLogo, CasaMark, Arrow, Check, Lock, KeyIcon, Shield, Node, Canary, Pulse, Scan, Doc, Close } from "../components/icons";
+import { Guilloche, PillLink, Ruler, TwoTone } from "../components/ornament";
 import { NETWORK, REPO, addressLink } from "../network";
 import { href } from "../router";
 
-const NAV: [string, string][] = [["exposure", "Exposure"], ["escape", "How it works"], ["keepers", "Keepers"], ["coalmine", "Coalmine"], ["faq", "FAQ"]];
+const NAV: [string, string][] = [["how", "How it works"], ["triggers", "Triggers"], ["exposure", "Exposure"], ["coalmine", "Coalmine"], ["faq", "FAQ"]];
 const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-
-const OpenCasa = ({ children = "Open Casa", className = "" }: { children?: ReactNode; className?: string }) => (
-  <a href={href("overview")} className={`inline-flex items-center gap-2 rounded-full border border-seam bg-shade/60 px-5 py-2.5 text-[15px] font-medium text-text transition hover:border-brass/60 ${className}`}>
-    {children} <Arrow />
-  </a>
-);
-const Ghost = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (
-  <button type="button" onClick={onClick} className="rounded-full border border-edge bg-chip/50 px-5 py-2.5 text-[15px] font-medium text-text transition hover:bg-chip">{children}</button>
-);
-const H = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <h2 className={`font-display text-[30px] font-light leading-[1.1] tracking-h2 text-text md:text-[34px] ${className}`}>{children}</h2>
-);
-const Lede = ({ children, className = "" }: { children: ReactNode; className?: string }) => <p className={`mt-3 text-[17px] leading-relaxed text-ink/60 md:text-[18px] ${className}`}>{children}</p>;
-const Mono = ({ children, className = "" }: { children: ReactNode; className?: string }) => <span className={`font-mono text-[13px] text-ink/50 ${className}`}>{children}</span>;
-const Section = ({ id, children, className = "" }: { id?: string; children: ReactNode; className?: string }) => (
-  <section id={id} className={`mx-auto max-w-page scroll-mt-24 px-6 ${className}`}>{children}</section>
-);
-const Tag = ({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "ok" | "warn" }) => (
-  <span className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] ${tone === "ok" ? "border-seam text-brass" : tone === "warn" ? "border-warn/40 text-warn" : "border-edge text-muted"}`}>{children}</span>
-);
+const W = ({ children, className = "" }: { children: ReactNode; className?: string }) => <div className={`mx-auto max-w-page px-5 md:px-8 ${className}`}>{children}</div>;
+const H = "text-[40px] leading-[1.05] md:text-[56px] md:leading-[1.08]";
+const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 function Nav() {
   const [scrolled, setScrolled] = useState(false);
-  useEffect(() => { const on = () => setScrolled(scrollY > 12); on(); addEventListener("scroll", on, { passive: true }); return () => removeEventListener("scroll", on); }, []);
+  useEffect(() => { const on = () => setScrolled(scrollY > 10); on(); addEventListener("scroll", on, { passive: true }); return () => removeEventListener("scroll", on); }, []);
   return (
-    <header className={`sticky top-0 z-40 transition ${scrolled ? "border-b border-edge bg-bg/80 backdrop-blur-md" : "border-b border-transparent"}`}>
-      <div className="mx-auto flex max-w-page items-center justify-between gap-6 px-6 py-5">
+    <header className={`sticky top-0 z-40 border-b transition ${scrolled ? "border-edge bg-bg/85 backdrop-blur-md" : "border-transparent bg-bg"}`}>
+      <W className="flex h-[72px] items-center justify-between gap-6">
         <a href="#/" onClick={(e) => { e.preventDefault(); scrollTo("top"); }} aria-label="Casa home"><CasaLogo size="h-8" /></a>
-        <nav aria-label="sections" className="hidden items-center gap-7 text-[15px] text-ink/60 md:flex">
-          {NAV.map(([id, l]) => <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); scrollTo(id); }} className="transition hover:text-text">{l}</a>)}
+        <nav aria-label="sections" className="hidden items-center gap-8 text-[16px] text-ink/70 lg:flex">
+          {NAV.map(([id, l]) => <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); scrollTo(id); }} className="transition hover:text-ink">{l}</a>)}
         </nav>
-        <OpenCasa />
-      </div>
+        <div className="flex items-center gap-5">
+          <a href={href("overview")} className="hidden text-[16px] text-ink/70 hover:text-ink sm:block">Open app</a>
+          <PillLink href={href("plans", "new")}>Seal a plan</PillLink>
+        </div>
+      </W>
     </header>
-  );
-}
-
-/** Hero card: an example sealed plan, in the shape of Held's wallet card. */
-function PlanCard() {
-  return (
-    <div className="card-glow relative w-full max-w-[420px] rounded-[22px] border border-edge bg-card/90 p-6 shadow-[0_30px_80px_-40px_rgba(28,26,23,.25)]">
-      <div className="flex items-center justify-between"><span className="text-[15px] font-medium text-text">Casa</span><Mono>plan 0x6aef…7c6d</Mono></div>
-      <div className="mt-5 flex items-center justify-between">
-        <span className="inline-flex items-center gap-2 rounded-panel border border-edge bg-chip px-3 py-2 text-[15px]"><HexIcon />Bitcoin signet</span>
-        <Tag tone="ok">Sealed</Tag>
-      </div>
-      <div className="mt-5 font-mono text-[40px] font-light leading-none tracking-tight text-text">84,000<span className="ml-2 text-[15px] text-dim">sats</span></div>
-      <div className="mt-5 rounded-panel border border-edge bg-panel px-4 py-3">
-        <div className="text-[13px] text-muted">Harbor address</div>
-        <div className="mt-0.5 font-mono text-[13px] text-ink/80">tb1q 9h4x .. 2kq8 f0za</div>
-      </div>
-      <ul className="mt-3 divide-y divide-ink/5 text-[14px]">
-        <li className="flex items-center justify-between py-3"><span><span className="block text-text">Keepers</span><Mono className="text-[12px]">3 of 5 to release</Mono></span><span className="flex gap-1">{[1, 1, 1, 0, 0].map((x, i) => <span key={i} className={`h-2 w-2 rounded-full ${x ? "bg-brass" : "bg-ink/15"}`} />)}</span></li>
-        <li className="flex items-center justify-between py-3"><span><span className="block text-text">Coalmine rung 1</span><Mono className="text-[12px]">40-bit canary</Mono></span><span className="text-text">Armed</span></li>
-      </ul>
-      <p className="mt-2 text-center text-[14px] text-muted">Sealed. Waiting for a trigger.</p>
-    </div>
   );
 }
 
 function Hero() {
   return (
-    <Section className="grid items-center gap-14 pb-28 pt-16 md:grid-cols-[1.15fr_1fr] md:pt-24">
-      <div>
-        <h1 className="font-display text-[46px] font-light leading-[1] tracking-[-0.045em] text-text sm:text-[56px] md:text-[64px]">
-          Your bitcoin leaves<br className="hidden sm:block" /> before its key<br className="hidden sm:block" /> breaks, with Casa
-        </h1>
-        <p className="mt-6 max-w-[440px] text-[17px] leading-relaxed text-ink/60">
-          A pre-signed escape for exposed Bitcoin keys, sealed to five keepers with post-quantum
-          cryptography. No custody. No new address to trust tomorrow.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3"><OpenCasa /><Ghost onClick={() => scrollTo("escape")}>How it works</Ghost></div>
-        <div className="mt-10 flex flex-wrap gap-x-6 gap-y-2"><Mono>ML-DSA-87</Mono><Mono>ML-KEM-1024</Mono><Mono>3-of-5 Shamir</Mono><Mono>Bitcoin signet</Mono></div>
-      </div>
-      <div className="flex justify-center md:justify-end"><PlanCard /></div>
-    </Section>
-  );
-}
-
-const ADDRESS_TYPES = [
-  { name: "Pay to public key", code: "P2PK", big: "Day 0", addr: "04 678a fd..  8f6e 5f9d", body: "The public key sits in the locking script. It has been readable since the coins arrived, including the earliest coins ever mined." },
-  { name: "Taproot", code: "P2TR", big: "Day 0", addr: "tb1p 5d7r .. 9x2k q0w3", body: "The output key is the address. A quantum attacker does not need to wait for a spend." },
-  { name: "Fresh SegWit", code: "P2WPKH", big: "At spend", addr: "tb1q 7s5j .. hjrf 2c8a", body: "Only a hash is public until you spend. Then the key sits in the mempool for minutes. Reused addresses stay exposed forever." },
-];
-
-function Exposure() {
-  const [t, setT] = useState(1);
-  const a = ADDRESS_TYPES[t];
-  return (
-    <Section id="exposure" className="py-24">
-      <H>Is your key already out?</H>
-      <Lede>Quantum attacks start from a public key. Some outputs show it from day one.</Lede>
-      <div className="mt-14"><Mono>{a.addr}</Mono></div>
-      <div className="mt-2 font-mono text-[72px] font-light leading-[1] tracking-[-0.04em] text-brass sm:text-[104px] md:text-[120px]" aria-live="polite">{a.big}</div>
-      <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink/60">{a.body}</p>
-      <div role="tablist" aria-label="address types" className="mt-10 grid grid-cols-3 gap-4 md:gap-6">
-        {ADDRESS_TYPES.map((x, i) => (
-          <button key={x.code} role="tab" aria-selected={i === t} type="button" onClick={() => setT(i)}
-            className={`border-t pt-4 text-left transition ${i === t ? "border-ink/70" : "border-ink/10 hover:border-ink/30"}`}>
-            <span className={`block text-[14px] font-medium ${i === t ? "text-text" : "text-ink/60"}`}>{x.name}</span>
-            <Mono className="text-[12px]">{x.code}</Mono>
-          </button>
-        ))}
-      </div>
-      <a href={href("exposure")} className="mt-10 inline-flex items-center gap-2 text-[15px] text-text underline decoration-ink/20 underline-offset-[6px] hover:decoration-brass">Scan an address <Arrow /></a>
-    </Section>
-  );
-}
-
-const BAND = [Lock, KeyIcon, Node, Shield, Phone, Canary, Lock, KeyIcon, Node, Shield, Phone, Canary];
-const Band = ({ reverse = false }: { reverse?: boolean }) => (
-  <div className="flex w-max gap-4" style={{ animation: `band 28s linear infinite${reverse ? " reverse" : ""}` }}>
-    {[...BAND, ...BAND].map((Icon, i) => (
-      <span key={i} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-edge bg-ink/[0.04] text-ink/60"><Icon className="h-[18px] w-[18px]" /></span>
-    ))}
-  </div>
-);
-
-function Keepers() {
-  return (
-    <Section id="keepers" className="grid items-center gap-14 py-24 md:grid-cols-2">
-      <div>
-        <H>Nobody holds the escape.</H>
-        <Lede>Its key is split five ways and each share is sealed to one keeper with ML-KEM-1024.</Lede>
-        <dl className="mt-7 flex flex-wrap gap-x-8 gap-y-2">
-          {[["Keepers", "Five"], ["Release", "Any three"], ["Bond", "5 QOR each"]].map(([k, v]) => (
-            <div key={k} className="flex items-baseline gap-2"><dt className="text-[14px] font-medium text-text">{k}</dt><dd className="font-mono text-[13px] text-ink/50">{v}</dd></div>
+    <section>
+      <W className="grid items-center gap-10 pb-12 pt-14 lg:grid-cols-[1.2fr_1fr] lg:pt-20">
+        <div>
+          <h1 className="font-display text-[44px] font-medium leading-[1.06] tracking-[-0.03em] text-ink sm:text-[54px] lg:text-[60px] xl:text-[66px]">
+            Keep your bitcoin.<br />
+            <span className="text-ink/45">Pre-sign the escape.<br />Seal it to five keepers.<br />Leave before it breaks.</span>
+          </h1>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <PillLink href={href("overview")}>Open Casa</PillLink>
+            <PillLink tone="light" onClick={() => scrollTo("how")}>See how it works</PillLink>
+          </div>
+        </div>
+        <div className="relative mx-auto w-full max-w-[560px]">
+          <Guilloche size={560} className="!h-auto !w-full aspect-square">
+            <div className="font-display text-[64px] font-medium leading-none tracking-[-0.03em] text-ink md:text-[84px]">3 of 5</div>
+            <div className="mt-2 text-[17px] text-ink/65">keepers open the escape</div>
+          </Guilloche>
+          <div className="absolute bottom-6 right-0 flex items-center gap-3 rounded-xl border border-edge bg-white py-2.5 pl-2.5 pr-4 shadow-[0_12px_30px_-12px_rgba(10,10,10,.25)] md:bottom-10">
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-ink text-white"><Check className="h-4 w-4" /></span>
+            <span className="text-[15px] font-medium text-ink">84,000 sats at harbor <span className="font-normal text-ink/45">· example</span></span>
+          </div>
+        </div>
+      </W>
+      <W>
+        <dl className="grid grid-cols-2 border-t border-edge lg:grid-cols-4">
+          {[["5", "keepers bonded on chain"], ["3 of 5", "shares open the escape"], ["4,627 B", "ML-DSA-87 owner signature"], ["1,786 B", "ML-KEM sealed share"]].map(([v, l], i) => (
+            <div key={l} className={`py-7 ${i ? "lg:border-l lg:border-edge lg:pl-8" : ""} ${i % 2 ? "border-l border-edge pl-6 lg:pl-8" : ""}`}>
+              <dt className="font-display text-[34px] font-medium leading-none tracking-[-0.03em] text-ink md:text-[40px]">{v}</dt>
+              <dd className="mt-2 text-[16px] text-ink/65">{l}</dd>
+            </div>
           ))}
         </dl>
-        <p className="mt-7 max-w-md text-[15px] leading-relaxed text-ink/50">
-          If a keeper's share turns up before a trigger, anyone can prove the leak on chain and the keeper loses its bond.
-          Two keepers together learn nothing.
-        </p>
-      </div>
-      <div className="relative overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_18%,#000_82%,transparent)]" aria-hidden>
-        <div className="space-y-4"><Band /><Band reverse /></div>
-      </div>
-    </Section>
+      </W>
+    </section>
   );
 }
 
-const FEED: [string, string, string][] = [
-  ["Rung 1 broken", "0x5fb6…d873", "Verified"],
-  ["Share 01 posted", "keeper k1", "Verified"],
-  ["Share 02 posted", "keeper k3", "Verified"],
-  ["Share 03 posted", "keeper k4", "Pending"],
-  ["Evacuation", "tb1q 9h4x…f0za", "Pending"],
+type Trig = "Panic" | "Heartbeat" | "Coalmine";
+const TRIG: Record<Trig, { icon: typeof Pulse; who: string; wait: string; signed: string; note: string }> = {
+  Panic: { icon: Pulse, who: "You", wait: "None", signed: "ML-DSA-87", note: "You sign a panic with your post-quantum key. The plan triggers in that transaction." },
+  Heartbeat: { icon: Lock, who: "Anyone, once you go quiet", wait: "Your period", signed: "Your check-ins", note: "Check in every day or week. Miss the period and anyone can trigger the plan." },
+  Coalmine: { icon: Canary, who: "A solved rung", wait: "20 blocks", signed: "By your policy", note: "A broken curve puzzle triggers the plan if your policy says act; otherwise it warns or asks you." },
+};
+
+function Picker() {
+  const [t, setT] = useState<Trig>("Panic");
+  const [k, setK] = useState(3);
+  const x = TRIG[t];
+  return (
+    <section id="triggers" className="scroll-mt-16 bg-night text-white">
+      <W className="py-20 md:py-24">
+        <TwoTone dark a="Choose your trigger." b="Every rule updates as you pick." className={H} />
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+          <div role="tablist" aria-label="trigger" className="flex flex-wrap gap-2">
+            {(Object.keys(TRIG) as Trig[]).map((n) => (
+              <button key={n} role="tab" aria-selected={t === n} type="button" onClick={() => setT(n)}
+                className={`rounded-full border px-5 py-2.5 text-[17px] font-medium transition ${t === n ? "border-white bg-white text-ink" : "border-white/20 text-white hover:border-white/45"}`}>{n}</button>
+            ))}
+          </div>
+          <span className="text-[15px] text-white/50">Mix any of them in one plan</span>
+        </div>
+        <Ruler className="mt-10 text-white" />
+        <div role="radiogroup" aria-label="threshold" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[2, 3, 4, 5].map((n) => (
+            <button key={n} role="radio" aria-checked={k === n} type="button" onClick={() => setK(n)}
+              className={`rounded-xl py-5 text-center transition ${k === n ? "bg-gold text-ink" : "text-white hover:bg-white/5"}`}>
+              <span className="block font-display text-[40px] font-medium leading-none tracking-[-0.03em] md:text-[48px]">{n} of 5</span>
+              <span className={`mt-2 block text-[16px] ${k === n ? "text-ink/70" : "text-white/55"}`}>{n === 3 ? "default" : n === 5 ? "everyone" : n === 2 ? "fewest" : "stricter"}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mt-8 grid gap-3 lg:grid-cols-[1fr_1fr_1fr_1.25fr]">
+          {[["Who pulls it", x.who, x.icon], ["Wait before release", x.wait, Shield], ["Signed by", x.signed, KeyIcon], ["Shares to open", `${k} of 5`, Node], ["Keepers allowed offline", String(5 - k), People2], ["Destination", "Your harbor only", Lock]].map(([l, v, I], i) => {
+            const Icon = I as typeof Pulse;
+            return (
+              <div key={l as string} className={`rounded-2xl bg-night2 p-5 ${i === 3 ? "lg:col-start-1" : ""}`}>
+                <div className="flex items-center gap-3 text-[16px] text-white/60"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-night3 text-white"><Icon className="h-4 w-4" /></span>{l as string}</div>
+                <div className="mt-5 font-display text-[28px] font-medium leading-tight tracking-[-0.03em] text-white md:text-[32px]">{v as string}</div>
+              </div>
+            );
+          }).slice(0, 6)}
+          <div className="rounded-2xl bg-white p-6 text-ink lg:col-start-4 lg:row-span-2 lg:row-start-1">
+            <div className="text-[18px] font-medium">{t}, {k} of 5</div>
+            <div className="mt-3 font-display text-[80px] font-medium leading-none tracking-[-0.04em] md:text-[96px]">{k}/5</div>
+            <p className="mt-4 text-[17px] leading-relaxed text-ink/65">{x.note} Then {k} keepers post their shares and the escape is broadcast to your harbor.</p>
+            <PillLink href={href("plans", "new")} className="mt-6">Seal this plan</PillLink>
+          </div>
+        </div>
+        <p className="mt-8 text-[16px] text-white/50">Testnet only. Casa runs on {NETWORK.chain} and Bitcoin signet. No real funds.</p>
+        <div className="mt-12 flex flex-col gap-6 border-t border-white/10 pt-10 lg:flex-row lg:items-center lg:justify-between">
+          <TwoTone dark a="Built on open standards" b="you can check yourself." className="text-[24px] leading-tight md:text-[26px]" />
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {["QoreChain", "ML-DSA-87", "ML-KEM-1024", "Bitcoin signet", "Shamir 3-of-5"].map((n) => <div key={n} className="rounded-xl bg-night2 px-5 py-4 text-center font-mono text-[14px] text-white/85">{n}</div>)}
+          </div>
+        </div>
+      </W>
+    </section>
+  );
+}
+function People2({ className = "" }: { className?: string }) {
+  return <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden><circle cx="9" cy="8.5" r="3" /><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8M16 6.5l4 4M20 6.5l-4 4" /></svg>;
+}
+
+const STEPS: { n: string; t: string; d: string; icon: typeof Scan; chip: ReactNode }[] = [
+  { n: "01", t: "Scan", d: "Check whether your address already shows its public key.", icon: Scan, chip: <><span className="h-2 w-2 rounded-full bg-danger" />P2TR · exposed</> },
+  { n: "02", t: "Pre-sign", d: "Sign one transaction per coin, paying your fresh harbor address.", icon: Doc, chip: <span className="font-mono text-[12px]">SINGLE | ANYONECANPAY</span> },
+  { n: "03", t: "Seal", d: "Encrypt the bundle, split its key 3-of-5, seal each share to a keeper.", icon: Lock, chip: <span className="flex gap-1">{[1, 1, 1, 1, 1].map((_, i) => <span key={i} className="h-2 w-2 rounded-full bg-gold" />)}</span> },
+  { n: "04", t: "Release", d: "On a trigger, three keepers rebuild it and broadcast to your harbor.", icon: Arrow, chip: <><Check className="h-3.5 w-3.5" />Confirmed at harbor</> },
 ];
 
-function Escape() {
+function How() {
   return (
-    <Section id="escape" className="py-24">
-      <H>You sign the escape once.</H>
-      <Lede>Today, while your key is still yours alone.</Lede>
-      <div className="mt-14 grid gap-14 md:grid-cols-2">
-        <div>
-          <ol className="space-y-6">
-            {[
-              ["Pre-sign", "Each coin is paired with one output to your harbor and signed SIGHASH_SINGLE | ANYONECANPAY."],
-              ["Seal", "The signed transactions go into an AES-256-GCM bundle. Its key is split 3-of-5 and sealed to the keepers."],
-              ["Release", "Nothing moves until a trigger. Then any three keepers rebuild the bundle and broadcast it."],
-            ].map(([t, d], i) => (
-              <li key={t} className="grid grid-cols-[2.75rem_1fr]">
-                <Mono className="pt-0.5">{String(i + 1).padStart(2, "0")}</Mono>
-                <span><span className="block text-[15px] font-medium text-text">{t}</span><span className="text-[15px] leading-relaxed text-ink/60">{d}</span></span>
-              </li>
-            ))}
-          </ol>
-          <a href={href("plans", "new")} className="mt-9 inline-flex rounded-full border border-edge bg-chip/60 px-5 py-2.5 text-[15px] font-medium text-text hover:bg-chip">Seal a plan</a>
-        </div>
-        <div>
-          <p className="mb-4 text-[15px] text-ink/60">Keepers broadcast it. They cannot redirect it.</p>
-          <div className="space-y-2.5">
-            {FEED.map(([t, m, s]) => (
-              <div key={t} className="flex items-center justify-between gap-3 rounded-panel border border-edge bg-card px-4 py-3.5">
-                <span className="flex min-w-0 items-baseline gap-3"><span className="text-[15px] font-medium text-text">{t}</span><Mono className="truncate">{m}</Mono></span>
-                <Tag tone={s === "Verified" ? "ok" : "muted"}>{s}</Tag>
+    <section id="how" className="scroll-mt-16">
+      <W className="py-20 md:py-28">
+        <TwoTone a="From exposure to harbor." b="Four steps. Nothing moves until you say." className={H} />
+        <Ruler className="mt-12 text-ink" />
+        <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map(({ n, t, d, icon: Icon, chip }, i) => (
+            <div key={n} className={`flex min-h-[300px] flex-col justify-between rounded-2xl p-6 ${i === 0 ? "bg-white" : "bg-white/70"} border border-edge`}>
+              <div className="flex items-center justify-between">
+                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${i === 0 ? "bg-gold text-ink" : "bg-ink text-white"}`}><Icon className="h-4 w-4" /></span>
+                <span className="font-mono text-[13px] text-ink/40">{n}</span>
               </div>
-            ))}
-          </div>
-          <p className="mt-4 text-[13px] text-ink/40">The outputs were fixed when you signed. A keeper only adds a fee input of its own.</p>
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full border border-edge bg-panel px-3 py-1.5 text-[13px] text-ink/75">{chip}</span>
+                <div className="mt-5 font-display text-[26px] font-medium tracking-[-0.025em] text-ink">{t}</div>
+                <p className="mt-2 text-[16px] leading-relaxed text-ink/65">{d}</p>
+              </div>
+            </div>
+          ))}
         </div>
-      </div>
-    </Section>
+      </W>
+    </section>
   );
 }
 
-function Triggers() {
-  const items = [
-    { icon: Pulse, t: "Panic", k: "You", d: "Sign with your ML-DSA-87 key and the plan triggers at once, with no grace period. The signature is 4,627 bytes and checked by a precompile.", tag: "Immediate" },
-    { icon: Lock, t: "Missed heartbeat", k: "Silence", d: "Check in every day or week. If you stop, keepers may release after the period ends. For lost keys and lost owners.", tag: "1 day · 7 days" },
-    { icon: Canary, t: "Coalmine canary", k: "The curve", d: "A broken on-chain rung means elliptic curves are weakening. Your policy decides: warn me, ask me, or act.", tag: "By policy" },
-  ];
+function Rules() {
+  const can = [["Check its sealed envelope", Check], ["Post its share after a trigger", Node], ["Broadcast with its own fee input", Arrow], ["Earn the keeper fee pool", KeyIcon]] as const;
+  const cannot = [["Change where the coins go", Close], ["Open a share on its own", Lock], ["Leak early and keep its bond", Shield], ["See or use your keys", KeyIcon]] as const;
   return (
-    <Section className="py-24">
-      <H>Three ways out.</H>
-      <Lede>Pick any mix when you seal the plan. Each one is checked on chain.</Lede>
-      <div className="mt-12 grid gap-4 md:grid-cols-3">
-        {items.map(({ icon: Icon, t, k, d, tag }) => (
-          <div key={t} className="flex flex-col rounded-[22px] border border-edge bg-card p-6">
-            <div className="flex items-center justify-between">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full border border-edge bg-ink/[0.04] text-text"><Icon className="h-[18px] w-[18px]" /></span>
-              <Tag>{tag}</Tag>
+    <section className="bg-white">
+      <W className="py-20 md:py-28">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <TwoTone a="Rules in plain words." b="Know what every button does." className={H} />
+          <PillLink tone="light" href={`${REPO}/blob/main/docs/SPEC_CHANGES.md`}>Read the protocol</PillLink>
+        </div>
+        <div className="mt-12 grid gap-3 md:grid-cols-2">
+          {[["Keepers to open", "3", "of 5 post a share", "Any two together learn nothing"], ["Keys on any server", "0", "signatures leave your machine", "The web app only shows and asks"]].map(([l, big, sub, foot]) => (
+            <div key={l} className="rounded-2xl bg-panel p-7">
+              <div className="flex items-start justify-between gap-4"><span className="text-[20px] font-medium text-ink">{l}</span><span className="text-right text-[17px] text-ink/65">{sub}</span></div>
+              <div className="mt-6 font-display text-[96px] font-medium leading-none tracking-[-0.04em] text-ink md:text-[120px]">{big}</div>
+              <Ruler n={60} className="mt-6 text-ink" />
+              <div className="mt-5 text-[17px] font-medium text-ink">{foot}</div>
             </div>
-            <div className="mt-8 text-[17px] font-medium text-text">{t}</div>
-            <Mono className="mt-0.5">Trigger: {k.toLowerCase()}</Mono>
-            <p className="mt-4 text-[15px] leading-relaxed text-ink/60">{d}</p>
+          ))}
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {([["A keeper can", can, "bg-ink text-white"], ["A keeper cannot", cannot, "bg-danger text-white"]] as const).map(([t, items, badge]) => (
+            <div key={t} className="rounded-2xl border border-edge p-6">
+              <div className="flex items-center gap-3 font-display text-[26px] font-medium tracking-[-0.025em] text-ink"><span className={`flex h-8 w-8 items-center justify-center rounded-lg ${badge}`}>{t.endsWith("cannot") ? <Close className="h-4 w-4" /> : <Check className="h-4 w-4" />}</span>{t}</div>
+              <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+                {items.map(([l, I]) => <li key={l} className="flex items-center gap-3 text-[17px] font-medium text-ink"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-panel text-ink/70"><I className="h-4 w-4" /></span>{l}</li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          <div className="rounded-2xl border border-edge p-6"><div className="flex items-center justify-between"><span className="text-[20px] font-medium text-ink">Cancel</span><span className="rounded-full bg-panel px-3 py-1 text-[14px] text-ink/70">Soft</span></div><p className="mt-3 text-[17px] leading-relaxed text-ink/65">Signed with ML-DSA-87. Honest keepers stop. The pre-signed transaction stays valid until its source coins are spent.</p></div>
+          <div className="rounded-2xl border border-gold p-6"><div className="flex items-center justify-between"><span className="text-[20px] font-medium text-ink">Revoke</span><span className="rounded-full bg-gold px-3 py-1 text-[14px] text-ink">Final</span></div><p className="mt-3 text-[17px] leading-relaxed text-ink/65">Spends every source coin to a fresh address with SIGHASH_ALL. Once it confirms, the escape can never be broadcast.</p></div>
+        </div>
+      </W>
+    </section>
+  );
+}
+
+const RECORD: [string, string, string, string, boolean][] = [
+  ["Rung 1 broken", "QoreChain", short(NETWORK.contracts[3].address), "block n", true],
+  ["Plan triggered", "QoreChain", "plan 0x6aef…7c6d", "n + 20 grace", true],
+  ["Share 01 posted", "QoreChain", "keeper k1", "n + 21", true],
+  ["Share 02 posted", "QoreChain", "keeper k3", "n + 21", true],
+  ["Share 03 posted", "QoreChain", "keeper k4", "n + 22", true],
+  ["Evacuation broadcast", "Bitcoin signet", "tb1q 9h4x…f0za", "next block", false],
+];
+
+function Record() {
+  return (
+    <section className="bg-night text-white">
+      <W className="py-20 md:py-28">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <TwoTone dark a="Watch the escape." b="Every step is on the record." className={H} />
+          <PillLink tone="ghost" href={href("live")}>Open Live</PillLink>
+        </div>
+        <div className="mt-12 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+          <div>
+            <div className="hidden grid-cols-[1.4fr_1fr_1.2fr_1fr] gap-4 px-4 pb-3 text-[15px] text-white/50 md:grid"><span>Step</span><span>Chain</span><span>Reference</span><span className="text-right">When</span></div>
+            <ul className="space-y-2">
+              {RECORD.map(([s, c, r, w, ok]) => (
+                <li key={s} className="grid grid-cols-2 items-center gap-2 rounded-xl bg-night2 px-4 py-3.5 md:grid-cols-[1.4fr_1fr_1.2fr_1fr] md:gap-4">
+                  <span className="flex items-center gap-3 text-[17px] font-medium"><span className={`flex h-6 w-6 items-center justify-center rounded-md ${ok ? "bg-night3 text-white" : "bg-gold text-ink"}`}>{ok ? <Check className="h-3.5 w-3.5" /> : <Arrow className="h-3.5 w-3.5" />}</span>{s}</span>
+                  <span className="text-[16px] text-white/55">{c}</span>
+                  <span className="font-mono text-[14px] text-white/70">{r}</span>
+                  <span className="text-right text-[16px] text-white/55">{w}</span>
+                </li>
+              ))}
+            </ul>
+            <dl className="mt-8 grid grid-cols-3 gap-4">
+              {[["3", "shares posted"], ["0", "outputs changed"], ["1", "transaction broadcast"]].map(([v, l]) => (
+                <div key={l}><dt className="font-display text-[36px] font-medium leading-none tracking-[-0.03em] md:text-[40px]">{v}</dt><dd className="mt-2 text-[16px] text-white/55">{l}</dd></div>
+              ))}
+            </dl>
+            <p className="mt-6 text-[14px] text-white/40">An example run. The Live page shows real events from the testnet.</p>
           </div>
-        ))}
-      </div>
-    </Section>
+          <div className="relative overflow-hidden rounded-2xl bg-white p-7 text-ink">
+            <div className="pointer-events-none absolute -right-40 -top-40 opacity-50"><Guilloche size={420} /></div>
+            <div className="relative">
+              <div className="flex items-center justify-between"><span className="text-[19px] font-medium">Certificate of evacuation</span><span className="text-[15px] text-ink/50">Example</span></div>
+              <div className="mt-10 font-display text-[36px] font-medium leading-tight tracking-[-0.03em] md:text-[44px]">Your harbor</div>
+              <div className="text-[17px] text-ink/65">has received</div>
+              <div className="mt-3 font-display text-[60px] font-medium leading-none tracking-[-0.04em] md:text-[72px]">84,000<span className="ml-2 text-[24px] text-ink/50">sats</span></div>
+              <ul className="mt-8 divide-y divide-ink/10 border-y border-ink/10 text-[16px]">
+                {[["Plan", "0x6aef…7c6d"], ["Triggered by", "Coalmine rung 1"], ["Outputs", "unchanged ✓"]].map(([k, v]) => <li key={k} className="flex justify-between py-3"><span className="text-ink/60">{k}</span><span className="font-medium">{v}</span></li>)}
+              </ul>
+              <div className="mt-5 flex items-center justify-between text-[16px] font-medium"><span>Verified on Bitcoin signet</span><span className="h-7 w-7 rounded-full border-[5px] border-gold" aria-hidden /></div>
+            </div>
+          </div>
+        </div>
+      </W>
+    </section>
+  );
+}
+
+const TYPES = [
+  { id: "P2PK", name: "Pay to public key", always: true, since: "since the coins arrived" },
+  { id: "P2PKH", name: "Legacy", always: false, since: "" },
+  { id: "P2WPKH", name: "SegWit", always: false, since: "" },
+  { id: "P2TR", name: "Taproot", always: true, since: "since the coins arrived" },
+];
+
+function Calculator() {
+  const [ty, setTy] = useState(3);
+  const [spent, setSpent] = useState(false);
+  const x = TYPES[ty];
+  const exposed = x.always || spent;
+  const why = x.always ? `The ${x.id === "P2TR" ? "output key is the address" : "public key is in the locking script"}: anyone can read it ${x.since}.`
+    : spent ? "Spending from an address puts its public key on chain. Every coin still there is exposed." : "Only a hash of the key is public. It appears in the mempool when you spend, for a few minutes.";
+  return (
+    <section id="exposure" className="scroll-mt-16">
+      <W className="py-20 md:py-28">
+        <TwoTone a="Is your key already out?" b="Pick your address, the answer follows." className={H} />
+        <div className="mt-12 grid overflow-hidden rounded-2xl border border-edge lg:grid-cols-[1.4fr_1fr]">
+          <div className="bg-white p-6 md:p-8">
+            <div className="text-[17px] text-ink/65">Address type</div>
+            <div role="radiogroup" aria-label="address type" className="mt-3 flex flex-wrap gap-2">
+              {TYPES.map((t, i) => (
+                <button key={t.id} role="radio" aria-checked={ty === i} type="button" onClick={() => setTy(i)}
+                  className={`rounded-full border px-4 py-2 text-[16px] font-medium transition ${ty === i ? "border-ink bg-ink text-white" : "border-edge text-ink hover:border-ink/30"}`}>{t.name} <span className={`font-mono text-[13px] ${ty === i ? "text-white/60" : "text-ink/40"}`}>{t.id}</span></button>
+              ))}
+            </div>
+            <div className="mt-10 flex items-center justify-between"><span className="text-[17px] text-ink/65">Have you ever spent from this address?</span><span className="font-display text-[34px] font-medium tracking-[-0.03em] text-ink">{x.always ? "n/a" : spent ? "Yes" : "No"}</span></div>
+            <Ruler className="mt-4 text-ink" />
+            <div className="mt-4 flex gap-2">
+              {[["No", false], ["Yes", true]].map(([l, v]) => (
+                <button key={l as string} type="button" disabled={x.always} aria-pressed={spent === v} onClick={() => setSpent(v as boolean)}
+                  className={`rounded-full border px-5 py-2 text-[16px] font-medium transition disabled:opacity-35 ${spent === v && !x.always ? "border-ink bg-ink text-white" : "border-edge text-ink"}`}>{l as string}</button>
+              ))}
+            </div>
+            <p className="mt-10 text-[15px] text-ink/55">A quantum attacker starts from a public key. Casa can't hide a key that is already out; it moves the coins first.</p>
+          </div>
+          <div className={`flex flex-col justify-between p-6 md:p-8 ${exposed ? "bg-gold" : "bg-night text-white"}`}>
+            <div>
+              <div className="text-[18px] font-medium">Your key is</div>
+              <div className="mt-3 font-display text-[64px] font-medium leading-none tracking-[-0.04em] md:text-[84px]" aria-live="polite">{exposed ? "Exposed" : "Hidden"}</div>
+              <p className={`mt-4 text-[17px] leading-relaxed ${exposed ? "text-ink/70" : "text-white/65"}`}>{why}</p>
+            </div>
+            <PillLink href={href("exposure")} tone={exposed ? "dark" : "light"} className="mt-8 self-start">Scan an address</PillLink>
+          </div>
+        </div>
+        <p className="mt-4 text-[15px] text-ink/50">A guide only. The Exposure page checks a real address against the chain.</p>
+      </W>
+    </section>
   );
 }
 
 function Coalmine() {
   const rungs = NETWORK.contracts.filter((c) => c.name.startsWith("Coalmine rung"));
   return (
-    <Section id="coalmine" className="grid gap-14 py-24 md:grid-cols-[1fr_1.1fr]">
-      <div>
-        <H>A canary in the coal mine.</H>
-        <Lede>Elliptic-curve puzzles on chain, each with a bounty. When one is solved, the contract records it and plans that listen react.</Lede>
-        <dl className="mt-7 flex flex-wrap gap-x-8 gap-y-2">
-          {[["Warn me", "advisory"], ["Ask me", "your approval"], ["Act", "20-block grace"]].map(([k, v]) => (
-            <div key={k} className="flex items-baseline gap-2"><dt className="text-[14px] font-medium text-text">{k}</dt><dd className="font-mono text-[13px] text-ink/50">{v}</dd></div>
-          ))}
-        </dl>
-        <p className="mt-7 max-w-md rounded-panel border border-warn/25 bg-warn/[0.04] px-4 py-3 text-[14px] leading-relaxed text-ink/70">
-          Today's 40-bit rung is a classical benchmark a laptop can solve. It shows the wiring, not a quantum result.
-        </p>
-      </div>
-      <div className="rounded-[22px] border border-edge bg-card p-6">
-        <div className="flex items-center justify-between"><span className="text-[15px] font-medium text-text">Coalmine</span><Mono>{NETWORK.chain}</Mono></div>
-        <div className="mt-5 space-y-2.5">
-          {rungs.map((r, i) => (
-            <a key={r.address} href={addressLink(r.address)} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-3 rounded-panel border border-edge bg-panel px-4 py-3.5 transition hover:border-ink/20">
-              <span className="flex items-center gap-3">
-                <Mono className="text-ink/40">{String(i + 1).padStart(2, "0")}</Mono>
-                <span><span className="block text-[15px] font-medium text-text">Rung {i + 1}</span><Mono className="text-[12px]">{r.address.slice(0, 6)}…{r.address.slice(-4)}</Mono></span>
-              </span>
-              <span className="flex items-center gap-2"><Tag>40-bit</Tag><Tag tone={i ? "muted" : "ok"}>{i ? "Backup" : "Bound to plans"}</Tag></span>
-            </a>
-          ))}
-          <div className="flex items-center justify-between rounded-panel border border-dashed border-edge px-4 py-3.5 text-ink/40">
-            <span className="text-[15px]">Larger rungs</span><Mono>curated per network</Mono>
+    <section id="coalmine" className="scroll-mt-16 bg-white">
+      <W className="py-20 md:py-28">
+        <TwoTone a="A canary for the curve." b="When a puzzle breaks, plans react." className={H} />
+        <div className="mt-12 grid gap-6 lg:grid-cols-[1fr_1.6fr]">
+          <ul className="space-y-2">
+            {rungs.map((r, i) => (
+              <li key={r.address}>
+                <a href={addressLink(r.address)} target="_blank" rel="noreferrer" className={`flex items-center justify-between gap-3 rounded-xl px-4 py-4 transition ${i === 0 ? "bg-panel" : "hover:bg-panel"}`}>
+                  <span className="flex items-center gap-4"><span className="font-display text-[34px] font-medium leading-none text-brass">{i + 1}</span><span><span className="block text-[18px] font-medium text-ink">Rung {i + 1}</span><span className="font-mono text-[13px] text-ink/50">{short(r.address)} · 40-bit</span></span></span>
+                  <span className="text-[16px] font-medium text-ink">{i ? "Backup" : "Bound to plans"}</span>
+                </a>
+              </li>
+            ))}
+            <li className="flex items-center justify-between rounded-xl border border-dashed border-edge px-4 py-4 text-ink/45"><span className="text-[18px]">Larger rungs</span><span className="text-[15px]">curated per network</span></li>
+          </ul>
+          <div className="relative grid overflow-hidden rounded-2xl bg-panel md:grid-cols-[1fr_1.2fr]">
+            <div className="flex items-center justify-center p-6"><Guilloche size={300} color="#8C6A2C"><Canary className="h-10 w-10 text-ink" /></Guilloche></div>
+            <div className="flex flex-col justify-center p-7">
+              <p className="font-display text-[26px] font-medium leading-snug tracking-[-0.025em] text-ink md:text-[30px]">Today's 40-bit rung is a classical benchmark a laptop can solve. It shows the wiring, not a quantum result.</p>
+              <dl className="mt-6 space-y-2 text-[16px]">
+                {[["Warn me", "advisory only"], ["Ask me", "waits for your approval"], ["Act", "triggers after 20 blocks"]].map(([k, v]) => <div key={k} className="flex justify-between border-b border-ink/10 pb-2"><dt className="font-medium text-ink">{k}</dt><dd className="text-ink/60">{v}</dd></div>)}
+              </dl>
+            </div>
           </div>
         </div>
-        <p className="mt-5 text-[14px] text-muted">Every plan binds its rung address when it is sealed.</p>
-      </div>
-    </Section>
-  );
-}
-
-function Shares() {
-  return (
-    <Section className="py-24">
-      <H>Lose the key, not the coins.</H>
-      <Lede>Five sealed shares. Any three open the escape.</Lede>
-      <div className="mt-12 rounded-[22px] border border-edge bg-card p-6">
-        <div className="flex items-center justify-between"><span className="text-[15px] font-medium text-text">Release key</span><Mono>3 of 5 shares</Mono></div>
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
-          {[1, 0, 1, 1, 0].map((on, i) => (
-            <div key={i} className="flex items-center gap-3 rounded-panel border border-edge bg-tile px-4 py-3.5 font-mono text-[13px]">
-              <span className="text-ink/40">{String(i + 1).padStart(2, "0")}</span>
-              <span className={`tracking-[0.25em] ${on ? "text-brass" : "text-ink/60"}`}>••••••</span>
-            </div>
-          ))}
-        </div>
-        <p className="mt-5 font-mono text-[13px] text-ink/50">Hidden until a trigger.</p>
-      </div>
-      <div className="mt-6 grid gap-4 md:grid-cols-3">
-        {[["1,786 bytes", "per sealed share: ML-KEM-1024 + X25519 envelope"], ["4,627 bytes", "per owner signature: ML-DSA-87, FIPS 204"], ["0 keys", "on any server. Signing happens in your terminal"]].map(([n, d]) => (
-          <div key={n} className="rounded-panel border border-edge px-5 py-4"><div className="font-mono text-[22px] font-light text-text">{n}</div><div className="mt-1 text-[14px] text-ink/50">{d}</div></div>
-        ))}
-      </div>
-    </Section>
-  );
-}
-
-function Honesty() {
-  return (
-    <Section className="py-24">
-      <H>Cancel is not revoke.</H>
-      <Lede>Casa says exactly what each button does.</Lede>
-      <div className="mt-12 grid gap-4 md:grid-cols-2">
-        <div className="rounded-[22px] border border-edge bg-card p-6">
-          <div className="flex items-center justify-between"><span className="text-[17px] font-medium text-text">Cancel</span><Tag>Soft</Tag></div>
-          <p className="mt-4 text-[15px] leading-relaxed text-ink/60">Signed with ML-DSA-87. Honest keepers stop. The pre-signed transaction stays valid until its source coins are spent.</p>
-        </div>
-        <div className="rounded-[22px] border border-seam/70 bg-card p-6">
-          <div className="flex items-center justify-between"><span className="text-[17px] font-medium text-text">Revoke</span><Tag tone="ok">Final</Tag></div>
-          <p className="mt-4 text-[15px] leading-relaxed text-ink/60">Spends every source coin to a fresh address with SIGHASH_ALL. Once it confirms, the escape can never be broadcast.</p>
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-function Stack() {
-  return (
-    <Section className="grid gap-14 py-24 md:grid-cols-[1fr_1.2fr]">
-      <div>
-        <H>Post-quantum where it counts.</H>
-        <Lede>Owner signatures and keeper envelopes use NIST's new standards. Bitcoin stays Bitcoin.</Lede>
-        <dl className="mt-8 space-y-3">
-          {[["Signatures", "ML-DSA-87 · FIPS 204"], ["Envelopes", "ML-KEM-1024 + X25519"], ["Chain", `${NETWORK.chain} · EVM ${NETWORK.evmChainId}`], ["Bitcoin", NETWORK.bitcoin]].map(([k, v]) => (
-            <div key={k} className="flex items-baseline gap-3 border-b border-ink/5 pb-3"><dt className="w-28 text-[14px] font-medium text-text">{k}</dt><dd className="font-mono text-[13px] text-ink/50">{v}</dd></div>
-          ))}
-        </dl>
-      </div>
-      <div className="rounded-[22px] border border-edge bg-card p-6">
-        <div className="flex items-center justify-between"><span className="text-[15px] font-medium text-text">Contracts</span><Tag tone="warn">Testnet</Tag></div>
-        <ul className="mt-4 divide-y divide-ink/5">
-          {NETWORK.contracts.map((c) => (
-            <li key={c.address}>
-              <a href={addressLink(c.address)} target="_blank" rel="noreferrer" className="group flex items-center justify-between gap-3 py-3">
-                <span><span className="block text-[15px] text-text">{c.name}</span><span className="text-[13px] text-ink/45">{c.role}</span></span>
-                <Mono className="group-hover:text-text">{c.address.slice(0, 6)}…{c.address.slice(-4)}</Mono>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </Section>
+      </W>
+    </section>
   );
 }
 
 const QA: [string, string][] = [
   ["Does Casa hold my bitcoin?", "No. Your coins stay where they are. Casa pre-signs transactions that can only pay your own harbor address, then seals them. Nobody, including the keepers, can change where they go."],
   ["What is a harbor?", "A fresh address whose public key has never touched the chain. It is fixed when you seal the plan. When post-quantum outputs exist on Bitcoin, you move the coins on from there."],
-  ["What can a keeper do on its own?", "Nothing useful. One share reveals nothing. If its share turns up before a trigger, anyone can prove the leak on chain and the keeper loses its bond. A released transaction can only add a fee input."],
-  ["Why QoreChain?", "It verifies ML-DSA-87 signatures natively and carries ML-KEM key registration, so the owner's panic and the keepers' envelopes are post-quantum from end to end."],
+  ["What can a keeper do on its own?", "Nothing useful. One share reveals nothing. If its share turns up before a trigger, anyone can prove the leak on chain and the keeper loses its bond."],
+  ["Why QoreChain?", "It verifies ML-DSA-87 signatures natively and registers ML-KEM keys, so the owner's panic and the keepers' envelopes are post-quantum end to end."],
   ["Is this ready for real money?", "No. Casa runs on the qorechain-diana testnet and Bitcoin signet only. It is a hackathon build and has not been audited."],
-  ["What happens if I cancel?", "Honest keepers stop and the plan closes. The pre-signed transaction stays valid until its source coins are spent, so use Revoke if you need a hard stop."],
+  ["What happens if I cancel?", "Honest keepers stop and the plan closes. The pre-signed transaction stays valid until its source coins are spent, so use Revoke for a hard stop."],
 ];
 
 function Faq() {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <Section id="faq" className="grid gap-14 py-24 md:grid-cols-[1fr_1.6fr]">
-      <div><H>Questions.</H><Lede>Short answers. The protocol notes have the long ones.</Lede></div>
-      <div className="divide-y divide-ink/10 border-y border-ink/10">
-        {QA.map(([q, a], i) => (
-          <div key={q}>
-            <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)} className="flex w-full items-center justify-between gap-4 py-5 text-left">
-              <span className="text-[16px] font-medium text-text">{q}</span>
-              <span className={`font-mono text-[18px] text-ink/50 transition ${open === i ? "rotate-45" : ""}`} aria-hidden>+</span>
-            </button>
-            {open === i && <p className="-mt-1 pb-5 pr-8 text-[15px] leading-relaxed text-ink/60">{a}</p>}
-          </div>
-        ))}
-      </div>
-    </Section>
+    <section id="faq" className="scroll-mt-16">
+      <W className="grid gap-10 py-20 md:py-28 lg:grid-cols-[1fr_1.4fr]">
+        <div>
+          <TwoTone a="Questions, answered." b="In plain words." className={H} />
+          <div className="mt-10 max-w-[300px] rounded-2xl bg-white p-6 text-[22px] font-medium leading-snug tracking-[-0.02em] text-ink">Testnet only.<br /><span className="text-ink/45">No real funds, ever.</span></div>
+        </div>
+        <div className="border-t border-ink/10">
+          {QA.map(([q, a], i) => (
+            <div key={q} className="border-b border-ink/10">
+              <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)} className="flex w-full items-center justify-between gap-6 py-6 text-left">
+                <span className="font-display text-[22px] font-medium tracking-[-0.02em] text-ink md:text-[26px]">{q}</span>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[20px] leading-none ${open === i ? "bg-gold text-ink" : "bg-white text-ink"}`} aria-hidden>{open === i ? "−" : "+"}</span>
+              </button>
+              {open === i && <p className="-mt-2 max-w-2xl pb-6 text-[17px] leading-relaxed text-ink/65">{a}</p>}
+            </div>
+          ))}
+        </div>
+      </W>
+    </section>
   );
 }
 
-// Final CTA over a square grid with a few olive-bordered cells (Held's closing section).
-const CELLS = new Set(["0-2", "1-1", "3-0", "3-3", "1-10", "2-10", "3-9", "4-6", "0-8"]);
-function FinalCta() {
-  const cols = 12, rows = 5;
+function Cta() {
   return (
-    <section className="relative mx-auto max-w-[1120px] overflow-hidden px-6 py-28">
-      <div className="pointer-events-none absolute inset-x-6 top-1/2 grid -translate-y-1/2 [mask-image:radial-gradient(ellipse_at_center,#000_45%,transparent_78%)]" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }} aria-hidden>
-        {Array.from({ length: rows * cols }, (_, i) => {
-          const k = `${Math.floor(i / cols)}-${i % cols}`;
-          return <div key={k} className={`aspect-[1.55] border-[0.5px] ${CELLS.has(k) ? "border-seam" : "border-ink/[0.045]"}`} />;
-        })}
-      </div>
-      <div className="relative text-center">
-        <CasaMark className="mx-auto mb-7 h-12 w-auto text-text" />
-        <h2 className="font-display text-[34px] font-light leading-[1.05] tracking-[-0.035em] text-text md:text-[42px]">Casa stays on your machine.</h2>
-        <p className="mt-3 text-[17px] text-ink/60">No account. You sign every escape.</p>
-        <OpenCasa className="mt-7" />
-      </div>
+    <section className="overflow-hidden bg-gold">
+      <W className="grid items-center gap-6 py-16 lg:grid-cols-[1.2fr_1fr]">
+        <div>
+          <TwoTone a="Leave before the key breaks." b="Your keys. Your exit." className="text-[44px] leading-[1.06] md:text-[60px]" />
+          <PillLink href={href("overview")} className="mt-9">Open Casa</PillLink>
+        </div>
+        <div className="mx-auto w-full max-w-[460px]">
+          <Guilloche size={460} color="#0A0A0A" className="!h-auto !w-full aspect-square opacity-90">
+            <div className="font-display text-[72px] font-medium leading-none tracking-[-0.04em] text-ink md:text-[84px]">0</div>
+            <div className="mt-2 text-[18px] font-medium text-ink/70">keys on any server</div>
+          </Guilloche>
+        </div>
+      </W>
     </section>
   );
 }
@@ -388,28 +407,33 @@ function FinalCta() {
 function Footer() {
   const cols: [string, [string, string][]][] = [
     ["App", [["Overview", href("overview")], ["Exposure", href("exposure")], ["Plans", href("plans")], ["Live", href("live")]]],
-    ["Network", [["Keepers", href("keepers")], ["Coalmine", href("coalmine")], ["Explorer", addressLink(NETWORK.contracts[0].address)], ["Source", REPO]]],
+    ["Network", [["Keepers", href("keepers")], ["Coalmine", href("coalmine")], ["Explorer", addressLink(NETWORK.contracts[0].address)]]],
+    ["Project", [["Source", REPO], ["Protocol notes", `${REPO}/blob/main/docs/SPEC_CHANGES.md`], ["Brand", `${REPO}/tree/main/brand`]]],
   ];
   return (
-    <footer className="border-t border-ink/5">
-      <div className="mx-auto flex max-w-page flex-col justify-between gap-12 px-6 pb-12 pt-16 md:flex-row md:items-end">
-        <div>
-          <CasaMark className="h-9 w-auto text-text" />
-          <div className="mt-3 font-mono text-[13px] text-ink/50">Keys on this machine.</div>
-          <p className="mt-8 max-w-sm text-[12px] leading-relaxed text-ink/35">
-            Testnet only: qorechain-diana and Bitcoin signet. Not audited, not production-safe. The 40-bit
-            Coalmine rung is a classical benchmark, not a quantum result. MIT licensed.
-          </p>
+    <footer className="bg-night text-white">
+      <W className="pb-10 pt-16">
+        <div className="flex flex-col justify-between gap-12 lg:flex-row">
+          <div>
+            <span className="inline-flex items-center gap-2"><CasaMark className="h-8 w-auto text-white" /><span className="font-brand text-[22px] font-semibold tracking-[-0.05em]">casa</span></span>
+            <p className="mt-5 font-display text-[26px] font-medium leading-tight tracking-[-0.025em] text-white/45">Keys on this machine.<br />Coins out in time.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
+            {cols.map(([h, links]) => (
+              <div key={h} className="flex flex-col gap-3">
+                <span className="text-[16px] text-white/45">{h}</span>
+                {links.map(([l, u]) => <a key={l} href={u} {...(u.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})} className="text-[17px] text-white/90 hover:text-gold">{l}</a>)}
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="flex gap-16">
-          {cols.map(([h, links]) => (
-            <div key={h} className="flex flex-col gap-2.5 md:items-end">
-              <span className="mb-1 font-mono text-[12px] text-ink/40">{h}</span>
-              {links.map(([l, u]) => <a key={l} href={u} {...(u.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})} className="text-[15px] text-text/90 hover:text-brass">{l}</a>)}
-            </div>
-          ))}
-        </div>
-      </div>
+        <p className="mt-14 max-w-3xl border-t border-white/10 pt-8 text-[15px] leading-relaxed text-white/45">
+          Casa is a hackathon build on test networks: {NETWORK.chain} (EVM {NETWORK.evmChainId}) and Bitcoin signet. It holds no
+          funds and has not been audited. The 40-bit Coalmine rung is a classical benchmark, not a quantum result. Cancel is
+          soft; only a revoke on Bitcoin makes a pre-signed escape invalid.
+        </p>
+        <div className="mt-10 flex flex-wrap justify-between gap-4 text-[15px] text-white/45"><span>© 2026 Casa · MIT licensed</span><span>Testnet only</span></div>
+      </W>
     </footer>
   );
 }
@@ -418,11 +442,9 @@ export function Landing({ anchor }: { anchor?: string }) {
   useEffect(() => { if (anchor && NAV.some(([id]) => id === anchor)) setTimeout(() => scrollTo(anchor), 50); else scrollTo("top"); }, [anchor]);
   useEffect(() => { document.title = "Casa · a post-quantum escape for Bitcoin"; }, []);
   return (
-    <div id="top" className="min-h-screen">
+    <div id="top" className="min-h-screen bg-bg">
       <Nav />
-      <main>
-        <Hero /><Exposure /><Keepers /><Escape /><Triggers /><Coalmine /><Shares /><Honesty /><Stack /><Faq /><FinalCta />
-      </main>
+      <main><Hero /><Picker /><How /><Rules /><Record /><Calculator /><Coalmine /><Faq /><Cta /></main>
       <Footer />
     </div>
   );

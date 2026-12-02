@@ -378,6 +378,22 @@ and the live testnet on 1 December 2026.
   white the accent text is deep brass `#8C6A2C`, so it keeps about 4.5:1 contrast; the logo
   keystone in the UI is `#A47E3B`. Danger and warning are darkened for contrast (`#C2412F`,
   `#B4581C`). Held's layout and type are unchanged; only the surface colours flipped.
+- **Template change: Merito (owner's decision, 2 Dec).** The owner asked to replace Held. Free
+  light fintech templates were shortlisted and then 180 crypto, Web3, security and SaaS templates
+  were screenshotted; the owner chose **Merito** (https://merito.framer.website/). Its language is
+  rebuilt in our own code on the owner's soft white and brass: Funnel Display 500 headings with a
+  greyed second line, Funnel Sans body (both OFL, bundled with Fontsource), white cards and black
+  bands, black pill buttons with a round brass arrow chip, ruler ticks, and a guilloché ring drawn
+  procedurally in `components/ornament.tsx`.
+  - Landing mapping: Merito's account picker becomes an interactive trigger and threshold picker;
+    its four steps become scan, pre-sign, seal, release; "Rules in plain words" becomes the
+    3-of-5 / 0-keys cards, what a keeper can and cannot do, and cancel vs revoke; the payout
+    table and certificate become an example escape record and a "certificate of evacuation"
+    (labelled as an example); the profit calculator becomes an address-type exposure guide; the
+    testimonials become the Coalmine rungs. No testimonials or statistics are invented: the hero
+    figures are protocol facts (5 keepers, 3 of 5, 4,627-byte signature, 1,786-byte share).
+  - App: same pages and behaviour; headings, buttons, sidebar (black active pill) and the Overview
+    hero (guilloché ring around the source balance) follow the same language.
 - **Logo.** The house-and-coin mark is replaced by an arch of five voussoirs (the five keepers)
   with a raised brass keystone, over the lowercase wordmark "casa" in Manrope SemiBold.
   `brand/README.md` has the geometry and the rules.

@@ -11,7 +11,7 @@ export function Coalmine() {
     <div className="space-y-14">
       <section className="grid items-end gap-10 md:grid-cols-[1.2fr_1fr]">
         <div>
-          <Display>A canary for<br />the curve.</Display>
+          <Display>A canary for the curve.<br /><span className="text-ink/45">Read live from the registry.</span></Display>
           <Sub className="max-w-lg">Each rung is an elliptic-curve discrete-log puzzle with a bounty. A solved rung is recorded on chain, and plans bound to it react by their policy.</Sub>
         </div>
         <KV items={[["Rungs", String(rungs.length || "—")], ["Registry", q.data ? short(q.data.registry, 4) : "—"]]} />

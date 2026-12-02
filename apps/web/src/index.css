@@ -2,17 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body { background: #F7F5F0; }
+html, body { background: #F3F1EB; }
 body {
-  /* faint brass light top-right, like the template's card light */
-  background-image: radial-gradient(900px 520px at 85% -10%, rgba(201, 164, 106, 0.16), transparent 60%);
-  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
 .card-glow { position: relative; overflow: hidden; }
 .card-glow::before {
   content: ""; position: absolute; inset: -40% -30% auto auto; width: 70%; height: 90%;
-  background: radial-gradient(closest-side, rgba(201, 164, 106, 0.22), transparent); pointer-events: none;
+  background: radial-gradient(closest-side, rgba(201, 164, 106, 0.18), transparent); pointer-events: none;
 }
 .card-glow > * { position: relative; }
 :focus-visible { outline: 2px solid #8C6A2C; outline-offset: 3px; border-radius: 999px; }

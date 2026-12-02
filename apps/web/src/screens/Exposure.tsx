@@ -20,7 +20,7 @@ export function Exposure({ identity }: { identity?: Identity }) {
       <section className="grid items-center gap-12 md:grid-cols-[1.1fr_1fr]">
         <div>
           <Display>
-            {!r ? <>Is your Bitcoin<br />key exposed?</> : exposed ? <>This key is<br />already<br />on-chain.</> : <>This key is<br />hidden until<br />you spend.</>}
+            {!r ? <>Is your key exposed?<br /><span className="text-ink/45">Scan any signet address.</span></> : exposed ? <>This key is on-chain.<br /><span className="text-ink/45">Move the coins first.</span></> : <>This key is hidden.<br /><span className="text-ink/45">Until you spend from it.</span></>}
           </Display>
           <p className="mt-6 max-w-md text-[17px] leading-relaxed text-muted">
             A quantum computer can derive the private key from an exposed public key. Casa moves the coins to a harbor before anyone gets that chance.

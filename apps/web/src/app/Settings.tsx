@@ -11,7 +11,7 @@ export function Settings({ identity, readOnly, connected }: { identity?: Identit
   return (
     <div className="space-y-12">
       <section>
-        <Display>This machine.</Display>
+        <Display>This machine.<br /><span className="text-ink/45">Keys never reach the browser.</span></Display>
         <Sub className="max-w-lg">Keys live in ~/.config/casa and never reach the browser. This page only shows what the local process reports.</Sub>
       </section>
       <div className="grid gap-6 lg:grid-cols-2">

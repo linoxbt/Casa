@@ -24,6 +24,7 @@ export const Phone = (p: P) => <I {...p}><rect x="7" y="3" width="10" height="18
 export const Node = (p: P) => <I {...p}><circle cx="12" cy="5.5" r="2" /><circle cx="5.5" cy="17.5" r="2" /><circle cx="18.5" cy="17.5" r="2" /><path d="M11 7.3 6.6 15.7M13 7.3l4.4 8.4M7.5 17.5h9" /></I>;
 export const Plus = (p: P) => <I {...p}><path d="M12 5v14M5 12h14" /></I>;
 export const Chevron = (p: P) => <I {...p}><path d="m9 6 6 6-6 6" /></I>;
+export const Check = (p: P) => <I {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></I>;
 export const Exit = (p: P) => <I {...p}><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10" /></I>;
 
 /**
@@ -46,6 +47,6 @@ export const CasaMark = ({ className = "h-7 w-7", keyColor = "#A47E3B" }: P & { 
 export const CasaLogo = ({ className = "", size = "h-7" }: P & { size?: string }) => (
   <span className={`inline-flex items-center gap-2 text-text ${className}`}>
     <CasaMark className={`${size} w-auto`} />
-    <span className="font-display text-[22px] font-semibold leading-none tracking-[-0.05em]">casa</span>
+    <span className="font-brand text-[22px] font-semibold leading-none tracking-[-0.05em]">casa</span>
   </span>
 );
