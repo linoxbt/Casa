@@ -337,10 +337,12 @@ export async function planView(planId: Hex) {
   const marks = [...health.values()].map((h) => h.assignedPlans?.find((p: any) => p.planId === planId)).filter(Boolean);
   const keeperRows = await Promise.all(pl.keepers.map(async (k, i) => {
     const info = await pub.readContract({ address: d.casaKeepers, abi: casaKeepersAbi, functionName: "keeperOf", args: [k] });
-    const mark = health.get(k.toLowerCase())?.assignedPlans?.find((p: any) => p.planId === planId);
+    const h = health.get(k.toLowerCase());
+    const mark = h?.assignedPlans?.find((p: any) => p.planId === planId);
     return {
-      // acked: the keeper's own health endpoint (a hint); null when it can't be reached.
-      idx: i, name: names[k.toLowerCase()] ?? null, address: k, acked: mark ? !!mark.acked : null, ackSource: "keeper-health",
+      // acked: the keeper's own health endpoint (a hint). null only when it can't be reached; a
+      // reachable keeper that hasn't seen the plan yet (it polls) is false, "not checked yet".
+      idx: i, name: names[k.toLowerCase()] ?? null, address: k, acked: mark ? !!mark.acked : h ? false : null, ackSource: "keeper-health",
       posted: posted.has(i), leaked: ((pl.leakedBitmap >> BigInt(i)) & 1n) === 1n, bond: formatEther(info.bond), active: info.active, link: explorerAddr(k),
     };
   }));

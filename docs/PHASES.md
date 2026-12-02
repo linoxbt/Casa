@@ -99,6 +99,7 @@ pnpm --filter @casa/tools spike-b    # signet SINGLE|ACP + keeper fee input, bro
 | `casa-keeper` (`apps/keeper`) | Done: fail-closed startup checks, log polling with persisted progress (resume −50 blocks), ACK/ALERT on PlanSealed, share posting after triggers (rung checked), bundle rebuild, executor order, partial evacuation, broadcast error mapping, reportExecution, window refresh every 60 s, health endpoint, JSON logs. k1 started live: checks pass, window reused, health served |
 | Offline E1 | Pass: plan built for 5 keepers, envelopes checked, 2 shares refused, forged share refused, 3 shares rebuild, evacuation finalized, partial evacuation |
 | E1 on testnet + signet | **PASS (2 Dec).** Evacuation `0811d7f2…72a3` confirmed in signet block 333426. The first run stalled at 2/3 shares (gas race, fixed; SPEC_CHANGES §10) and was resumed with `E1_RESUME_PLAN` |
+| E1 on v1.4, through the UI | **PASS (2 Dec).** Plan `0x01db…daca` sealed in the app, panic signed in the dialog, shares from k3, k1 and k4; evacuation `87670ff4…3359` (7,235,932 sats) confirmed in signet block 333479 |
 
 ### Phase 5 status
 
