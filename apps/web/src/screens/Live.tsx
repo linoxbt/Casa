@@ -7,8 +7,10 @@ import { useReadOnly } from "../mode";
 
 const SOURCE: Record<FeedEvent["source"], string> = { coalmine: "Coalmine", plans: "Plan", keepers: "Keeper", btc: "Bitcoin", demo: "Attacker" };
 
-export function describe(e: FeedEvent): string {
+/** One line per event. `keeperName` maps a keeper's index in the plan to its name (k6 sits at index 4). */
+export function describe(e: FeedEvent, keeperName?: (idx: number) => string | null | undefined): string {
   const d = e.data;
+  const kn = (i: unknown) => keeperName?.(Number(i)) ?? `Keeper ${Number(i) + 1}`;
   switch (e.type) {
     case "RungActivated": return `Rung ${d.rungId} activated: target derived from a block hash`;
     case "RungBroken": return `Rung ${d.rungId} solved by ${short(String(d.solver), 4)}`;
@@ -17,10 +19,10 @@ export function describe(e: FeedEvent): string {
     case "PlanCreated": return `Plan sealed for ${(d.keepers ?? []).length} keepers, ${d.threshold} to release`;
     case "PlanSealed": return `${d.envelopes} ML-KEM envelopes, bundle ${d.bundleBytes} bytes`;
     case "PlanTriggered": return `Triggered by ${String(d.kindName ?? "").toLowerCase().replace("_", " ")}`;
-    case "SharePosted": return `Keeper ${Number(d.idx) + 1} posted its share`;
+    case "SharePosted": return `${kn(d.idx)} posted its share`;
     case "PlanReleased": return "Released: enough shares on chain";
     case "PlanCancelled": return "Cancelled with your ML-DSA-87 key";
-    case "LeakProven": return `Leak proven: keeper ${Number(d.idx) + 1} slashed`;
+    case "LeakProven": return `Leak proven: ${kn(d.idx)} slashed`;
     case "Heartbeat": return "Heartbeat";
     case "ExecutionReported": return `Keeper reported the evacuation`;
     case "BtcBroadcast": return "Evacuation broadcast on signet";
@@ -46,6 +48,9 @@ export function Live({ events, planId }: { events: FeedEvent[]; planId: string |
   const tip = useQuery({ queryKey: ["tip"], queryFn: () => fetch(`${MEMPOOL}/api/blocks/tip/height`).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`)))), enabled: !!tx.data?.status.confirmed, refetchInterval: 30_000 });
   const attack = events.filter((e) => e.source === "demo").at(-1);
   const readOnly = useReadOnly();
+  const keeperName = (i: number) => plan.data?.keepers.find((k) => k.idx === i)?.name;
+  // A broadcast stays "pending" in the feed; once its tx confirms (here or via a BtcConfirmed event), show it as done.
+  const confirmedTx = new Set(events.filter((e) => e.type === "BtcConfirmed").map((e) => String(e.data.txid ?? "")));
 
   // Outputs check, three states: "same" when the broadcast tx's first k outputs pay exactly the
   // planned values, "differ" only when both sides are known and disagree, otherwise unknown
@@ -77,7 +82,7 @@ export function Live({ events, planId }: { events: FeedEvent[]; planId: string |
             <div key={e.id} className="flex items-center justify-between gap-4 rounded-panel border border-edge bg-card px-4 py-3.5">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[14px] text-text">{describe(e)}</span>
+                  <span className="text-[14px] text-text">{describe(e, (i) => (e.planId === focus ? keeperName(i) : undefined))}</span>
                   {e.type === "RungBroken" && <Pill tone="warn">Classical benchmark · {String(e.data.bits ?? 40)}-bit</Pill>}
                   {e.demo && <DemoChip />}
                 </div>
@@ -87,7 +92,7 @@ export function Live({ events, planId }: { events: FeedEvent[]; planId: string |
                   {e.link && <a href={e.link} target="_blank" rel="noreferrer" className="underline decoration-ink/15 underline-offset-4 hover:text-text">view</a>}
                 </div>
               </div>
-              <StatusChip status={e.status} />
+              <StatusChip status={e.type === "BtcBroadcast" && e.status === "pending" && (confirmedTx.has(String(e.data.txid)) || (String(e.data.txid) === txid && confirmations > 0)) ? "verified" : e.status} />
             </div>
           ))}
         </div>
