@@ -9,12 +9,13 @@ import { Pill } from "../components/ui";
 import { Guilloche, PillLink, Ruler, TwoTone } from "../components/ornament";
 import { Canary, Check, Close, Doc, Ext, Grid, KeyIcon, Lock, People, Play, Pulse, Shield } from "../components/icons";
 import { demoHref, href, type DemoPage } from "../router";
-import { ALL_TXS, CONTRACTS, E1, E3, E4, HARBOR, KEEPERS, MA, MS, OWNER, QA, QX, SOURCE, type Step } from "./data";
+import { ALL_TXS, CONTRACTS, E1, E2, E3, E4, HARBOR, HARBOR2, KEEPERS, MA, MS, OWNER, QA, QX, SOURCE, type Step } from "./data";
 
 const GROUPS: [string, NavItem[]][] = [
   ["Demo", [{ key: "overview", label: "Overview", icon: Grid, href: demoHref("overview") }]],
   ["Real runs", [
     { key: "escape", label: "Panic escape · E1", icon: Pulse, href: demoHref("escape") },
+    { key: "coalmine", label: "Coalmine escape · E2", icon: Canary, href: demoHref("coalmine") },
     { key: "leak", label: "Leak slashed · E3", icon: Shield, href: demoHref("leak") },
     { key: "forgery", label: "Forgery refused · E4", icon: KeyIcon, href: demoHref("forgery") },
   ]],
@@ -23,7 +24,7 @@ const GROUPS: [string, NavItem[]][] = [
     { key: "keepers", label: "Keepers", icon: People, href: demoHref("keepers") },
   ]],
 ];
-const TITLE: Record<DemoPage, string> = { overview: "Overview", escape: "Panic escape · E1", leak: "Leak slashed · E3", forgery: "Forgery refused · E4", txs: "Every transaction", keepers: "Keepers" };
+const TITLE: Record<DemoPage, string> = { overview: "Overview", escape: "Panic escape · E1", coalmine: "Coalmine escape · E2", leak: "Leak slashed · E3", forgery: "Forgery refused · E4", txs: "Every transaction", keepers: "Keepers" };
 const H = "text-[35px] leading-[1.06] md:text-[48px]";
 
 const TxLink = ({ hash, chain = "QoreChain", n = 6, className = "" }: { hash: string; chain?: string; n?: number; className?: string }) => (
@@ -48,10 +49,10 @@ const LiveState = ({ planId }: { planId: string }) => {
 };
 
 interface MempoolTx { fee: number; weight: number; vin: { prevout: { scriptpubkey_address?: string; value: number } }[]; vout: { scriptpubkey_address?: string; value: number }[]; status: { confirmed: boolean; block_height?: number; block_time?: number } }
-function useEvac() {
-  const tx = useQuery({ queryKey: ["demo-evac"], queryFn: () => fetch(`https://mempool.space/signet/api/tx/${E1.evacTx}`).then((r) => r.json()) as Promise<MempoolTx>, retry: 1, staleTime: 60_000 });
+function useEvac(txid: string, block: number) {
+  const tx = useQuery({ queryKey: ["demo-evac", txid], queryFn: () => fetch(`https://mempool.space/signet/api/tx/${txid}`).then((r) => r.json()) as Promise<MempoolTx>, retry: 1, staleTime: 60_000 });
   const tip = useQuery({ queryKey: ["demo-tip"], queryFn: () => fetch("https://mempool.space/signet/api/blocks/tip/height").then((r) => r.text()).then(Number), refetchInterval: 60_000, retry: 1 });
-  const height = tx.data?.status.block_height ?? E1.evacBlock;
+  const height = tx.data?.status.block_height ?? block;
   const confirmations = tip.data ? tip.data - height + 1 : null;
   return { tx: tx.data, confirmations, live: !!tx.data };
 }
@@ -61,6 +62,7 @@ function useEvac() {
 function Overview() {
   const runs = [
     { page: "escape" as DemoPage, id: "E1", title: "Panic escape", line: "An exposed signet coin moved to a fresh harbor after an ML-DSA-87 panic and three keeper shares.", stat: "10,000 sats", statLabel: "confirmed at the harbor", dark: true },
+    { page: "coalmine" as DemoPage, id: "E2", title: "Coalmine escape", line: "A public curve puzzle was solved on chain. The plan's policy fired by itself and the keepers moved the coins.", stat: "7,236,808 sats", statLabel: "confirmed at a fresh harbor" },
     { page: "leak" as DemoPage, id: "E3", title: "Leaking keeper slashed", line: "A keeper published its share early. One transaction proved it, compromised the plan and burned its bond.", stat: "0.2 → 0 QOR", statLabel: "keeper bond burned, paid to nobody" },
     { page: "forgery" as DemoPage, id: "E4", title: "Forged panics refused", line: "Random post-quantum keys, classical-only signatures and replays all bounced off the contract.", stat: "4 refused", statLabel: "forged or replayed actions" },
   ];
@@ -80,9 +82,9 @@ function Overview() {
         </div>
         <div className="mx-auto w-full max-w-[380px]">
           <Guilloche size={380} className="!h-auto !w-full aspect-square">
-            <div className="font-display text-[52px] font-medium leading-none tracking-[-0.04em] text-ink">3 / 3</div>
+            <div className="font-display text-[52px] font-medium leading-none tracking-[-0.04em] text-ink">4 / 4</div>
             <div className="mt-2 text-[14px] text-ink/60">live tests passed</div>
-            <div className="mt-3"><Pill tone="ok">E1 · E3 · E4</Pill></div>
+            <div className="mt-3"><Pill tone="ok">E1 · E2 · E3 · E4</Pill></div>
           </Guilloche>
         </div>
       </section>
@@ -96,7 +98,7 @@ function Overview() {
         ))}
       </dl>
 
-      <section className="grid gap-3 lg:grid-cols-3">
+      <section className="grid gap-3 md:grid-cols-2">
         {runs.map((r) => (
           <a key={r.id} href={demoHref(r.page)} className={`lift group flex min-h-[300px] flex-col justify-between rounded-2xl p-6 ${r.dark ? "bg-night text-white" : "border border-edge bg-card text-ink"}`}>
             <div>
@@ -113,10 +115,13 @@ function Overview() {
       </section>
 
       <section className="grid gap-3 md:grid-cols-[1fr_1.3fr]">
-        <div className="rounded-2xl border border-dashed border-ink/20 p-6">
-          <div className="flex items-center justify-between"><span className="font-mono text-[12px] text-ink/60">E2</span><span className="rounded-full bg-ink/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-ink/60">Next</span></div>
-          <div className="mt-4 flex items-center gap-3 font-display text-[24px] font-medium tracking-[-0.025em] text-ink"><Canary className="h-6 w-6" />Coalmine trigger</div>
-          <p className="mt-2 text-[14px] leading-relaxed text-ink/60">The same escape, released by a solved on-chain curve puzzle instead of a panic. Its runner is ready; it needs one more signet coin.</p>
+        <div className="rounded-2xl border border-edge bg-card p-6">
+          <div className="flex items-center gap-3 font-display text-[24px] font-medium tracking-[-0.025em] text-ink"><Canary className="h-6 w-6" />Coalmine rungs</div>
+          <ul className="mt-4 space-y-2.5 text-[14px] leading-relaxed text-ink/65">
+            <li className="flex justify-between gap-4"><span>Rungs 1 and 2</span><span className="font-medium text-ink">not activated, kept for the recording</span></li>
+            <li className="flex justify-between gap-4"><span>Rung 3 (test)</span><a href={QA(E2.rung)} target="_blank" rel="noreferrer" className="font-medium text-ink underline decoration-ink/15 underline-offset-4">broken in E2</a></li>
+          </ul>
+          <p className="mt-4 text-[13px] text-ink/60">40-bit classical benchmarks, not quantum results.</p>
         </div>
         <div className="rounded-2xl bg-card p-6">
           <div className="text-[17px] font-medium text-ink">How to read this demo</div>
@@ -173,12 +178,85 @@ const SEGMENTS = (() => {
   return parts.map(([label, value, len]) => { const hex = m.slice(o * 2, (o + len) * 2); o += len; return { label, value, len, hex }; });
 })();
 
+type Row = { address: string; value: number; who: string };
+type Run = typeof E1 | typeof E2;
+
+/** Recorded rows, replaced by mempool.space's when it answers. */
+function evacRows(run: Run, tx?: MempoolTx) {
+  const ins: Row[] = tx ? tx.vin.map((v, i) => ({ address: v.prevout.scriptpubkey_address ?? "", value: v.prevout.value, who: run.evac.inputs[i]?.who ?? "" })) : run.evac.inputs;
+  const outs: Row[] = tx ? tx.vout.map((v, i) => ({ address: v.scriptpubkey_address ?? "", value: v.value, who: run.evac.outputs[i]?.who ?? "" })) : run.evac.outputs;
+  return { ins, outs };
+}
+
+function Certificate({ run, harbor, amount }: { run: Run; harbor: string; amount: number }) {
+  const { tx, confirmations, live } = useEvac(run.evacTx, run.evacBlock);
+  const { outs } = evacRows(run, tx);
+  const unchanged = outs[0]?.address === harbor && outs[0]?.value === amount;
+  return (
+    <div className="relative overflow-hidden rounded-2xl bg-white p-6 text-ink">
+      <div className="pointer-events-none absolute -right-36 -top-36 opacity-50"><Guilloche size={380} /></div>
+      <div className="relative">
+        <div className="flex items-center justify-between"><span className="text-[16px] font-medium">Certificate of evacuation</span>{live ? <Pill tone="ok">live</Pill> : <Pill>recorded</Pill>}</div>
+        <div className="mt-6 text-[14px] text-ink/60">Your harbor has received</div>
+        <div className="mt-1 font-display text-[55px] font-medium leading-none tracking-[-0.04em]">{amount.toLocaleString()}<span className="ml-2 text-[20px] text-ink/60">sats</span></div>
+        <ul className="mt-6 divide-y divide-ink/10 border-y border-ink/10 text-[14px]">
+          <li className="flex justify-between py-2.5"><span className="text-ink/60">From (exposed)</span><a className="font-mono text-[12px] underline decoration-ink/15 underline-offset-4" href={MA(SOURCE)} target="_blank" rel="noreferrer">{short(SOURCE, 5)}</a></li>
+          <li className="flex justify-between py-2.5"><span className="text-ink/60">To (harbor)</span><a className="font-mono text-[12px] underline decoration-ink/15 underline-offset-4" href={MA(harbor)} target="_blank" rel="noreferrer">{short(harbor, 5)}</a></li>
+          <li className="flex justify-between py-2.5"><span className="text-ink/60">Outputs</span><span className="font-medium">{unchanged ? "unchanged ✓" : "check"}</span></li>
+          <li className="flex justify-between py-2.5"><span className="text-ink/60">Confirmations</span><span className="font-medium">{confirmations ? confirmations.toLocaleString() : `block ${run.evacBlock.toLocaleString()}`}</span></li>
+        </ul>
+        <div className="mt-4"><TxLink hash={run.evacTx} chain="Bitcoin signet" n={10} /></div>
+      </div>
+    </div>
+  );
+}
+
+function EvacTx({ run }: { run: Run }) {
+  const { tx, live } = useEvac(run.evacTx, run.evacBlock);
+  const { ins, outs } = evacRows(run, tx);
+  return (
+    <section>
+      <TwoTone a="The Bitcoin transaction." b="The keeper adds a fee. It can't touch your output." className="text-[26px] leading-tight md:text-[33px]" />
+      <div className="mt-6 grid gap-3 md:grid-cols-2">
+        {([["Inputs", ins], ["Outputs", outs]] as const).map(([t, rows]) => (
+          <div key={t} className="rounded-2xl border border-edge bg-card p-5">
+            <div className="text-[14px] font-medium text-ink">{t}</div>
+            <ul className="mt-3 divide-y divide-ink/5">
+              {rows.map((r, i) => (
+                <li key={i} className="flex items-center justify-between gap-3 py-3">
+                  <span className="min-w-0"><span className="block text-[13px] text-ink/60">{r.who}</span><a href={MA(r.address)} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-ink underline decoration-ink/15 underline-offset-4">{short(r.address, 6)}</a></span>
+                  <span className={`shrink-0 font-mono text-[14px] ${i === 0 ? "font-semibold text-ink" : "text-ink/70"}`}>{r.value.toLocaleString()} sats</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-[13px] text-ink/60">Fee {(tx?.fee ?? run.evac.fee).toLocaleString()} sats, paid from keeper k1's own coin. {live ? "Read live from mempool.space." : "Recorded values; mempool.space was unreachable."}</p>
+    </section>
+  );
+}
+
+const ReplayButton = ({ playing, start, label }: { playing: boolean; start: () => void; label: string }) => (
+  <button type="button" onClick={start} disabled={playing} className="inline-flex items-center gap-3 rounded-full bg-ink py-1.5 pl-5 pr-1.5 text-[15px] font-medium text-white transition hover:bg-black disabled:opacity-60">
+    {playing ? "Replaying…" : label}<span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-ink"><Play className="h-4 w-4" /></span>
+  </button>
+);
+
+const PqSealCard = ({ run }: { run: Run }) => (
+  <div className="rounded-2xl border border-edge bg-card p-5">
+    <div className="text-[14px] font-medium text-ink">Sealed with post-quantum encryption</div>
+    <ul className="mt-3 space-y-1.5 text-[13px] text-ink/65">
+      <li className="flex justify-between"><span>Encrypted bundle</span><span className="font-mono text-ink">{run.bundleBytes} B</span></li>
+      <li className="flex justify-between"><span>ML-KEM-1024 envelopes</span><span className="font-mono text-ink">5 × 1,786 B</span></li>
+      <li className="flex justify-between"><span>Threshold</span><span className="font-mono text-ink">3 of 5</span></li>
+      <li className="flex justify-between gap-4"><span>Outputs commitment</span><span className="truncate font-mono text-ink">{short(run.outputsCommitment, 6)}</span></li>
+    </ul>
+  </div>
+);
+
 function Escape() {
   const { upto, playing, start } = useReplay(E1.steps.length);
-  const { tx, confirmations, live } = useEvac();
-  const ins = tx ? tx.vin.map((v, i) => ({ address: v.prevout.scriptpubkey_address ?? "", value: v.prevout.value, who: E1.evac.inputs[i]?.who ?? "" })) : E1.evac.inputs;
-  const outs = tx ? tx.vout.map((v, i) => ({ address: v.scriptpubkey_address ?? "", value: v.value, who: E1.evac.outputs[i]?.who ?? "" })) : E1.evac.outputs;
-  const unchanged = outs[0]?.address === HARBOR && outs[0]?.value === 10_000;
   return (
     <div className="space-y-12">
       <section className="flex flex-wrap items-end justify-between gap-6">
@@ -186,41 +264,16 @@ function Escape() {
           <TwoTone as="h1" a="A real escape, step by step." b="From panic to harbor, on two chains." className={H} />
           <div className="mt-4 flex flex-wrap items-center gap-3"><Pass /><span className="font-mono text-[12px] text-ink/60">plan {short(E1.planId, 6)}</span><span className="text-[12px] text-ink/60">ran on the v1.2 contracts</span></div>
         </div>
-        <button type="button" onClick={start} disabled={playing} className="inline-flex items-center gap-3 rounded-full bg-ink py-1.5 pl-5 pr-1.5 text-[15px] font-medium text-white transition hover:bg-black disabled:opacity-60">
-          {playing ? "Replaying…" : "Replay the escape"}<span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-ink"><Play className="h-4 w-4" /></span>
-        </button>
+        <ReplayButton playing={playing} start={start} label="Replay the escape" />
       </section>
 
       <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr]">
         <Timeline steps={E1.steps} upto={upto} />
         <div className="space-y-4 lg:sticky lg:top-[92px] lg:self-start">
-          <div className="relative overflow-hidden rounded-2xl bg-white p-6 text-ink">
-            <div className="pointer-events-none absolute -right-36 -top-36 opacity-50"><Guilloche size={380} /></div>
-            <div className="relative">
-              <div className="flex items-center justify-between"><span className="text-[16px] font-medium">Certificate of evacuation</span>{live ? <Pill tone="ok">live</Pill> : <Pill>recorded</Pill>}</div>
-              <div className="mt-6 text-[14px] text-ink/60">Your harbor has received</div>
-              <div className="mt-1 font-display text-[55px] font-medium leading-none tracking-[-0.04em]">10,000<span className="ml-2 text-[20px] text-ink/60">sats</span></div>
-              <ul className="mt-6 divide-y divide-ink/10 border-y border-ink/10 text-[14px]">
-                <li className="flex justify-between py-2.5"><span className="text-ink/60">From (exposed)</span><a className="font-mono text-[12px] underline decoration-ink/15 underline-offset-4" href={MA(SOURCE)} target="_blank" rel="noreferrer">{short(SOURCE, 5)}</a></li>
-                <li className="flex justify-between py-2.5"><span className="text-ink/60">To (harbor)</span><a className="font-mono text-[12px] underline decoration-ink/15 underline-offset-4" href={MA(HARBOR)} target="_blank" rel="noreferrer">{short(HARBOR, 5)}</a></li>
-                <li className="flex justify-between py-2.5"><span className="text-ink/60">Outputs</span><span className="font-medium">{unchanged ? "unchanged ✓" : "check"}</span></li>
-                <li className="flex justify-between py-2.5"><span className="text-ink/60">Confirmations</span><span className="font-medium">{confirmations ? confirmations.toLocaleString() : `block ${E1.evacBlock.toLocaleString()}`}</span></li>
-              </ul>
-              <div className="mt-4"><TxLink hash={E1.evacTx} chain="Bitcoin signet" n={10} /></div>
-            </div>
-          </div>
-          <div className="rounded-2xl border border-edge bg-card p-5">
-            <div className="text-[14px] font-medium text-ink">Sealed with post-quantum encryption</div>
-            <ul className="mt-3 space-y-1.5 text-[13px] text-ink/65">
-              <li className="flex justify-between"><span>Encrypted bundle</span><span className="font-mono text-ink">{E1.bundleBytes} B</span></li>
-              <li className="flex justify-between"><span>ML-KEM-1024 envelopes</span><span className="font-mono text-ink">5 × 1,786 B</span></li>
-              <li className="flex justify-between"><span>Threshold</span><span className="font-mono text-ink">3 of 5</span></li>
-              <li className="flex justify-between gap-4"><span>Outputs commitment</span><span className="truncate font-mono text-ink">{short(E1.outputsCommitment, 6)}</span></li>
-            </ul>
-          </div>
+          <Certificate run={E1} harbor={HARBOR} amount={10_000} />
+          <PqSealCard run={E1} />
         </div>
       </div>
-
       <section className="rounded-2xl bg-night p-6 text-white md:p-8">
         <TwoTone dark a="The exact bytes the owner signed." b="129 bytes, one ML-DSA-87 signature." className="text-[26px] leading-tight md:text-[33px]" />
         <div className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
@@ -235,25 +288,50 @@ function Escape() {
         <p className="mt-5 text-[14px] text-white/65">Signature: 4,627 bytes of ML-DSA-87 (FIPS 204), checked on chain by the <span className="font-mono">pqcVerify</span> precompile against the owner's registered key. A stolen ECDSA key can't produce it.</p>
       </section>
 
-      <section>
-        <TwoTone a="The Bitcoin transaction." b="The keeper adds a fee. It can't touch your output." className="text-[26px] leading-tight md:text-[33px]" />
-        <div className="mt-6 grid gap-3 md:grid-cols-2">
-          {([["Inputs", ins], ["Outputs", outs]] as const).map(([t, rows]) => (
-            <div key={t} className="rounded-2xl border border-edge bg-card p-5">
-              <div className="text-[14px] font-medium text-ink">{t}</div>
-              <ul className="mt-3 divide-y divide-ink/5">
-                {rows.map((r, i) => (
-                  <li key={i} className="flex items-center justify-between gap-3 py-3">
-                    <span className="min-w-0"><span className="block text-[13px] text-ink/60">{r.who}</span><a href={MA(r.address)} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-ink underline decoration-ink/15 underline-offset-4">{short(r.address, 6)}</a></span>
-                    <span className={`shrink-0 font-mono text-[14px] ${i === 0 ? "font-semibold text-ink" : "text-ink/70"}`}>{r.value.toLocaleString()} sats</span>
-                  </li>
-                ))}
-              </ul>
+      <EvacTx run={E1} />
+    </div>
+  );
+}
+
+function Coalmine() {
+  const { upto, playing, start } = useReplay(E2.steps.length);
+  const facts: [string, string][] = [["Rung", `#${E2.rungId}, 40-bit test curve`], ["Target P", E2.target], ["Answer d", E2.d], ["Solved in", `${E2.solveSeconds} s, baby-step giant-step`], ["Category", "CLASSICAL_BENCHMARK"]];
+  return (
+    <div className="space-y-12">
+      <section className="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <TwoTone as="h1" a="A canary breaks, the coins move." b="No panic, no owner online." className={H} />
+          <div className="mt-4 flex flex-wrap items-center gap-3"><Pass /><span className="font-mono text-[12px] text-ink/60">plan {short(E2.planId, 6)}</span><LiveState planId={E2.planId} /><span className="text-[12px] text-ink/60">ran on the v1.4 contracts</span></div>
+        </div>
+        <ReplayButton playing={playing} start={start} label="Replay the trigger" />
+      </section>
+
+      <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr]">
+        <Timeline steps={E2.steps} upto={upto} />
+        <div className="space-y-4 lg:sticky lg:top-[92px] lg:self-start">
+          <Certificate run={E2} harbor={HARBOR2} amount={E2.amount} />
+          <PqSealCard run={E2} />
+        </div>
+      </div>
+
+      <section className="rounded-2xl bg-night p-6 text-white md:p-8">
+        <TwoTone dark a="The puzzle that tripped the wire." b="An elliptic-curve key, broken on chain." className="text-[26px] leading-tight md:text-[33px]" />
+        <dl className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          {facts.map(([k, v], i) => (
+            <div key={k} className={`rounded-xl p-3 ${i === 2 ? "bg-gold text-ink" : "bg-night2"}`}>
+              <dt className={`text-[11px] ${i === 2 ? "text-ink/70" : "text-white/60"}`}>{k}</dt>
+              <dd className="mt-1 break-all font-mono text-[13px] font-medium">{v}</dd>
             </div>
           ))}
-        </div>
-        <p className="mt-3 text-[13px] text-ink/60">Fee {(tx?.fee ?? E1.evac.fee).toLocaleString()} sats, paid from keeper k1's own coin. {live ? "Read live from mempool.space." : "Recorded values; mempool.space was unreachable."}</p>
+        </dl>
+        <p className="mt-5 text-[14px] text-white/65">
+          A Coalmine rung is a public elliptic-curve key that anyone may try to break. The plan bound <a href={QA(E2.rung)} target="_blank" rel="noreferrer" className="font-mono underline decoration-white/30 underline-offset-4">rung {E2.rungId}</a> when it was created and said:
+          if it breaks, evacuate. The contract checked d·G = P itself, so nobody can fake a break. This rung is deliberately tiny (40 bits) and was broken by an ordinary computer:
+          it is a classical benchmark, not evidence of a quantum computer. Rungs 1 and 2 stay untouched for the recorded demo.
+        </p>
       </section>
+
+      <EvacTx run={E2} />
     </div>
   );
 }
@@ -403,12 +481,12 @@ export function DemoApp({ page }: { page: DemoPage }) {
       banner={
         <div className="flex flex-wrap items-center gap-3 rounded-panel bg-night px-4 py-3 text-[12px] text-white">
           <span className="rounded-full bg-gold px-2.5 py-0.5 text-[11px] font-semibold text-ink">DEMO</span>
-          <span className="text-white/70">Real transactions from 2 December 2026 on qorechain-diana and Bitcoin signet: E1 on the v1.2 contracts, E3 and E4 on v1.4 after the audit fixes. Click any hash to verify it.</span>
+          <span className="text-white/70">Real transactions from 2 December 2026 on qorechain-diana and Bitcoin signet: E1 on the v1.2 contracts; E2, E3 and E4 on v1.4 after the audit fixes. Click any hash to verify it.</span>
         </div>
       }
       sidebarCard={
         <div className="mb-2 rounded-xl border border-edge bg-ink/[0.02] p-3.5">
-          <div className="flex items-center justify-between"><span className="text-[12px] font-medium text-text">Live tests</span><span className="text-[11px] font-semibold text-brass">3 / 3 PASS</span></div>
+          <div className="flex items-center justify-between"><span className="text-[12px] font-medium text-text">Live tests</span><span className="text-[11px] font-semibold text-brass">4 / 4 PASS</span></div>
           <div className="mt-1 font-mono text-[11px] leading-relaxed text-ink/60">qorechain-diana · 9800<br />bitcoin signet</div>
         </div>
       }
@@ -416,6 +494,7 @@ export function DemoApp({ page }: { page: DemoPage }) {
     >
       {page === "overview" && <Overview />}
       {page === "escape" && <Escape />}
+      {page === "coalmine" && <Coalmine />}
       {page === "leak" && <Leak />}
       {page === "forgery" && <Forgery />}
       {page === "txs" && <Txs />}

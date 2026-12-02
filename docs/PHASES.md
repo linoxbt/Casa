@@ -15,8 +15,8 @@ accounts.
 | 2 | Identities and spikes: `@casa/qore` (identity files, PQC/KEM registration, windows, QoreSeal); create the 9 identities; Spike A (QoreSeal ×5) and Spike B (signet SINGLE\|ACP + keeper input) | testnet | **In progress:** code, offline tests and identities done; **waiting on funding** for the on-chain runs |
 | 3 | Deploy: deployer window, `Deploy.s.sol` on qorechain-diana, explorer links, keepers `register()` | testnet | **Done (1 Dec).** Contracts deployed and verified, deployer window closed, 5 keepers bonded (5 QOR each) and active. Addresses in `deployments/` and the README |
 | 4 | Owner CLI (`init`, `register`, `window`, `scan`, `harbor check`, `keepers`, `plan create`, `heartbeat`, `panic`, `approve`, `cancel`, `revoke`) and keeper daemon (§9) | testnet | **E1** panic path confirmed on signet. **Code done; E1 waiting on signet funds** (`pnpm --filter @casa/tools e1`) |
-| 5 | Coalmine claim, attacker script; E2 rung path, E3 leak, E4 forgery | testnet | E1–E4 pass with explorer links. **E1, E3, E4 PASS (2 Dec). E2 waits on a signet UTXO and the rung decision** |
-| 6 | Local API (`casa serve`) and dashboard (Exposure, Plan, Live) | offline + testnet | Live screen follows a full run. **Built and checked in a browser against the live testnet; following a full run waits for E1/E2** |
+| 5 | Coalmine claim, attacker script; E2 rung path, E3 leak, E4 forgery | testnet | E1–E4 pass with explorer links. **Done: E1, E2, E3, E4 PASS (2 Dec).** E2 ran on test rung 3 with the owner's approval; rungs 1 and 2 stay un-activated |
+| 6 | Local API (`casa serve`) and dashboard (Exposure, Plan, Live) | offline + testnet | Live screen follows a full run. **Done.** Built and checked in a browser against the live testnet; the hosted preview and the judges' demo follow the E1 and E2 runs |
 | 7 | Docs and submission: PROTOCOL, THREAT_MODEL, QCAI stage 1 and 2 with AUDIT.md, AI_USAGE, README addresses and credits, featured image, video | — | Submitted with 3+ hours to spare. **Done (2 Dec):** PROTOCOL, THREAT_MODEL, AUDIT.md with the internal review, `docs/audit/` instructions, README documents, limitations and credits, featured image, owner ML-DSA key registered. **Waiting on the owner:** QCAI stage 1 and 2 (dashboard sign-in), the video, a public repository |
 
 ## Phase 0 detail
@@ -108,7 +108,7 @@ pnpm --filter @casa/tools spike-b    # signet SINGLE|ACP + keeper fee input, bro
 | `LEAK_KEEPER=k5 pnpm --filter @casa/tools e3` then `add-keeper k6` | E3: leaked share → reportLeak → slashed 50/50 → COMPROMISED; then a replacement keeper | approval (synthetic Bitcoin inputs); slashes k5 for good |
 | `pnpm --filter @casa/tools test-rung` then `claim -- --rung N --activate` | Coalmine on chain: activation, solve, commit-reveal, ML-DSA-87 claim through `pqcVerify` | approval **and** a decision on the CLAUDE.md rule "never call activate() outside the demo recording" (a test rung is not rung 1 or 2) |
 | `pnpm --filter @casa/tools e1` | E1 panic path to a confirmed signet tx | signet funds |
-| `pnpm --filter @casa/tools e2` | E2 rung path (PRE_AUTHORIZED) to a confirmed signet tx | signet funds, and the same activate() decision (or run it as the demo recording itself on rung 1) |
+| `pnpm --filter @casa/tools e2` | E2 rung path (PRE_AUTHORIZED) to a confirmed signet tx | signet funds and a fresh harbor (`casa harbor new`). Uses a fresh test rung unless `E2_RUNG` is set. **PASS on test rung 3 (2 Dec)** |
 | `pnpm --filter @casa/tools attacker [-- --live]` | demo attacker: countdown, then "sweep attempt: address empty" | signet for a meaningful run |
 
 Offline: the attacker's decision logic has 3 tests. The contract behaviour behind E3 and E4 is covered by the Foundry suite.

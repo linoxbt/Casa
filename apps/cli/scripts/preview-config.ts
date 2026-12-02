@@ -2,7 +2,7 @@
 // cards, the owner's addresses and the signet SOURCE address. The harbor is left out (S6): it stays
 // private until a plan is released, and then the preview reads it from the public bundle.
 // No mnemonic, WIF or private key is read into it. Optional demo plan ids: CASA_DEMO_PLANS=0x…,0x…
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadBtcKey } from "@casa/btc";
 import { decodeCasaLog, describeIdentity, eventTopic, loadConfig, loadDeploymentsFile, loadIdentity, publicClient, repoRoot } from "@casa/qore";
@@ -16,7 +16,11 @@ const cards = Object.fromEntries(
   readdirSync(cfg.cardsDir).filter((f) => /^[a-z0-9-]{1,32}\.json$/.test(f)).map((f) => [f.slice(0, -5), JSON.parse(readFileSync(join(cfg.cardsDir, f), "utf8"))]),
 );
 const demoPlans = (process.env.CASA_DEMO_PLANS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter((s) => /^0x[0-9a-f]{64}$/.test(s));
-const harbor = loadBtcKey("owner-harbor").address;
+// Every harbor the owner has had (the original and the one named in harbor.current, `casa harbor new`).
+const currentFile = join(cfg.identityDir, "harbor.current");
+const currentLabel = existsSync(currentFile) ? readFileSync(currentFile, "utf8").trim() : "owner-harbor";
+if (!/^owner-harbor(-[0-9]{1,13})?$/.test(currentLabel)) throw new Error("refusing: harbor.current is not a harbor label");
+const harbors = [...new Set(["owner-harbor", currentLabel])].map((l) => loadBtcKey(l).address);
 const deployments = loadDeploymentsFile();
 // The owner's PlanCreated logs so far (public), so a cold preview instance only scans newer blocks.
 const toBlock = await publicClient().getBlockNumber();
@@ -42,7 +46,7 @@ if (keys.some((k) => /mnemonic|wif|private|secret|seed/i.test(k))) throw new Err
 const secrets = await identitySecrets();
 for (const s of secrets) if (text.includes(s)) throw new Error("refusing: a secret from the identity directory is in the preview config");
 // 3. The harbor isn't in it (S6).
-if (text.includes(harbor)) throw new Error("refusing: the harbor address is in the preview config");
+for (const h of harbors) if (text.includes(h)) throw new Error("refusing: a harbor address is in the preview config");
 writeFileSync(join(repoRoot(), "apps", "cli", ".preview", "secrets-check.txt"), `${secrets.length} secret encodings checked\n`, { flag: "w" });
 const dir = join(repoRoot(), "apps", "cli", ".preview");
 writeFileSync(join(dir, "config.json"), text + "\n");

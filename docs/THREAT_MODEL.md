@@ -96,8 +96,8 @@ The web app and docs never call cancel a revocation.
 - **Soft cancel.** On-chain cancel is soft; revocation is a Bitcoin spend (`casa revoke`).
 - **Classical Coalmine.** The 40-bit Coalmine rung is a classical benchmark, not evidence of quantum
   capability.
-- **Bond size.** `MIN_BOND` is 1 QOR on the v1.3 deployment (5 QOR on v1.2; testnet faucet limits),
-  so the economic deterrent is symbolic.
+- **Bond size.** `MIN_BOND` is 0.2 QOR on the v1.4 deployment (1 QOR on v1.3, 5 QOR on v1.2;
+  testnet faucet limits), so the economic deterrent is symbolic.
 - **Keeper liability ends.** A keeper's liability ends when it has exited and withdrawn its bond,
   `EXIT_DELAY` after the later of its exit request and its last plan ending (v1.3).
 - **Faked leaks.** A plan owner can burn one keeper's bond per plan by publishing a share it dealt,

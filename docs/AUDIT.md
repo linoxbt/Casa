@@ -79,8 +79,8 @@ Not fixed by code, by design (documented in PROTOCOL.md and THREAT_MODEL.md): pa
 without the PANIC bit (spec §6.3); `activate()` stays permissionless (spec §6.6); an owner can still
 burn one keeper's bond per plan by faking a leak, at the cost of the fee pool.
 
-Still open, outside the code: QCAI stage 1 and 2 reports (§2–§3), the E2 live run, a public
-repository, and the demo video.
+Still open, outside the code: QCAI stage 1 and 2 reports (§2–§3), a public repository, and the demo
+video. The E2 live run passed on v1.4 (README).
 
 ### Final review (2 December, after the fixes)
 
@@ -97,4 +97,4 @@ the deployed bytecode matches the source. They found:
 | W1–W7 | CSP blocked inlined fonts; UI hard-coded 0.5 QOR fee and 5 QOR bond; "Harbor: not set" on the preview; outputs read back from the tx shown as "unchanged"; demo E1 query 404; stale deploy date; revocation status not shown | Low | Fixed: `font-src data:`, parameters read from chain, "hidden until release", unknown when the source is the tx, demo labels, revocation shown |
 
 No Critical or High issue remains open in the code. Open items are outside the code: QCAI reports,
-the E2 live run, a public repository and the demo video.
+a public repository and the demo video. E1–E4 have all passed live (E2, E3, E4 on v1.4).

@@ -315,11 +315,11 @@ and the live testnet on 1 December 2026.
   keeper envelopes), but the pre-signed inputs are synthetic outpoints, so they need no signet
   funds and can never be broadcast. The runners say so in their output. E1 and E2 use real signet
   UTXOs.
-- **Test rungs (proposal, pending a decision).** E2 and any claim test can use a fresh rung from
+- **Test rungs (decided 2 December).** E2 and any claim test use a fresh rung from
   `CoalmineRegistry` (id 3 and up), so rungs 1 and 2 stay un-activated until the demo recording.
-  CLAUDE.md currently says never to call `activate()` on any deployed rung outside the demo
-  recording, so this needs the owner's decision. The alternative is to run E2 as the demo
-  recording itself.
+  The CLAUDE.md rule "never call `activate()` on a deployed rung outside the demo recording" covers
+  the demo rungs; the owner approved activating a fresh test rung for E2, and E2 ran on rung 3
+  (`0x496b5f51C72633CdC443E56dDc89C6567865B2A5`).
 - **E3 removes a keeper.** A slashed keeper is permanently inactive: `register()` refuses an
   address that registered before. After E3, `add-keeper k6` registers a replacement, funded from
   the treasury and the slashing proceeds (the owner reports, so it receives 100% of the bond).
@@ -503,6 +503,19 @@ Accepted and documented (THREAT_MODEL.md): after a cancel or a proven leak, coll
 rebuild the key without being slashable, but can only move the coins early to the owner's own
 harbor; `casa revoke` stops it. Anyone can assign a keeper to a plan it never cancels, locking the
 keeper's bond (Medium; v2: keeper opt-in). `forge test` runs 83 tests.
+
+## 16. E2 live run (2 December)
+
+E2 passed on v1.4 on test rung 3 (README). Two earlier attempts stopped before any Bitcoin was
+signed, and both stops were correct:
+
+| Attempt | Stopped with | Cause | Change |
+|---|---|---|---|
+| 1 | `HARBOR_USED` | The harbor had already received E1's coins; spec §5 requires a harbor with no history | `casa harbor new` creates a fresh harbor key (`owner-harbor-<ms>`) and records it in `harbor.current` (mode 0600); the previous harbor key is kept. The E2 runner uses the current harbor |
+| 2 | `KEEPER_CARD_INVALID` | A regression from the audit fixes: card verification now required `expectedKemKeyHash`, which `createPlan` didn't pass | `createPlan` checks the card against the keeper's on-chain record and compares the KEM key hash explicitly (`KEM_MISMATCH` on a mismatch) |
+
+The plan bound rung 3 at creation with the PRE_AUTHORIZED policy; the break, trigger, grace, shares
+and broadcast then ran without the owner.
 
 ## Tests
 

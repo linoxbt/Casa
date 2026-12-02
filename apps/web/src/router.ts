@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 // Hash routes. "#/" (or any hash outside #/app and #/demo) is the landing page; "#/app/<page>/<id>" is the
 // app; "#/demo/<page>" is the judges' demo (real testnet runs, no keys, no token).
 export type Page = "overview" | "exposure" | "plans" | "live" | "keepers" | "coalmine" | "settings";
-export type DemoPage = "overview" | "escape" | "leak" | "forgery" | "txs" | "keepers";
+export type DemoPage = "overview" | "escape" | "coalmine" | "leak" | "forgery" | "txs" | "keepers";
 export type Route = { kind: "landing"; anchor?: string } | { kind: "app"; page: Page; id?: string; query: URLSearchParams } | { kind: "demo"; page: DemoPage };
-const DEMO: DemoPage[] = ["overview", "escape", "leak", "forgery", "txs", "keepers"];
+const DEMO: DemoPage[] = ["overview", "escape", "coalmine", "leak", "forgery", "txs", "keepers"];
 
 const PAGES: Page[] = ["overview", "exposure", "plans", "live", "keepers", "coalmine", "settings"];
 const LEGACY: Record<string, Page> = { exposure: "exposure", plan: "plans", live: "live" };
