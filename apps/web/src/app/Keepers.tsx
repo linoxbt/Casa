@@ -17,16 +17,16 @@ export function Keepers() {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {q.isLoading && <Card><p className="breathe text-[14px] text-muted">Reading the keeper registry…</p></Card>}
+        {q.isLoading && <Card><p className="breathe text-[13px] text-muted">Reading the keeper registry…</p></Card>}
         {ks.map((k, i) => (
-          <div key={k.address} className={`rounded-[18px] border bg-card p-5 ${k.slashed ? "border-danger/40" : "border-edge"}`}>
+          <div key={k.address} className={`lift rounded-2xl border bg-card p-5 ${k.slashed ? "border-danger/40" : "border-edge"}`}>
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-full border border-edge bg-ink/[0.04] font-mono text-[13px] text-text">{String(i + 1).padStart(2, "0")}</span>
-                <span><span className="block text-[16px] font-medium text-text">{k.name ?? "Unknown keeper"}</span><ChainLink value={k.address} kind="address" n={4} /></span></span>
+              <span className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-full border border-edge bg-ink/[0.04] font-mono text-[12px] text-text">{String(i + 1).padStart(2, "0")}</span>
+                <span><span className="block text-[15px] font-medium text-text">{k.name ?? "Unknown keeper"}</span><ChainLink value={k.address} kind="address" n={4} /></span></span>
               {k.slashed ? <Pill tone="danger">Slashed</Pill> : k.active ? <Pill tone="ok">Active</Pill> : <Pill>Inactive</Pill>}
             </div>
-            <div className="mt-6 font-mono text-[28px] font-light leading-none text-text">{k.bond}<span className="ml-2 text-[13px] text-ink/40">QOR bonded</span></div>
-            <ul className="mt-5 divide-y divide-ink/5 text-[14px]">
+            <div className="mt-6 font-mono text-[26px] font-light leading-none text-text">{k.bond}<span className="ml-2 text-[12px] text-ink/40">QOR bonded</span></div>
+            <ul className="mt-5 divide-y divide-ink/5 text-[13px]">
               <li className="flex justify-between py-2.5"><span className="text-ink/60">Signed card</span><span className={k.cardValid ? "text-brass" : "text-danger"}>{k.cardValid ? "valid ✓" : "invalid ✗"}</span></li>
               <li className="flex justify-between py-2.5"><span className="text-ink/60">ML-KEM key on chain</span><span className={k.kemMatches ? "text-brass" : "text-danger"}>{k.kemMatches ? "matches ✓" : "differs ✗"}</span></li>
             </ul>
@@ -37,14 +37,14 @@ export function Keepers() {
 
       <section className="grid gap-4 md:grid-cols-2">
         <Card title="A keeper can">
-          <ul className="space-y-2 text-[14px] leading-relaxed text-ink/60">
+          <ul className="space-y-2 text-[13px] leading-relaxed text-ink/60">
             <li>Check its sealed envelope when a plan is created, without opening it.</li>
             <li>Post its share once a plan is triggered and the grace period has passed.</li>
             <li>Rebuild the bundle with two others and broadcast the evacuation, adding a fee input of its own.</li>
           </ul>
         </Card>
         <Card title="A keeper cannot">
-          <ul className="space-y-2 text-[14px] leading-relaxed text-ink/60">
+          <ul className="space-y-2 text-[13px] leading-relaxed text-ink/60">
             <li>Change the outputs: they are signed and committed on chain.</li>
             <li>Learn anything from its share alone, or with one other keeper.</li>
             <li>Leak a share early without risk: anyone can prove it on chain and the bond is slashed.</li>

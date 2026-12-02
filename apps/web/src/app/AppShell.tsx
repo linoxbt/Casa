@@ -40,8 +40,8 @@ function TokenGate({ onSet }: { onSet: () => void }) {
       <div className="w-full max-w-[460px] rounded-[22px] border border-edge bg-card p-7 card-glow">
         <div>
           <CasaMark className="h-10 w-auto text-text" />
-          <h1 className="mt-6 font-display text-[34px] font-medium leading-[1.05] tracking-display text-text">Your keys stay<br />in your terminal.</h1>
-          <p className="mt-4 text-[15px] leading-relaxed text-ink/60">This app only shows and asks. Every signature is made by <span className="font-mono text-text">casa serve</span> on this machine. Paste the token it printed once.</p>
+          <h1 className="mt-6 font-display text-[31px] font-medium leading-[1.05] tracking-display text-text">Your keys stay<br />in your terminal.</h1>
+          <p className="mt-4 text-[14px] leading-relaxed text-ink/60">This app only shows and asks. Every signature is made by <span className="font-mono text-text">casa serve</span> on this machine. Paste the token it printed once.</p>
           <form onSubmit={(e) => { e.preventDefault(); if (t.trim()) { setToken(t); onSet(); } }} className="mt-6 flex flex-col gap-3">
             <input aria-label="bearer token" autoFocus className={inputCls} value={t} onChange={(e) => setT(e.target.value)} placeholder="bearer token" />
             <Button type="submit" tone="primary" arrow className="justify-center">Open Casa</Button>
@@ -89,7 +89,7 @@ function Sidebar({ page, collapsed, onNavigate }: { page: Page; collapsed: boole
                 return (
                   <li key={p}>
                     <a href={href(p)} onClick={onNavigate} aria-current={on ? "page" : undefined} title={collapsed ? label : undefined}
-                      className={`group relative flex items-center gap-3 rounded-full py-2.5 text-[15px] font-medium transition ${collapsed ? "justify-center px-0" : "px-3"} ${on ? "bg-ink text-white" : "text-ink/60 hover:bg-ink/[0.04] hover:text-text"}`}>
+                      className={`group relative flex items-center gap-3 rounded-full py-2.5 text-[14px] font-medium transition ${collapsed ? "justify-center px-0" : "px-3"} ${on ? "bg-ink text-white" : "text-ink/60 hover:bg-ink/[0.04] hover:text-text"}`}>
                                             <Icon className={`h-[18px] w-[18px] shrink-0 ${on ? "text-gold" : ""}`} />
                       {!collapsed && <span>{label}</span>}
                     </a>
@@ -103,11 +103,11 @@ function Sidebar({ page, collapsed, onNavigate }: { page: Page; collapsed: boole
       <div className="space-y-3 p-3">
         {!collapsed && (
           <div className="rounded-xl border border-edge bg-ink/[0.02] p-3.5">
-            <div className="flex items-center justify-between"><span className="text-[13px] font-medium text-text">Testnet</span><span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden /></div>
+            <div className="flex items-center justify-between"><span className="text-[12px] font-medium text-text">Testnet</span><span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden /></div>
             <div className="mt-1 font-mono text-[11px] leading-relaxed text-ink/40">qorechain-diana · 9800<br />bitcoin signet</div>
           </div>
         )}
-        <a href="#/" title={collapsed ? "Back to site" : undefined} className={`flex items-center gap-3 rounded-xl py-2.5 text-[14px] text-ink/50 hover:text-text ${collapsed ? "justify-center" : "px-3"}`}>
+        <a href="#/" title={collapsed ? "Back to site" : undefined} className={`flex items-center gap-3 rounded-xl py-2.5 text-[13px] text-ink/50 hover:text-text ${collapsed ? "justify-center" : "px-3"}`}>
           <Exit className="h-[18px] w-[18px]" />{!collapsed && "Back to site"}
         </a>
       </div>
@@ -157,14 +157,14 @@ function Shell({ page, id, readOnly }: { page: Page; id?: string; readOnly: bool
             </button>
             <div className="min-w-0">
               <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink/35">Casa</div>
-              <div className="truncate text-[15px] font-medium text-text">{TITLE[page]}{id ? <span className="text-ink/40"> / {id === "new" ? "New plan" : short(id, 4)}</span> : null}</div>
+              <div className="truncate text-[14px] font-medium text-text">{TITLE[page]}{id ? <span className="text-ink/40"> / {id === "new" ? "New plan" : short(id, 4)}</span> : null}</div>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <span className="hidden sm:inline-flex"><Pill tone="warn">Testnet</Pill></span>
             {identity.data && <span className="hidden md:inline-flex"><Pill tone={pqOk ? "ok" : "muted"}>ML-DSA-87 {pqOk ? "✓" : "unregistered"}</Pill></span>}
             {identity.data && (
-              <span className="inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-2 font-mono text-[12px] text-white md:text-[13px]" title={identity.data.evm}>
+              <span className="inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-2 font-mono text-[11px] text-white md:text-[12px]" title={identity.data.evm}>
                 {short(identity.data.evm, 4)}
                 <span className={`inline-block h-1.5 w-1.5 rounded-full ${connected ? "bg-gold" : "bg-danger"}`} aria-label={connected ? "live feed connected" : "live feed offline"} />
               </span>
@@ -174,14 +174,14 @@ function Shell({ page, id, readOnly }: { page: Page; id?: string; readOnly: bool
 
         {readOnly && (
           <div className="mx-auto max-w-[1240px] px-4 pt-5 md:px-8">
-            <div className="flex flex-wrap items-center gap-3 rounded-panel border border-seam/70 bg-shade/70 px-4 py-2.5 text-[13px]">
+            <div className="flex flex-wrap items-center gap-3 rounded-panel border border-seam/70 bg-shade/70 px-4 py-2.5 text-[12px]">
               <Pill tone="ok">Read-only preview</Pill>
               <span className="text-ink/60">{READ_ONLY_NOTE.replace(/^Read-only preview: t/, "T")}</span>
             </div>
           </div>
         )}
 
-        <main className="mx-auto max-w-[1240px] px-4 pb-24 pt-10 md:px-8">
+        <main key={`${page}/${id ?? ""}`} className="page-in mx-auto max-w-[1240px] px-4 pb-24 pt-10 md:px-8">
           {page === "overview" && <Overview identity={identity.data} events={events} />}
           {page === "exposure" && <Exposure identity={identity.data} />}
           {page === "plans" && <PlansPage id={id} />}

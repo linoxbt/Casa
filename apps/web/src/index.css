@@ -19,3 +19,21 @@ body {
 @keyframes band { from { transform: translateX(0) } to { transform: translateX(-50%) } }
 @media (prefers-reduced-motion: reduce) { [style*="band"] { animation: none !important; } }
 html { scroll-behavior: smooth; }
+
+/* Motion: gentle, short, and off for anyone who asks for reduced motion. */
+body { text-rendering: optimizeLegibility; -webkit-tap-highlight-color: transparent; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+.page-in { animation: rise .45s cubic-bezier(.2,.7,.2,1) both; }
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+@keyframes spin { to { transform: rotate(360deg) } }
+.spin-slow { animation: spin 160s linear infinite; transform-origin: 50% 50%; }
+.lift { transition: transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .3s, border-color .3s; }
+.lift:hover { transform: translateY(-2px); box-shadow: 0 14px 34px -20px rgba(10,10,10,.28); }
+button:not(:disabled):active, a[class*="rounded-full"]:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .page-in, .spin-slow { animation: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .lift:hover { transform: none; }
+}

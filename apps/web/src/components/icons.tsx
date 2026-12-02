@@ -47,6 +47,6 @@ export const CasaMark = ({ className = "h-7 w-7", keyColor = "#A47E3B" }: P & { 
 export const CasaLogo = ({ className = "", size = "h-7" }: P & { size?: string }) => (
   <span className={`inline-flex items-center gap-2 text-text ${className}`}>
     <CasaMark className={`${size} w-auto`} />
-    <span className="font-brand text-[22px] font-semibold leading-none tracking-[-0.05em]">casa</span>
+    <span className="font-brand text-[20px] font-semibold leading-none tracking-[-0.05em]">casa</span>
   </span>
 );

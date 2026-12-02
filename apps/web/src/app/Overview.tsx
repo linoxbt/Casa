@@ -11,10 +11,10 @@ const nice = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g,
 function Stat({ label, value, sub, page, tone }: { label: string; value: React.ReactNode; sub: React.ReactNode; page: Page; tone?: "ok" | "danger" | "warn" }) {
   const c = tone === "ok" ? "text-brass" : tone === "danger" ? "text-danger" : tone === "warn" ? "text-warn" : "text-text";
   return (
-    <a href={href(page)} className="group flex flex-col justify-between rounded-2xl border border-edge bg-card p-5 transition hover:border-ink/20">
-      <div className="flex items-center justify-between text-[13px] text-ink/50">{label}<Arrow className="h-3.5 w-3.5 opacity-0 transition group-hover:opacity-100" /></div>
-      <div className={`mt-6 font-display text-[26px] font-medium tracking-h2 ${c}`}>{value}</div>
-      <div className="mt-1 font-mono text-[12px] text-ink/40">{sub}</div>
+    <a href={href(page)} className="lift group flex flex-col justify-between rounded-2xl border border-edge bg-card p-4 hover:border-ink/20 md:p-5">
+      <div className="flex items-center justify-between text-[12px] text-ink/50">{label}<Arrow className="h-3.5 w-3.5 opacity-0 transition group-hover:opacity-100" /></div>
+      <div className={`mt-4 font-display text-[20px] font-medium tracking-h2 md:mt-6 md:text-[24px] ${c}`}>{value}</div>
+      <div className="mt-1 font-mono text-[11px] text-ink/40">{sub}</div>
     </a>
   );
 }
@@ -46,17 +46,17 @@ export function Overview({ identity, events }: { identity?: Identity; events: Fe
         </div>
         <div className="mx-auto w-full max-w-[420px]">
           <Guilloche size={420} className="!h-auto !w-full aspect-square">
-            <div className="font-mono text-[12px] text-ink/45">{src ? `${src.slice(0, 8)} .. ${src.slice(-6)}` : "no signet source"}</div>
-            <div className="mt-2 font-display text-[56px] font-medium leading-none tracking-[-0.04em] text-ink md:text-[64px]" aria-live="polite">
+            <div className="font-mono text-[11px] text-ink/45">{src ? `${src.slice(0, 8)} .. ${src.slice(-6)}` : "no signet source"}</div>
+            <div className="mt-2 font-display text-[52px] font-medium leading-none tracking-[-0.04em] text-ink md:text-[59px]" aria-live="polite">
               {exp.data ? Number(exp.data.totalSats).toLocaleString() : exp.isFetching ? <span className="breathe text-ink/20">…</span> : "0"}
             </div>
-            <div className="mt-2 text-[15px] text-ink/60">sats at your signet source</div>
+            <div className="mt-2 text-[14px] text-ink/60">sats at your signet source</div>
             {exp.data && <div className="mt-3">{exposed ? <Pill tone="danger">Key exposed</Pill> : <Pill>Hidden until spent</Pill>}</div>}
           </Guilloche>
         </div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat page="exposure" label="Source" value={exp.data ? (exposed ? "Exposed" : "Hidden") : "—"} sub={exp.data ? `${exp.data.utxos.length} unspent output${exp.data.utxos.length === 1 ? "" : "s"}` : "scan to check"} tone={exposed ? "danger" : undefined} />
         <Stat page="plans" label="Latest plan" value={latest.data ? nice(latest.data.state) : plans.data?.length === 0 ? "None" : "—"} sub={`${plans.data?.length ?? 0} plan${plans.data?.length === 1 ? "" : "s"} on chain`} tone={latest.data?.state === "ACTIVE" || latest.data?.state === "RELEASED" ? "ok" : latest.data?.state === "TRIGGERED" ? "warn" : undefined} />
         <Stat page="keepers" label="Keepers" value={keepers.data ? `${active} of ${keepers.data.length}` : "—"} sub="bonded and active" tone={active >= 3 ? "ok" : undefined} />
@@ -66,22 +66,22 @@ export function Overview({ identity, events }: { identity?: Identity; events: Fe
       <section className="grid gap-6 lg:grid-cols-[1fr_1.25fr]">
         <Card title="This machine" right={<Pill tone={pqOk ? "ok" : "muted"}>{pqOk ? "ML-DSA-87 registered" : identity?.pqc?.registered ? "Key mismatch" : "Not registered"}</Pill>}>
           {identity ? (
-            <ul className="divide-y divide-ink/5 text-[14px]">
+            <ul className="divide-y divide-ink/5 text-[13px]">
               <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">Owner</span><span className="flex items-center gap-2"><ChainLink value={identity.evm} kind="address" n={4} /><Copy value={identity.evm} /></span></li>
-              <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">Balance</span><span className="font-mono text-[13px] text-text">{identity.balance}</span></li>
-              <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">EVM window</span><span className="font-mono text-[13px] text-text">{identity.window?.live ? `${Number(identity.window.remainingBlocks).toLocaleString()} blocks` : "closed"}</span></li>
+              <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">Balance</span><span className="font-mono text-[12px] text-text">{identity.balance}</span></li>
+              <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">EVM window</span><span className="font-mono text-[12px] text-text">{identity.window?.live ? `${Number(identity.window.remainingBlocks).toLocaleString()} blocks` : "closed"}</span></li>
               <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">Harbor</span>{identity.signetHarbor ? <ChainLink value={identity.signetHarbor} kind="address" chain="btc" n={6} /> : <span className="text-ink/40">not set</span>}</li>
             </ul>
-          ) : <p className="breathe text-[14px] text-muted">Loading identity…</p>}
-          <a href={href("settings")} className="mt-3 inline-flex items-center gap-2 text-[13px] text-ink/50 hover:text-text">All details <Arrow /></a>
+          ) : <p className="breathe text-[13px] text-muted">Loading identity…</p>}
+          <a href={href("settings")} className="mt-3 inline-flex items-center gap-2 text-[12px] text-ink/50 hover:text-text">All details <Arrow /></a>
         </Card>
 
-        <Card title="Recent activity" right={<a href={href("live")} className="inline-flex items-center gap-1.5 text-[13px] text-ink/50 hover:text-text">Live <Arrow /></a>}>
-          {recent.length === 0 ? <Panel className="text-[14px] text-muted">Quiet. Triggers, shares and broadcasts appear here as they happen.</Panel> : (
+        <Card title="Recent activity" right={<a href={href("live")} className="inline-flex items-center gap-1.5 text-[12px] text-ink/50 hover:text-text">Live <Arrow /></a>}>
+          {recent.length === 0 ? <Panel className="text-[13px] text-muted">Quiet. Triggers, shares and broadcasts appear here as they happen.</Panel> : (
             <ul className="space-y-2">
               {recent.map((e) => (
                 <li key={e.id} className="flex items-center justify-between gap-3 rounded-panel border border-edge bg-panel/60 px-4 py-3">
-                  <span className="min-w-0"><span className="block truncate text-[14px] text-text">{describe(e)}</span><span className="font-mono text-[12px] text-ink/40">{new Date(e.ts * 1000).toLocaleTimeString()}{e.planId ? ` · ${short(e.planId, 3)}` : ""}</span></span>
+                  <span className="min-w-0"><span className="block truncate text-[13px] text-text">{describe(e)}</span><span className="font-mono text-[11px] text-ink/40">{new Date(e.ts * 1000).toLocaleTimeString()}{e.planId ? ` · ${short(e.planId, 3)}` : ""}</span></span>
                   <StatusChip status={e.status} />
                 </li>
               ))}
@@ -92,9 +92,9 @@ export function Overview({ identity, events }: { identity?: Identity; events: Fe
 
       <section className="grid gap-3 md:grid-cols-3">
         {([["exposure", "Scan an address", "See whether a public key is already on-chain."], ["plans", "Seal a plan", "Pre-sign, split, seal to five keepers."], ["live", "Watch the escape", "Shares, broadcast, confirmations."]] as [Page, string, string][]).map(([p, t, d]) => (
-          <a key={p} href={p === "plans" ? href("plans", "new") : href(p)} className="group rounded-[18px] border border-edge px-5 py-4 transition hover:border-seam hover:bg-shade/50">
-            <div className="flex items-center justify-between text-[15px] font-medium text-text">{t}<Arrow className="h-4 w-4 text-ink/40 transition group-hover:text-brass" /></div>
-            <p className="mt-1 text-[13px] text-ink/50">{d}</p>
+          <a key={p} href={p === "plans" ? href("plans", "new") : href(p)} className="lift group rounded-2xl border border-edge bg-card px-5 py-4 hover:border-seam hover:bg-shade/50">
+            <div className="flex items-center justify-between text-[14px] font-medium text-text">{t}<Arrow className="h-4 w-4 text-ink/40 transition group-hover:text-brass" /></div>
+            <p className="mt-1 text-[12px] text-ink/50">{d}</p>
           </a>
         ))}
       </section>

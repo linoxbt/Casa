@@ -28,8 +28,8 @@ export function Guilloche({ size = 520, color = "#C9A46A", className = "", child
     return `M${(260 + r1 * Math.cos(t)).toFixed(1)} ${(260 + r1 * Math.sin(t)).toFixed(1)}L${(260 + r2 * Math.cos(t)).toFixed(1)} ${(260 + r2 * Math.sin(t)).toFixed(1)}`;
   }).join(""), []);
   return (
-    <div className={`relative ${className}`} style={{ width: size, height: size }}>
-      <svg viewBox="0 0 520 520" className="absolute inset-0 h-full w-full" aria-hidden>
+    <div className={`relative overflow-hidden rounded-full ${className}`} style={{ width: size, height: size }}>
+      <svg viewBox="0 0 520 520" className="spin-slow absolute inset-0 h-full w-full" aria-hidden>
         <path d={ticks} stroke={color} strokeWidth="1" opacity=".7" fill="none" />
         <circle cx="260" cy="260" r="186" stroke={color} strokeWidth=".8" fill="none" opacity=".6" />
         <circle cx="260" cy="260" r="134" stroke={color} strokeWidth=".8" fill="none" opacity=".6" />
@@ -55,7 +55,7 @@ export function PillLink({ href, children, tone = "dark", onClick, className = "
     ghost: ["border border-white/20 text-white hover:border-white/40", "bg-white/10 text-white"],
   }[tone];
   const inner = <><span className="pl-1">{children}</span><span className={`flex h-8 w-8 items-center justify-center rounded-full ${t[1]}`}><Arrow className="h-3.5 w-3.5" /></span></>;
-  const cls = `inline-flex items-center gap-3 rounded-full py-1.5 pl-4 pr-1.5 text-[16px] font-medium transition ${t[0]} ${className}`;
+  const cls = `inline-flex items-center gap-3 rounded-full py-1.5 pl-4 pr-1.5 text-[15px] font-medium transition ${t[0]} ${className}`;
   return href ? <a href={href} onClick={onClick} className={cls}>{inner}</a> : <button type="button" onClick={onClick} className={cls}>{inner}</button>;
 }
 

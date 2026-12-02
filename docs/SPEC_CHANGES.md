@@ -394,6 +394,13 @@ and the live testnet on 1 December 2026.
     figures are protocol facts (5 keepers, 3 of 5, 4,627-byte signature, 1,786-byte share).
   - App: same pages and behaviour; headings, buttons, sidebar (black active pill) and the Overview
     hero (guilloché ring around the source balance) follow the same language.
+- **Polish pass (owner's request, 2 Dec: "sleek, smooth and responsive, reduce the font size by
+  1").** Every text size moved down one step (body −1 px, headings about −8%). Motion was added
+  and is disabled under `prefers-reduced-motion`: sections fade up on scroll, app pages ease in on
+  navigation, the guilloché ring turns slowly, cards lift on hover and buttons press. A Playwright
+  audit at 360, 390, 768, 1024, 1280 and 1440 px found no horizontal overflow on any route after
+  two fixes: the rotating ring is clipped to its circle, and the new-plan form stays one column
+  until desktop.
 - **Logo.** The house-and-coin mark is replaced by an arch of five voussoirs (the five keepers)
   with a raised brass keystone, over the lowercase wordmark "casa" in Manrope SemiBold.
   `brand/README.md` has the geometry and the rules.

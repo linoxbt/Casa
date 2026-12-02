@@ -10,8 +10,8 @@ import { href } from "../router";
 
 const NAV: [string, string][] = [["how", "How it works"], ["triggers", "Triggers"], ["exposure", "Exposure"], ["coalmine", "Coalmine"], ["faq", "FAQ"]];
 const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-const W = ({ children, className = "" }: { children: ReactNode; className?: string }) => <div className={`mx-auto max-w-page px-5 md:px-8 ${className}`}>{children}</div>;
-const H = "text-[40px] leading-[1.05] md:text-[56px] md:leading-[1.08]";
+const W = ({ children, className = "" }: { children: ReactNode; className?: string }) => <div data-reveal className={`reveal mx-auto max-w-page px-5 md:px-8 ${className}`}>{children}</div>;
+const H = "text-[37px] leading-[1.05] md:text-[52px] md:leading-[1.08]";
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 function Nav() {
@@ -21,11 +21,11 @@ function Nav() {
     <header className={`sticky top-0 z-40 border-b transition ${scrolled ? "border-edge bg-bg/85 backdrop-blur-md" : "border-transparent bg-bg"}`}>
       <W className="flex h-[72px] items-center justify-between gap-6">
         <a href="#/" onClick={(e) => { e.preventDefault(); scrollTo("top"); }} aria-label="Casa home"><CasaLogo size="h-8" /></a>
-        <nav aria-label="sections" className="hidden items-center gap-8 text-[16px] text-ink/70 lg:flex">
+        <nav aria-label="sections" className="hidden items-center gap-8 text-[15px] text-ink/70 lg:flex">
           {NAV.map(([id, l]) => <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); scrollTo(id); }} className="transition hover:text-ink">{l}</a>)}
         </nav>
         <div className="flex items-center gap-5">
-          <a href={href("overview")} className="hidden text-[16px] text-ink/70 hover:text-ink sm:block">Open app</a>
+          <a href={href("overview")} className="hidden text-[15px] text-ink/70 hover:text-ink sm:block">Open app</a>
           <PillLink href={href("plans", "new")}>Seal a plan</PillLink>
         </div>
       </W>
@@ -38,7 +38,7 @@ function Hero() {
     <section>
       <W className="grid items-center gap-10 pb-12 pt-14 lg:grid-cols-[1.2fr_1fr] lg:pt-20">
         <div>
-          <h1 className="font-display text-[44px] font-medium leading-[1.06] tracking-[-0.03em] text-ink sm:text-[54px] lg:text-[60px] xl:text-[66px]">
+          <h1 className="font-display text-[40px] font-medium leading-[1.06] tracking-[-0.03em] text-ink sm:text-[50px] lg:text-[55px] xl:text-[61px]">
             Keep your bitcoin.<br />
             <span className="text-ink/45">Pre-sign the escape.<br />Seal it to five keepers.<br />Leave before it breaks.</span>
           </h1>
@@ -49,12 +49,12 @@ function Hero() {
         </div>
         <div className="relative mx-auto w-full max-w-[560px]">
           <Guilloche size={560} className="!h-auto !w-full aspect-square">
-            <div className="font-display text-[64px] font-medium leading-none tracking-[-0.03em] text-ink md:text-[84px]">3 of 5</div>
-            <div className="mt-2 text-[17px] text-ink/65">keepers open the escape</div>
+            <div className="font-display text-[59px] font-medium leading-none tracking-[-0.03em] text-ink md:text-[77px]">3 of 5</div>
+            <div className="mt-2 text-[16px] text-ink/65">keepers open the escape</div>
           </Guilloche>
           <div className="absolute bottom-6 right-0 flex items-center gap-3 rounded-xl border border-edge bg-white py-2.5 pl-2.5 pr-4 shadow-[0_12px_30px_-12px_rgba(10,10,10,.25)] md:bottom-10">
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-ink text-white"><Check className="h-4 w-4" /></span>
-            <span className="text-[15px] font-medium text-ink">84,000 sats at harbor <span className="font-normal text-ink/45">· example</span></span>
+            <span className="text-[14px] font-medium text-ink">84,000 sats at harbor <span className="font-normal text-ink/45">· example</span></span>
           </div>
         </div>
       </W>
@@ -62,8 +62,8 @@ function Hero() {
         <dl className="grid grid-cols-2 border-t border-edge lg:grid-cols-4">
           {[["5", "keepers bonded on chain"], ["3 of 5", "shares open the escape"], ["4,627 B", "ML-DSA-87 owner signature"], ["1,786 B", "ML-KEM sealed share"]].map(([v, l], i) => (
             <div key={l} className={`py-7 ${i ? "lg:border-l lg:border-edge lg:pl-8" : ""} ${i % 2 ? "border-l border-edge pl-6 lg:pl-8" : ""}`}>
-              <dt className="font-display text-[34px] font-medium leading-none tracking-[-0.03em] text-ink md:text-[40px]">{v}</dt>
-              <dd className="mt-2 text-[16px] text-ink/65">{l}</dd>
+              <dt className="font-display text-[31px] font-medium leading-none tracking-[-0.03em] text-ink md:text-[37px]">{v}</dt>
+              <dd className="mt-2 text-[15px] text-ink/65">{l}</dd>
             </div>
           ))}
         </dl>
@@ -91,18 +91,18 @@ function Picker() {
           <div role="tablist" aria-label="trigger" className="flex flex-wrap gap-2">
             {(Object.keys(TRIG) as Trig[]).map((n) => (
               <button key={n} role="tab" aria-selected={t === n} type="button" onClick={() => setT(n)}
-                className={`rounded-full border px-5 py-2.5 text-[17px] font-medium transition ${t === n ? "border-white bg-white text-ink" : "border-white/20 text-white hover:border-white/45"}`}>{n}</button>
+                className={`rounded-full border px-5 py-2.5 text-[16px] font-medium transition ${t === n ? "border-white bg-white text-ink" : "border-white/20 text-white hover:border-white/45"}`}>{n}</button>
             ))}
           </div>
-          <span className="text-[15px] text-white/50">Mix any of them in one plan</span>
+          <span className="text-[14px] text-white/50">Mix any of them in one plan</span>
         </div>
         <Ruler className="mt-10 text-white" />
         <div role="radiogroup" aria-label="threshold" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[2, 3, 4, 5].map((n) => (
             <button key={n} role="radio" aria-checked={k === n} type="button" onClick={() => setK(n)}
               className={`rounded-xl py-5 text-center transition ${k === n ? "bg-gold text-ink" : "text-white hover:bg-white/5"}`}>
-              <span className="block font-display text-[40px] font-medium leading-none tracking-[-0.03em] md:text-[48px]">{n} of 5</span>
-              <span className={`mt-2 block text-[16px] ${k === n ? "text-ink/70" : "text-white/55"}`}>{n === 3 ? "default" : n === 5 ? "everyone" : n === 2 ? "fewest" : "stricter"}</span>
+              <span className="block font-display text-[37px] font-medium leading-none tracking-[-0.03em] md:text-[44px]">{n} of 5</span>
+              <span className={`mt-2 block text-[15px] ${k === n ? "text-ink/70" : "text-white/55"}`}>{n === 3 ? "default" : n === 5 ? "everyone" : n === 2 ? "fewest" : "stricter"}</span>
             </button>
           ))}
         </div>
@@ -111,23 +111,23 @@ function Picker() {
             const Icon = I as typeof Pulse;
             return (
               <div key={l as string} className={`rounded-2xl bg-night2 p-5 ${i === 3 ? "lg:col-start-1" : ""}`}>
-                <div className="flex items-center gap-3 text-[16px] text-white/60"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-night3 text-white"><Icon className="h-4 w-4" /></span>{l as string}</div>
-                <div className="mt-5 font-display text-[28px] font-medium leading-tight tracking-[-0.03em] text-white md:text-[32px]">{v as string}</div>
+                <div className="flex items-center gap-3 text-[15px] text-white/60"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-night3 text-white"><Icon className="h-4 w-4" /></span>{l as string}</div>
+                <div className="mt-5 font-display text-[26px] font-medium leading-tight tracking-[-0.03em] text-white md:text-[29px]">{v as string}</div>
               </div>
             );
           }).slice(0, 6)}
           <div className="rounded-2xl bg-white p-6 text-ink lg:col-start-4 lg:row-span-2 lg:row-start-1">
-            <div className="text-[18px] font-medium">{t}, {k} of 5</div>
-            <div className="mt-3 font-display text-[80px] font-medium leading-none tracking-[-0.04em] md:text-[96px]">{k}/5</div>
-            <p className="mt-4 text-[17px] leading-relaxed text-ink/65">{x.note} Then {k} keepers post their shares and the escape is broadcast to your harbor.</p>
+            <div className="text-[17px] font-medium">{t}, {k} of 5</div>
+            <div className="mt-3 font-display text-[74px] font-medium leading-none tracking-[-0.04em] md:text-[88px]">{k}/5</div>
+            <p className="mt-4 text-[16px] leading-relaxed text-ink/65">{x.note} Then {k} keepers post their shares and the escape is broadcast to your harbor.</p>
             <PillLink href={href("plans", "new")} className="mt-6">Seal this plan</PillLink>
           </div>
         </div>
-        <p className="mt-8 text-[16px] text-white/50">Testnet only. Casa runs on {NETWORK.chain} and Bitcoin signet. No real funds.</p>
+        <p className="mt-8 text-[15px] text-white/50">Testnet only. Casa runs on {NETWORK.chain} and Bitcoin signet. No real funds.</p>
         <div className="mt-12 flex flex-col gap-6 border-t border-white/10 pt-10 lg:flex-row lg:items-center lg:justify-between">
-          <TwoTone dark a="Built on open standards" b="you can check yourself." className="text-[24px] leading-tight md:text-[26px]" />
+          <TwoTone dark a="Built on open standards" b="you can check yourself." className="text-[22px] leading-tight md:text-[24px]" />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {["QoreChain", "ML-DSA-87", "ML-KEM-1024", "Bitcoin signet", "Shamir 3-of-5"].map((n) => <div key={n} className="rounded-xl bg-night2 px-5 py-4 text-center font-mono text-[14px] text-white/85">{n}</div>)}
+            {["QoreChain", "ML-DSA-87", "ML-KEM-1024", "Bitcoin signet", "Shamir 3-of-5"].map((n) => <div key={n} className="rounded-xl bg-night2 px-5 py-4 text-center font-mono text-[13px] text-white/85">{n}</div>)}
           </div>
         </div>
       </W>
@@ -140,7 +140,7 @@ function People2({ className = "" }: { className?: string }) {
 
 const STEPS: { n: string; t: string; d: string; icon: typeof Scan; chip: ReactNode }[] = [
   { n: "01", t: "Scan", d: "Check whether your address already shows its public key.", icon: Scan, chip: <><span className="h-2 w-2 rounded-full bg-danger" />P2TR · exposed</> },
-  { n: "02", t: "Pre-sign", d: "Sign one transaction per coin, paying your fresh harbor address.", icon: Doc, chip: <span className="font-mono text-[12px]">SINGLE | ANYONECANPAY</span> },
+  { n: "02", t: "Pre-sign", d: "Sign one transaction per coin, paying your fresh harbor address.", icon: Doc, chip: <span className="font-mono text-[11px]">SINGLE | ANYONECANPAY</span> },
   { n: "03", t: "Seal", d: "Encrypt the bundle, split its key 3-of-5, seal each share to a keeper.", icon: Lock, chip: <span className="flex gap-1">{[1, 1, 1, 1, 1].map((_, i) => <span key={i} className="h-2 w-2 rounded-full bg-gold" />)}</span> },
   { n: "04", t: "Release", d: "On a trigger, three keepers rebuild it and broadcast to your harbor.", icon: Arrow, chip: <><Check className="h-3.5 w-3.5" />Confirmed at harbor</> },
 ];
@@ -153,15 +153,15 @@ function How() {
         <Ruler className="mt-12 text-ink" />
         <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
           {STEPS.map(({ n, t, d, icon: Icon, chip }, i) => (
-            <div key={n} className={`flex min-h-[300px] flex-col justify-between rounded-2xl p-6 ${i === 0 ? "bg-white" : "bg-white/70"} border border-edge`}>
+            <div key={n} className={`lift flex min-h-[280px] flex-col justify-between rounded-2xl p-6 ${i === 0 ? "bg-white" : "bg-white/70"} border border-edge`}>
               <div className="flex items-center justify-between">
                 <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${i === 0 ? "bg-gold text-ink" : "bg-ink text-white"}`}><Icon className="h-4 w-4" /></span>
-                <span className="font-mono text-[13px] text-ink/40">{n}</span>
+                <span className="font-mono text-[12px] text-ink/40">{n}</span>
               </div>
               <div>
-                <span className="inline-flex items-center gap-2 rounded-full border border-edge bg-panel px-3 py-1.5 text-[13px] text-ink/75">{chip}</span>
-                <div className="mt-5 font-display text-[26px] font-medium tracking-[-0.025em] text-ink">{t}</div>
-                <p className="mt-2 text-[16px] leading-relaxed text-ink/65">{d}</p>
+                <span className="inline-flex items-center gap-2 rounded-full border border-edge bg-panel px-3 py-1.5 text-[12px] text-ink/75">{chip}</span>
+                <div className="mt-5 font-display text-[24px] font-medium tracking-[-0.025em] text-ink">{t}</div>
+                <p className="mt-2 text-[15px] leading-relaxed text-ink/65">{d}</p>
               </div>
             </div>
           ))}
@@ -184,26 +184,26 @@ function Rules() {
         <div className="mt-12 grid gap-3 md:grid-cols-2">
           {[["Keepers to open", "3", "of 5 post a share", "Any two together learn nothing"], ["Keys on any server", "0", "signatures leave your machine", "The web app only shows and asks"]].map(([l, big, sub, foot]) => (
             <div key={l} className="rounded-2xl bg-panel p-7">
-              <div className="flex items-start justify-between gap-4"><span className="text-[20px] font-medium text-ink">{l}</span><span className="text-right text-[17px] text-ink/65">{sub}</span></div>
-              <div className="mt-6 font-display text-[96px] font-medium leading-none tracking-[-0.04em] text-ink md:text-[120px]">{big}</div>
+              <div className="flex items-start justify-between gap-4"><span className="text-[19px] font-medium text-ink">{l}</span><span className="text-right text-[16px] text-ink/65">{sub}</span></div>
+              <div className="mt-6 font-display text-[88px] font-medium leading-none tracking-[-0.04em] text-ink md:text-[110px]">{big}</div>
               <Ruler n={60} className="mt-6 text-ink" />
-              <div className="mt-5 text-[17px] font-medium text-ink">{foot}</div>
+              <div className="mt-5 text-[16px] font-medium text-ink">{foot}</div>
             </div>
           ))}
         </div>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           {([["A keeper can", can, "bg-ink text-white"], ["A keeper cannot", cannot, "bg-danger text-white"]] as const).map(([t, items, badge]) => (
             <div key={t} className="rounded-2xl border border-edge p-6">
-              <div className="flex items-center gap-3 font-display text-[26px] font-medium tracking-[-0.025em] text-ink"><span className={`flex h-8 w-8 items-center justify-center rounded-lg ${badge}`}>{t.endsWith("cannot") ? <Close className="h-4 w-4" /> : <Check className="h-4 w-4" />}</span>{t}</div>
+              <div className="flex items-center gap-3 font-display text-[24px] font-medium tracking-[-0.025em] text-ink"><span className={`flex h-8 w-8 items-center justify-center rounded-lg ${badge}`}>{t.endsWith("cannot") ? <Close className="h-4 w-4" /> : <Check className="h-4 w-4" />}</span>{t}</div>
               <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-                {items.map(([l, I]) => <li key={l} className="flex items-center gap-3 text-[17px] font-medium text-ink"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-panel text-ink/70"><I className="h-4 w-4" /></span>{l}</li>)}
+                {items.map(([l, I]) => <li key={l} className="flex items-center gap-3 text-[16px] font-medium text-ink"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-panel text-ink/70"><I className="h-4 w-4" /></span>{l}</li>)}
               </ul>
             </div>
           ))}
         </div>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
-          <div className="rounded-2xl border border-edge p-6"><div className="flex items-center justify-between"><span className="text-[20px] font-medium text-ink">Cancel</span><span className="rounded-full bg-panel px-3 py-1 text-[14px] text-ink/70">Soft</span></div><p className="mt-3 text-[17px] leading-relaxed text-ink/65">Signed with ML-DSA-87. Honest keepers stop. The pre-signed transaction stays valid until its source coins are spent.</p></div>
-          <div className="rounded-2xl border border-gold p-6"><div className="flex items-center justify-between"><span className="text-[20px] font-medium text-ink">Revoke</span><span className="rounded-full bg-gold px-3 py-1 text-[14px] text-ink">Final</span></div><p className="mt-3 text-[17px] leading-relaxed text-ink/65">Spends every source coin to a fresh address with SIGHASH_ALL. Once it confirms, the escape can never be broadcast.</p></div>
+          <div className="rounded-2xl border border-edge p-6"><div className="flex items-center justify-between"><span className="text-[19px] font-medium text-ink">Cancel</span><span className="rounded-full bg-panel px-3 py-1 text-[13px] text-ink/70">Soft</span></div><p className="mt-3 text-[16px] leading-relaxed text-ink/65">Signed with ML-DSA-87. Honest keepers stop. The pre-signed transaction stays valid until its source coins are spent.</p></div>
+          <div className="rounded-2xl border border-gold p-6"><div className="flex items-center justify-between"><span className="text-[19px] font-medium text-ink">Revoke</span><span className="rounded-full bg-gold px-3 py-1 text-[13px] text-ink">Final</span></div><p className="mt-3 text-[16px] leading-relaxed text-ink/65">Spends every source coin to a fresh address with SIGHASH_ALL. Once it confirms, the escape can never be broadcast.</p></div>
         </div>
       </W>
     </section>
@@ -229,35 +229,35 @@ function Record() {
         </div>
         <div className="mt-12 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
           <div>
-            <div className="hidden grid-cols-[1.4fr_1fr_1.2fr_1fr] gap-4 px-4 pb-3 text-[15px] text-white/50 md:grid"><span>Step</span><span>Chain</span><span>Reference</span><span className="text-right">When</span></div>
+            <div className="hidden grid-cols-[1.4fr_1fr_1.2fr_1fr] gap-4 px-4 pb-3 text-[14px] text-white/50 md:grid"><span>Step</span><span>Chain</span><span>Reference</span><span className="text-right">When</span></div>
             <ul className="space-y-2">
               {RECORD.map(([s, c, r, w, ok]) => (
                 <li key={s} className="grid grid-cols-2 items-center gap-2 rounded-xl bg-night2 px-4 py-3.5 md:grid-cols-[1.4fr_1fr_1.2fr_1fr] md:gap-4">
-                  <span className="flex items-center gap-3 text-[17px] font-medium"><span className={`flex h-6 w-6 items-center justify-center rounded-md ${ok ? "bg-night3 text-white" : "bg-gold text-ink"}`}>{ok ? <Check className="h-3.5 w-3.5" /> : <Arrow className="h-3.5 w-3.5" />}</span>{s}</span>
-                  <span className="text-[16px] text-white/55">{c}</span>
-                  <span className="font-mono text-[14px] text-white/70">{r}</span>
-                  <span className="text-right text-[16px] text-white/55">{w}</span>
+                  <span className="flex items-center gap-3 text-[16px] font-medium"><span className={`flex h-6 w-6 items-center justify-center rounded-md ${ok ? "bg-night3 text-white" : "bg-gold text-ink"}`}>{ok ? <Check className="h-3.5 w-3.5" /> : <Arrow className="h-3.5 w-3.5" />}</span>{s}</span>
+                  <span className="text-[15px] text-white/55">{c}</span>
+                  <span className="font-mono text-[13px] text-white/70">{r}</span>
+                  <span className="text-right text-[15px] text-white/55">{w}</span>
                 </li>
               ))}
             </ul>
             <dl className="mt-8 grid grid-cols-3 gap-4">
               {[["3", "shares posted"], ["0", "outputs changed"], ["1", "transaction broadcast"]].map(([v, l]) => (
-                <div key={l}><dt className="font-display text-[36px] font-medium leading-none tracking-[-0.03em] md:text-[40px]">{v}</dt><dd className="mt-2 text-[16px] text-white/55">{l}</dd></div>
+                <div key={l}><dt className="font-display text-[33px] font-medium leading-none tracking-[-0.03em] md:text-[37px]">{v}</dt><dd className="mt-2 text-[15px] text-white/55">{l}</dd></div>
               ))}
             </dl>
-            <p className="mt-6 text-[14px] text-white/40">An example run. The Live page shows real events from the testnet.</p>
+            <p className="mt-6 text-[13px] text-white/40">An example run. The Live page shows real events from the testnet.</p>
           </div>
           <div className="relative overflow-hidden rounded-2xl bg-white p-7 text-ink">
             <div className="pointer-events-none absolute -right-40 -top-40 opacity-50"><Guilloche size={420} /></div>
             <div className="relative">
-              <div className="flex items-center justify-between"><span className="text-[19px] font-medium">Certificate of evacuation</span><span className="text-[15px] text-ink/50">Example</span></div>
-              <div className="mt-10 font-display text-[36px] font-medium leading-tight tracking-[-0.03em] md:text-[44px]">Your harbor</div>
-              <div className="text-[17px] text-ink/65">has received</div>
-              <div className="mt-3 font-display text-[60px] font-medium leading-none tracking-[-0.04em] md:text-[72px]">84,000<span className="ml-2 text-[24px] text-ink/50">sats</span></div>
-              <ul className="mt-8 divide-y divide-ink/10 border-y border-ink/10 text-[16px]">
+              <div className="flex items-center justify-between"><span className="text-[18px] font-medium">Certificate of evacuation</span><span className="text-[14px] text-ink/50">Example</span></div>
+              <div className="mt-10 font-display text-[33px] font-medium leading-tight tracking-[-0.03em] md:text-[40px]">Your harbor</div>
+              <div className="text-[16px] text-ink/65">has received</div>
+              <div className="mt-3 font-display text-[55px] font-medium leading-none tracking-[-0.04em] md:text-[66px]">84,000<span className="ml-2 text-[22px] text-ink/50">sats</span></div>
+              <ul className="mt-8 divide-y divide-ink/10 border-y border-ink/10 text-[15px]">
                 {[["Plan", "0x6aef…7c6d"], ["Triggered by", "Coalmine rung 1"], ["Outputs", "unchanged ✓"]].map(([k, v]) => <li key={k} className="flex justify-between py-3"><span className="text-ink/60">{k}</span><span className="font-medium">{v}</span></li>)}
               </ul>
-              <div className="mt-5 flex items-center justify-between text-[16px] font-medium"><span>Verified on Bitcoin signet</span><span className="h-7 w-7 rounded-full border-[5px] border-gold" aria-hidden /></div>
+              <div className="mt-5 flex items-center justify-between text-[15px] font-medium"><span>Verified on Bitcoin signet</span><span className="h-7 w-7 rounded-full border-[5px] border-gold" aria-hidden /></div>
             </div>
           </div>
         </div>
@@ -286,33 +286,33 @@ function Calculator() {
         <TwoTone a="Is your key already out?" b="Pick your address, the answer follows." className={H} />
         <div className="mt-12 grid overflow-hidden rounded-2xl border border-edge lg:grid-cols-[1.4fr_1fr]">
           <div className="bg-white p-6 md:p-8">
-            <div className="text-[17px] text-ink/65">Address type</div>
+            <div className="text-[16px] text-ink/65">Address type</div>
             <div role="radiogroup" aria-label="address type" className="mt-3 flex flex-wrap gap-2">
               {TYPES.map((t, i) => (
                 <button key={t.id} role="radio" aria-checked={ty === i} type="button" onClick={() => setTy(i)}
-                  className={`rounded-full border px-4 py-2 text-[16px] font-medium transition ${ty === i ? "border-ink bg-ink text-white" : "border-edge text-ink hover:border-ink/30"}`}>{t.name} <span className={`font-mono text-[13px] ${ty === i ? "text-white/60" : "text-ink/40"}`}>{t.id}</span></button>
+                  className={`rounded-full border px-4 py-2 text-[15px] font-medium transition ${ty === i ? "border-ink bg-ink text-white" : "border-edge text-ink hover:border-ink/30"}`}>{t.name} <span className={`font-mono text-[12px] ${ty === i ? "text-white/60" : "text-ink/40"}`}>{t.id}</span></button>
               ))}
             </div>
-            <div className="mt-10 flex items-center justify-between"><span className="text-[17px] text-ink/65">Have you ever spent from this address?</span><span className="font-display text-[34px] font-medium tracking-[-0.03em] text-ink">{x.always ? "n/a" : spent ? "Yes" : "No"}</span></div>
+            <div className="mt-10 flex items-center justify-between"><span className="text-[16px] text-ink/65">Have you ever spent from this address?</span><span className="font-display text-[31px] font-medium tracking-[-0.03em] text-ink">{x.always ? "n/a" : spent ? "Yes" : "No"}</span></div>
             <Ruler className="mt-4 text-ink" />
             <div className="mt-4 flex gap-2">
               {[["No", false], ["Yes", true]].map(([l, v]) => (
                 <button key={l as string} type="button" disabled={x.always} aria-pressed={spent === v} onClick={() => setSpent(v as boolean)}
-                  className={`rounded-full border px-5 py-2 text-[16px] font-medium transition disabled:opacity-35 ${spent === v && !x.always ? "border-ink bg-ink text-white" : "border-edge text-ink"}`}>{l as string}</button>
+                  className={`rounded-full border px-5 py-2 text-[15px] font-medium transition disabled:opacity-35 ${spent === v && !x.always ? "border-ink bg-ink text-white" : "border-edge text-ink"}`}>{l as string}</button>
               ))}
             </div>
-            <p className="mt-10 text-[15px] text-ink/55">A quantum attacker starts from a public key. Casa can't hide a key that is already out; it moves the coins first.</p>
+            <p className="mt-10 text-[14px] text-ink/55">A quantum attacker starts from a public key. Casa can't hide a key that is already out; it moves the coins first.</p>
           </div>
           <div className={`flex flex-col justify-between p-6 md:p-8 ${exposed ? "bg-gold" : "bg-night text-white"}`}>
             <div>
-              <div className="text-[18px] font-medium">Your key is</div>
-              <div className="mt-3 font-display text-[64px] font-medium leading-none tracking-[-0.04em] md:text-[84px]" aria-live="polite">{exposed ? "Exposed" : "Hidden"}</div>
-              <p className={`mt-4 text-[17px] leading-relaxed ${exposed ? "text-ink/70" : "text-white/65"}`}>{why}</p>
+              <div className="text-[17px] font-medium">Your key is</div>
+              <div className="mt-3 font-display text-[59px] font-medium leading-none tracking-[-0.04em] md:text-[77px]" aria-live="polite">{exposed ? "Exposed" : "Hidden"}</div>
+              <p className={`mt-4 text-[16px] leading-relaxed ${exposed ? "text-ink/70" : "text-white/65"}`}>{why}</p>
             </div>
             <PillLink href={href("exposure")} tone={exposed ? "dark" : "light"} className="mt-8 self-start">Scan an address</PillLink>
           </div>
         </div>
-        <p className="mt-4 text-[15px] text-ink/50">A guide only. The Exposure page checks a real address against the chain.</p>
+        <p className="mt-4 text-[14px] text-ink/50">A guide only. The Exposure page checks a real address against the chain.</p>
       </W>
     </section>
   );
@@ -329,18 +329,18 @@ function Coalmine() {
             {rungs.map((r, i) => (
               <li key={r.address}>
                 <a href={addressLink(r.address)} target="_blank" rel="noreferrer" className={`flex items-center justify-between gap-3 rounded-xl px-4 py-4 transition ${i === 0 ? "bg-panel" : "hover:bg-panel"}`}>
-                  <span className="flex items-center gap-4"><span className="font-display text-[34px] font-medium leading-none text-brass">{i + 1}</span><span><span className="block text-[18px] font-medium text-ink">Rung {i + 1}</span><span className="font-mono text-[13px] text-ink/50">{short(r.address)} · 40-bit</span></span></span>
-                  <span className="text-[16px] font-medium text-ink">{i ? "Backup" : "Bound to plans"}</span>
+                  <span className="flex items-center gap-4"><span className="font-display text-[31px] font-medium leading-none text-brass">{i + 1}</span><span><span className="block text-[17px] font-medium text-ink">Rung {i + 1}</span><span className="font-mono text-[12px] text-ink/50">{short(r.address)} · 40-bit</span></span></span>
+                  <span className="text-[15px] font-medium text-ink">{i ? "Backup" : "Bound to plans"}</span>
                 </a>
               </li>
             ))}
-            <li className="flex items-center justify-between rounded-xl border border-dashed border-edge px-4 py-4 text-ink/45"><span className="text-[18px]">Larger rungs</span><span className="text-[15px]">curated per network</span></li>
+            <li className="flex items-center justify-between rounded-xl border border-dashed border-edge px-4 py-4 text-ink/45"><span className="text-[17px]">Larger rungs</span><span className="text-[14px]">curated per network</span></li>
           </ul>
           <div className="relative grid overflow-hidden rounded-2xl bg-panel md:grid-cols-[1fr_1.2fr]">
             <div className="flex items-center justify-center p-6"><Guilloche size={300} color="#8C6A2C"><Canary className="h-10 w-10 text-ink" /></Guilloche></div>
             <div className="flex flex-col justify-center p-7">
-              <p className="font-display text-[26px] font-medium leading-snug tracking-[-0.025em] text-ink md:text-[30px]">Today's 40-bit rung is a classical benchmark a laptop can solve. It shows the wiring, not a quantum result.</p>
-              <dl className="mt-6 space-y-2 text-[16px]">
+              <p className="font-display text-[24px] font-medium leading-snug tracking-[-0.025em] text-ink md:text-[28px]">Today's 40-bit rung is a classical benchmark a laptop can solve. It shows the wiring, not a quantum result.</p>
+              <dl className="mt-6 space-y-2 text-[15px]">
                 {[["Warn me", "advisory only"], ["Ask me", "waits for your approval"], ["Act", "triggers after 20 blocks"]].map(([k, v]) => <div key={k} className="flex justify-between border-b border-ink/10 pb-2"><dt className="font-medium text-ink">{k}</dt><dd className="text-ink/60">{v}</dd></div>)}
               </dl>
             </div>
@@ -367,16 +367,16 @@ function Faq() {
       <W className="grid gap-10 py-20 md:py-28 lg:grid-cols-[1fr_1.4fr]">
         <div>
           <TwoTone a="Questions, answered." b="In plain words." className={H} />
-          <div className="mt-10 max-w-[300px] rounded-2xl bg-white p-6 text-[22px] font-medium leading-snug tracking-[-0.02em] text-ink">Testnet only.<br /><span className="text-ink/45">No real funds, ever.</span></div>
+          <div className="mt-10 max-w-[300px] rounded-2xl bg-white p-6 text-[20px] font-medium leading-snug tracking-[-0.02em] text-ink">Testnet only.<br /><span className="text-ink/45">No real funds, ever.</span></div>
         </div>
         <div className="border-t border-ink/10">
           {QA.map(([q, a], i) => (
             <div key={q} className="border-b border-ink/10">
               <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)} className="flex w-full items-center justify-between gap-6 py-6 text-left">
-                <span className="font-display text-[22px] font-medium tracking-[-0.02em] text-ink md:text-[26px]">{q}</span>
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[20px] leading-none ${open === i ? "bg-gold text-ink" : "bg-white text-ink"}`} aria-hidden>{open === i ? "−" : "+"}</span>
+                <span className="font-display text-[20px] font-medium tracking-[-0.02em] text-ink md:text-[24px]">{q}</span>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[19px] leading-none ${open === i ? "bg-gold text-ink" : "bg-white text-ink"}`} aria-hidden>{open === i ? "−" : "+"}</span>
               </button>
-              {open === i && <p className="-mt-2 max-w-2xl pb-6 text-[17px] leading-relaxed text-ink/65">{a}</p>}
+              {open === i && <p className="-mt-2 max-w-2xl pb-6 text-[16px] leading-relaxed text-ink/65">{a}</p>}
             </div>
           ))}
         </div>
@@ -390,13 +390,13 @@ function Cta() {
     <section className="overflow-hidden bg-gold">
       <W className="grid items-center gap-6 py-16 lg:grid-cols-[1.2fr_1fr]">
         <div>
-          <TwoTone a="Leave before the key breaks." b="Your keys. Your exit." className="text-[44px] leading-[1.06] md:text-[60px]" />
+          <TwoTone a="Leave before the key breaks." b="Your keys. Your exit." className="text-[40px] leading-[1.06] md:text-[55px]" />
           <PillLink href={href("overview")} className="mt-9">Open Casa</PillLink>
         </div>
         <div className="mx-auto w-full max-w-[460px]">
           <Guilloche size={460} color="#0A0A0A" className="!h-auto !w-full aspect-square opacity-90">
-            <div className="font-display text-[72px] font-medium leading-none tracking-[-0.04em] text-ink md:text-[84px]">0</div>
-            <div className="mt-2 text-[18px] font-medium text-ink/70">keys on any server</div>
+            <div className="font-display text-[66px] font-medium leading-none tracking-[-0.04em] text-ink md:text-[77px]">0</div>
+            <div className="mt-2 text-[17px] font-medium text-ink/70">keys on any server</div>
           </Guilloche>
         </div>
       </W>
@@ -415,24 +415,24 @@ function Footer() {
       <W className="pb-10 pt-16">
         <div className="flex flex-col justify-between gap-12 lg:flex-row">
           <div>
-            <span className="inline-flex items-center gap-2"><CasaMark className="h-8 w-auto text-white" /><span className="font-brand text-[22px] font-semibold tracking-[-0.05em]">casa</span></span>
-            <p className="mt-5 font-display text-[26px] font-medium leading-tight tracking-[-0.025em] text-white/45">Keys on this machine.<br />Coins out in time.</p>
+            <span className="inline-flex items-center gap-2"><CasaMark className="h-8 w-auto text-white" /><span className="font-brand text-[20px] font-semibold tracking-[-0.05em]">casa</span></span>
+            <p className="mt-5 font-display text-[24px] font-medium leading-tight tracking-[-0.025em] text-white/45">Keys on this machine.<br />Coins out in time.</p>
           </div>
           <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
             {cols.map(([h, links]) => (
               <div key={h} className="flex flex-col gap-3">
-                <span className="text-[16px] text-white/45">{h}</span>
-                {links.map(([l, u]) => <a key={l} href={u} {...(u.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})} className="text-[17px] text-white/90 hover:text-gold">{l}</a>)}
+                <span className="text-[15px] text-white/45">{h}</span>
+                {links.map(([l, u]) => <a key={l} href={u} {...(u.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})} className="text-[16px] text-white/90 hover:text-gold">{l}</a>)}
               </div>
             ))}
           </div>
         </div>
-        <p className="mt-14 max-w-3xl border-t border-white/10 pt-8 text-[15px] leading-relaxed text-white/45">
+        <p className="mt-14 max-w-3xl border-t border-white/10 pt-8 text-[14px] leading-relaxed text-white/45">
           Casa is a hackathon build on test networks: {NETWORK.chain} (EVM {NETWORK.evmChainId}) and Bitcoin signet. It holds no
           funds and has not been audited. The 40-bit Coalmine rung is a classical benchmark, not a quantum result. Cancel is
           soft; only a revoke on Bitcoin makes a pre-signed escape invalid.
         </p>
-        <div className="mt-10 flex flex-wrap justify-between gap-4 text-[15px] text-white/45"><span>© 2026 Casa · MIT licensed</span><span>Testnet only</span></div>
+        <div className="mt-10 flex flex-wrap justify-between gap-4 text-[14px] text-white/45"><span>© 2026 Casa · MIT licensed</span><span>Testnet only</span></div>
       </W>
     </footer>
   );
@@ -441,6 +441,12 @@ function Footer() {
 export function Landing({ anchor }: { anchor?: string }) {
   useEffect(() => { if (anchor && NAV.some(([id]) => id === anchor)) setTimeout(() => scrollTo(anchor), 50); else scrollTo("top"); }, [anchor]);
   useEffect(() => { document.title = "Casa · a post-quantum escape for Bitcoin"; }, []);
+  useEffect(() => {
+    const els = document.querySelectorAll("[data-reveal]");
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
   return (
     <div id="top" className="min-h-screen bg-bg">
       <Nav />
