@@ -183,7 +183,9 @@ async function resolveKeepers(names: string[]): Promise<{ name: string; target: 
     if (!active) throw new AppError("BAD_REQUEST", `keeper ${name} (${evm}) is not active`);
     let verified;
     try {
-      verified = await verifyKeeperCard(card, { address: card.address });
+      // The bonded-hash comparison is done right below, by value, so a mismatch maps to
+      // KEM_MISMATCH rather than KEEPER_CARD_INVALID.
+      verified = await verifyKeeperCard(card, { address: card.address, allowUnbonded: true });
     } catch (err) {
       const e = toAppError(err);
       if (e.code === "RATE_LIMITED") throw e;
