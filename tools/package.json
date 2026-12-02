@@ -22,6 +22,7 @@
     "claim": "tsx coalmine/claim.ts",
     "test-rung": "tsx e2e/test-rung.ts",
     "e2": "tsx e2e/e2.ts",
+    "recycle": "tsx e2e/recycle.ts",
     "e3": "tsx e2e/e3.ts",
     "e4": "tsx e2e/e4.ts",
     "add-keeper": "tsx deploy/add-keeper.ts",
