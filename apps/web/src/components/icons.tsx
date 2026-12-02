@@ -24,6 +24,8 @@ export const Phone = (p: P) => <I {...p}><rect x="7" y="3" width="10" height="18
 export const Node = (p: P) => <I {...p}><circle cx="12" cy="5.5" r="2" /><circle cx="5.5" cy="17.5" r="2" /><circle cx="18.5" cy="17.5" r="2" /><path d="M11 7.3 6.6 15.7M13 7.3l4.4 8.4M7.5 17.5h9" /></I>;
 export const Plus = (p: P) => <I {...p}><path d="M12 5v14M5 12h14" /></I>;
 export const Chevron = (p: P) => <I {...p}><path d="m9 6 6 6-6 6" /></I>;
+export const Play = (p: P) => <I {...p}><circle cx="12" cy="12" r="9" /><path d="M10 8.5v7l5.5-3.5z" fill="currentColor" stroke="none" /></I>;
+export const Ext = (p: P) => <I {...p}><path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" /></I>;
 export const Check = (p: P) => <I {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></I>;
 export const Exit = (p: P) => <I {...p}><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10" /></I>;
 

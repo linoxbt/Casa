@@ -83,8 +83,10 @@ gas headroom and retry (SPEC_CHANGES §10), and the run was resumed on the same 
 
 ## Web app
 
-**Live read-only preview:** https://casa-preview-pi.vercel.app (landing page) and
-https://casa-preview-pi.vercel.app/#/app/overview (the app). It shows real testnet and signet data
+**Live read-only preview:** https://casa-preview-pi.vercel.app (landing page),
+https://casa-preview-pi.vercel.app/#/app/overview (the app) and
+**https://casa-preview-pi.vercel.app/#/demo/overview (the judges' demo)**: the real E1, E3 and E4
+runs replayed step by step, with every transaction linked and the escape's confirmations read live. It shows real testnet and signet data
 and holds no keys, so every signing action is disabled there.
 
 | Landing | App |

@@ -412,6 +412,13 @@ and the live testnet on 1 December 2026.
   audit at 360, 390, 768, 1024, 1280 and 1440 px found no horizontal overflow on any route after
   two fixes: the rotating ring is clipped to its circle, and the new-plan form stays one column
   until desktop.
+- **Judges' demo (owner's request, 2 Dec).** `#/demo/<page>` is a second app in the same frame
+  (`components/Frame.tsx`, shared with the main app) that replays the real testnet runs: the E1
+  escape as a timeline with the exact signed message decoded and the Bitcoin transaction's inputs
+  and outputs, E3's leak and slash, E4's refused forgeries, and a table of every transaction.
+  Every hash comes from the run logs (`src/demo/data.ts`) and links to its explorer; mempool.space
+  and the read-only API are read live where reachable. It needs no keys, token or wallet. The
+  landing page's escape record and certificate now show the real E1 run instead of an example.
 - **Logo.** The house-and-coin mark is replaced by an arch of five voussoirs (the five keepers)
   with a raised brass keystone, over the lowercase wordmark "casa" in Manrope SemiBold.
   `brand/README.md` has the geometry and the rules.

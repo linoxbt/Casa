@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { CasaLogo, CasaMark, Arrow, Check, Lock, KeyIcon, Shield, Node, Canary, Pulse, Scan, Doc, Close } from "../components/icons";
 import { Guilloche, PillLink, Ruler, TwoTone } from "../components/ornament";
 import { NETWORK, REPO, addressLink } from "../network";
-import { href } from "../router";
+import { demoHref, href } from "../router";
 
 const NAV: [string, string][] = [["how", "How it works"], ["triggers", "Triggers"], ["exposure", "Exposure"], ["coalmine", "Coalmine"], ["faq", "FAQ"]];
 const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -25,7 +25,8 @@ function Nav() {
           {NAV.map(([id, l]) => <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); scrollTo(id); }} className="transition hover:text-ink">{l}</a>)}
         </nav>
         <div className="flex items-center gap-5">
-          <a href={href("overview")} className="hidden text-[15px] text-ink/70 hover:text-ink sm:block">Open app</a>
+          <a href={demoHref("overview")} className="hidden items-center gap-2 rounded-full border border-ink/15 px-4 py-2 text-[14px] font-medium text-ink transition hover:border-ink/40 sm:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-gold" />Live demo</a>
+          <a href={href("overview")} className="hidden text-[15px] text-ink/70 hover:text-ink xl:block">Open app</a>
           <PillLink href={href("plans", "new")}>Seal a plan</PillLink>
         </div>
       </W>
@@ -44,7 +45,7 @@ function Hero() {
           </h1>
           <div className="mt-9 flex flex-wrap gap-3">
             <PillLink href={href("overview")}>Open Casa</PillLink>
-            <PillLink tone="light" onClick={() => scrollTo("how")}>See how it works</PillLink>
+            <PillLink tone="light" href={demoHref("overview")}>See the live demo</PillLink>
           </div>
         </div>
         <div className="relative mx-auto w-full max-w-[560px]">
@@ -54,7 +55,7 @@ function Hero() {
           </Guilloche>
           <div className="absolute bottom-6 right-0 flex items-center gap-3 rounded-xl border border-edge bg-white py-2.5 pl-2.5 pr-4 shadow-[0_12px_30px_-12px_rgba(10,10,10,.25)] md:bottom-10">
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-ink text-white"><Check className="h-4 w-4" /></span>
-            <span className="text-[14px] font-medium text-ink">84,000 sats at harbor <span className="font-normal text-ink/45">· example</span></span>
+            <span className="text-[14px] font-medium text-ink">10,000 sats escaped to the harbor <span className="font-normal text-ink/45">· signet, E1</span></span>
           </div>
         </div>
       </W>
@@ -210,22 +211,24 @@ function Rules() {
   );
 }
 
+// The real E1 run (2 Dec 2026): every row links to its transaction.
 const RECORD: [string, string, string, string, boolean][] = [
-  ["Rung 1 broken", "QoreChain", short(NETWORK.contracts[3].address), "block n", true],
-  ["Plan triggered", "QoreChain", "plan 0x6aef…7c6d", "n + 20 grace", true],
-  ["Share 01 posted", "QoreChain", "keeper k1", "n + 21", true],
-  ["Share 02 posted", "QoreChain", "keeper k3", "n + 21", true],
-  ["Share 03 posted", "QoreChain", "keeper k4", "n + 22", true],
-  ["Evacuation broadcast", "Bitcoin signet", "tb1q 9h4x…f0za", "next block", false],
+  ["Plan sealed", "QoreChain", "0xa7f1ca610cb46cec235ec5abbb1e4eaec1aa21cce18d099f25989fcc07d9d501", "13:47", true],
+  ["ML-DSA-87 panic", "QoreChain", "0x10d03974ce6960bafda8a38015d0f4198d96ee6854938e14ca5d28c50970eb7e", "13:47", true],
+  ["Share 3 posted · k3", "QoreChain", "0xbb5a5fe5cbb1de417e00664ba415a8cfdce4494d30c4a09d670adba38ec43360", "13:47", true],
+  ["Share 5 posted · k5", "QoreChain", "0x417373a6a8ea819f79ecb5c784c32789d3a3df4de92c51e824dc5115c0ef2eee", "13:47", true],
+  ["Share 1 posted · k1", "QoreChain", "0x24eab0979f28168a835ac3c7590995686f4d639a60cef99ffde6c486919956ad", "14:10", true],
+  ["Escape broadcast", "Bitcoin signet", "0811d7f2b50b2271e60b91db85f5cae20b27199889b491e50e77a95f2bd372a3", "block 333,426", false],
 ];
+const txUrl = (chain: string, h: string) => chain === "Bitcoin signet" ? `https://mempool.space/signet/tx/${h}` : `https://explore.qore.network/tx/${h}`;
 
 function Record() {
   return (
     <section className="bg-night text-white">
       <W className="py-20 md:py-28">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <TwoTone dark a="Watch the escape." b="Every step is on the record." className={H} />
-          <PillLink tone="ghost" href={href("live")}>Open Live</PillLink>
+          <TwoTone dark a="A real escape, on the record." b="Run on testnet on 2 December 2026." className={H} />
+          <PillLink tone="ghost" href={demoHref("escape")}>Replay it in the demo</PillLink>
         </div>
         <div className="mt-12 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
           <div>
@@ -235,29 +238,29 @@ function Record() {
                 <li key={s} className="grid grid-cols-2 items-center gap-2 rounded-xl bg-night2 px-4 py-3.5 md:grid-cols-[1.4fr_1fr_1.2fr_1fr] md:gap-4">
                   <span className="flex items-center gap-3 text-[16px] font-medium"><span className={`flex h-6 w-6 items-center justify-center rounded-md ${ok ? "bg-night3 text-white" : "bg-gold text-ink"}`}>{ok ? <Check className="h-3.5 w-3.5" /> : <Arrow className="h-3.5 w-3.5" />}</span>{s}</span>
                   <span className="text-[15px] text-white/55">{c}</span>
-                  <span className="font-mono text-[13px] text-white/70">{r}</span>
+                  <a href={txUrl(c, r)} target="_blank" rel="noreferrer" className="font-mono text-[13px] text-white/70 underline decoration-white/20 underline-offset-4 hover:text-white">{short(r)}</a>
                   <span className="text-right text-[15px] text-white/55">{w}</span>
                 </li>
               ))}
             </ul>
             <dl className="mt-8 grid grid-cols-3 gap-4">
-              {[["3", "shares posted"], ["0", "outputs changed"], ["1", "transaction broadcast"]].map(([v, l]) => (
+              {[["3 of 5", "shares posted"], ["0", "outputs changed"], ["834", "sats fee, paid by the keeper"]].map(([v, l]) => (
                 <div key={l}><dt className="font-display text-[33px] font-medium leading-none tracking-[-0.03em] md:text-[37px]">{v}</dt><dd className="mt-2 text-[15px] text-white/55">{l}</dd></div>
               ))}
             </dl>
-            <p className="mt-6 text-[13px] text-white/40">An example run. The Live page shows real events from the testnet.</p>
+            <p className="mt-6 text-[13px] text-white/40">Test E1 on qorechain-diana and Bitcoin signet. Click any hash to verify it.</p>
           </div>
           <div className="relative overflow-hidden rounded-2xl bg-white p-7 text-ink">
             <div className="pointer-events-none absolute -right-40 -top-40 opacity-50"><Guilloche size={420} /></div>
             <div className="relative">
-              <div className="flex items-center justify-between"><span className="text-[18px] font-medium">Certificate of evacuation</span><span className="text-[14px] text-ink/50">Example</span></div>
+              <div className="flex items-center justify-between"><span className="text-[18px] font-medium">Certificate of evacuation</span><span className="text-[14px] text-ink/50">Signet block 333,426</span></div>
               <div className="mt-10 font-display text-[33px] font-medium leading-tight tracking-[-0.03em] md:text-[40px]">Your harbor</div>
               <div className="text-[16px] text-ink/65">has received</div>
-              <div className="mt-3 font-display text-[55px] font-medium leading-none tracking-[-0.04em] md:text-[66px]">84,000<span className="ml-2 text-[22px] text-ink/50">sats</span></div>
+              <div className="mt-3 font-display text-[55px] font-medium leading-none tracking-[-0.04em] md:text-[66px]">10,000<span className="ml-2 text-[22px] text-ink/50">sats</span></div>
               <ul className="mt-8 divide-y divide-ink/10 border-y border-ink/10 text-[15px]">
-                {[["Plan", "0x6aef…7c6d"], ["Triggered by", "Coalmine rung 1"], ["Outputs", "unchanged ✓"]].map(([k, v]) => <li key={k} className="flex justify-between py-3"><span className="text-ink/60">{k}</span><span className="font-medium">{v}</span></li>)}
+                {[["Plan", "0x8d2e…e072"], ["Triggered by", "ML-DSA-87 panic"], ["Outputs", "unchanged ✓"]].map(([k, v]) => <li key={k} className="flex justify-between py-3"><span className="text-ink/60">{k}</span><span className="font-medium">{v}</span></li>)}
               </ul>
-              <div className="mt-5 flex items-center justify-between text-[15px] font-medium"><span>Verified on Bitcoin signet</span><span className="h-7 w-7 rounded-full border-[5px] border-gold" aria-hidden /></div>
+              <div className="mt-5 flex items-center justify-between text-[15px] font-medium"><a href="https://mempool.space/signet/tx/0811d7f2b50b2271e60b91db85f5cae20b27199889b491e50e77a95f2bd372a3" target="_blank" rel="noreferrer" className="underline decoration-ink/20 underline-offset-4">Verify on mempool.space</a><span className="h-7 w-7 rounded-full border-[5px] border-gold" aria-hidden /></div>
             </div>
           </div>
         </div>
@@ -406,7 +409,7 @@ function Cta() {
 
 function Footer() {
   const cols: [string, [string, string][]][] = [
-    ["App", [["Overview", href("overview")], ["Exposure", href("exposure")], ["Plans", href("plans")], ["Live", href("live")]]],
+    ["App", [["Live demo", demoHref("overview")], ["Overview", href("overview")], ["Exposure", href("exposure")], ["Plans", href("plans")], ["Live", href("live")]]],
     ["Network", [["Keepers", href("keepers")], ["Coalmine", href("coalmine")], ["Explorer", addressLink(NETWORK.contracts[0].address)]]],
     ["Project", [["Source", REPO], ["Protocol notes", `${REPO}/blob/main/docs/SPEC_CHANGES.md`], ["Brand", `${REPO}/tree/main/brand`]]],
   ];

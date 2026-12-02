@@ -4,9 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { api, getToken, setToken, short, type Identity } from "../api";
 import { ReadOnlyContext, READ_ONLY_NOTE, fetchMode } from "../mode";
 import { useEvents } from "../useEvents";
-import { href, go, type Page } from "../router";
+import { href, demoHref, type Page } from "../router";
+import { Frame, type NavItem } from "../components/Frame";
 import { Button, Pill, inputCls } from "../components/ui";
-import { CasaLogo, CasaMark, Canary, Close, Doc, Exit, Gear, Grid, Menu, People, Pulse, Scan } from "../components/icons";
+import { CasaLogo, CasaMark, Canary, Doc, Gear, Grid, People, Play, Pulse, Scan } from "../components/icons";
 import { Overview } from "./Overview";
 import { Exposure } from "../screens/Exposure";
 import { PlansPage } from "../screens/Plan";
@@ -29,8 +30,7 @@ const GROUPS: [string, Item[]][] = [
   ]],
   ["Machine", [{ page: "settings", label: "Settings", icon: Gear }]],
 ];
-const ALL = GROUPS.flatMap(([, xs]) => xs);
-const TITLE: Record<Page, string> = Object.fromEntries(ALL.map((i) => [i.page, i.label])) as Record<Page, string>;
+const TITLE: Record<Page, string> = Object.fromEntries(GROUPS.flatMap(([, xs]) => xs).map((i) => [i.page, i.label])) as Record<Page, string>;
 
 function TokenGate({ onSet }: { onSet: () => void }) {
   const [t, setT] = useState("");
@@ -66,131 +66,50 @@ export function AppRoot({ page, id }: { page: Page; id?: string }) {
   );
 }
 
-const isDesktop = () => matchMedia("(min-width: 1024px)").matches;
-function useDesktop() {
-  const [d, setD] = useState(isDesktop);
-  useEffect(() => { const m = matchMedia("(min-width: 1024px)"); const on = () => setD(m.matches); m.addEventListener("change", on); return () => m.removeEventListener("change", on); }, []);
-  return d;
-}
-
-function Sidebar({ page, collapsed, onNavigate }: { page: Page; collapsed: boolean; onNavigate: () => void }) {
-  return (
-    <div className="flex h-full flex-col">
-      <a href="#/" className={`flex h-[68px] shrink-0 items-center ${collapsed ? "justify-center" : "px-5"}`} aria-label="Casa home">
-        {collapsed ? <CasaMark className="h-7 w-auto text-text" /> : <CasaLogo />}
-      </a>
-      <nav aria-label="app" className="flex-1 space-y-6 overflow-y-auto px-3 pt-4">
-        {GROUPS.map(([g, items]) => (
-          <div key={g}>
-            {!collapsed && <div className="mb-2 px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-ink/30">{g}</div>}
-            <ul className="space-y-1">
-              {items.map(({ page: p, label, icon: Icon }) => {
-                const on = p === page;
-                return (
-                  <li key={p}>
-                    <a href={href(p)} onClick={onNavigate} aria-current={on ? "page" : undefined} title={collapsed ? label : undefined}
-                      className={`group relative flex items-center gap-3 rounded-full py-2.5 text-[14px] font-medium transition ${collapsed ? "justify-center px-0" : "px-3"} ${on ? "bg-ink text-white" : "text-ink/60 hover:bg-ink/[0.04] hover:text-text"}`}>
-                                            <Icon className={`h-[18px] w-[18px] shrink-0 ${on ? "text-gold" : ""}`} />
-                      {!collapsed && <span>{label}</span>}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
-      <div className="space-y-3 p-3">
-        {!collapsed && (
-          <div className="rounded-xl border border-edge bg-ink/[0.02] p-3.5">
-            <div className="flex items-center justify-between"><span className="text-[12px] font-medium text-text">Testnet</span><span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden /></div>
-            <div className="mt-1 font-mono text-[11px] leading-relaxed text-ink/40">qorechain-diana · 9800<br />bitcoin signet</div>
-          </div>
-        )}
-        <a href="#/" title={collapsed ? "Back to site" : undefined} className={`flex items-center gap-3 rounded-xl py-2.5 text-[13px] text-ink/50 hover:text-text ${collapsed ? "justify-center" : "px-3"}`}>
-          <Exit className="h-[18px] w-[18px]" />{!collapsed && "Back to site"}
-        </a>
-      </div>
-    </div>
-  );
-}
-
 function Shell({ page, id, readOnly }: { page: Page; id?: string; readOnly: boolean }) {
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("casa-sidebar") === "collapsed");
-  const [drawer, setDrawer] = useState(false);
-  const desktop = useDesktop();
-  useEffect(() => { localStorage.setItem("casa-sidebar", collapsed ? "collapsed" : "open"); }, [collapsed]);
-  useEffect(() => { setDrawer(false); scrollTo(0, 0); }, [page, id]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setDrawer(false);
-      if ((e.target as HTMLElement).closest("input,textarea,select") || e.metaKey || e.ctrlKey || e.altKey) return;
-      const i = Number(e.key);
-      if (i >= 1 && i <= ALL.length) go(ALL[i - 1].page);
-      if (e.key === "[") setCollapsed((c) => !c);
-    };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, []);
   const identity = useQuery({ queryKey: ["identity"], queryFn: () => api<Identity>("/api/identity"), refetchInterval: 15_000 });
   const { events, connected } = useEvents();
   const pqOk = identity.data?.pqc?.registered && identity.data.pqc.matches;
-  const toggle = () => (desktop ? setCollapsed((c) => !c) : setDrawer((d) => !d));
-  const w = collapsed ? "lg:w-[76px]" : "lg:w-[248px]";
-  const pad = collapsed ? "lg:pl-[76px]" : "lg:pl-[248px]";
-
+  const groups: [string, NavItem[]][] = GROUPS.map(([g, xs]) => [g, xs.map((x) => ({ key: x.page, label: x.label, icon: x.icon, href: href(x.page) }))]);
   return (
-    <div className="min-h-screen">
-      {drawer && <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden" onClick={() => setDrawer(false)} aria-hidden />}
-      <aside id="sidebar" aria-label="sidebar"
-        className={`fixed inset-y-0 left-0 z-50 w-[264px] border-r border-edge bg-card transition-[transform,width] duration-200 lg:translate-x-0 ${w} ${drawer ? "translate-x-0" : "-translate-x-full"}`}>
-        <button type="button" onClick={() => setDrawer(false)} className="absolute right-3 top-5 rounded-full p-2 text-ink/50 hover:text-text lg:hidden" aria-label="close menu"><Close className="h-5 w-5" /></button>
-        <Sidebar page={page} collapsed={collapsed && desktop} onNavigate={() => setDrawer(false)} />
-      </aside>
-
-      <div className={`transition-[padding] duration-200 ${pad}`}>
-        <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between gap-3 border-b border-edge bg-bg/80 px-4 backdrop-blur-md md:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <button type="button" onClick={toggle} aria-label="toggle menu" aria-controls="sidebar" aria-expanded={desktop ? !collapsed : drawer}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-edge bg-ink/[0.03] text-text transition hover:bg-ink/[0.07]">
-              <Menu className="h-5 w-5" />
-            </button>
-            <div className="min-w-0">
-              <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink/35">Casa</div>
-              <div className="truncate text-[14px] font-medium text-text">{TITLE[page]}{id ? <span className="text-ink/40"> / {id === "new" ? "New plan" : short(id, 4)}</span> : null}</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="hidden sm:inline-flex"><Pill tone="warn">Testnet</Pill></span>
-            {identity.data && <span className="hidden md:inline-flex"><Pill tone={pqOk ? "ok" : "muted"}>ML-DSA-87 {pqOk ? "✓" : "unregistered"}</Pill></span>}
-            {identity.data && (
-              <span className="inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-2 font-mono text-[11px] text-white md:text-[12px]" title={identity.data.evm}>
-                {short(identity.data.evm, 4)}
-                <span className={`inline-block h-1.5 w-1.5 rounded-full ${connected ? "bg-gold" : "bg-danger"}`} aria-label={connected ? "live feed connected" : "live feed offline"} />
-              </span>
-            )}
-          </div>
-        </header>
-
-        {readOnly && (
-          <div className="mx-auto max-w-[1240px] px-4 pt-5 md:px-8">
-            <div className="flex flex-wrap items-center gap-3 rounded-panel border border-seam/70 bg-shade/70 px-4 py-2.5 text-[12px]">
-              <Pill tone="ok">Read-only preview</Pill>
-              <span className="text-ink/60">{READ_ONLY_NOTE.replace(/^Read-only preview: t/, "T")}</span>
-            </div>
-          </div>
+    <Frame
+      groups={groups}
+      active={page}
+      eyebrow="Casa"
+      title={<>{TITLE[page]}{id ? <span className="text-ink/40"> / {id === "new" ? "New plan" : short(id, 4)}</span> : null}</>}
+      mainKey={`${page}/${id ?? ""}`}
+      sidebarCard={
+        <a href={demoHref("overview")} className="mb-2 block rounded-xl bg-ink p-3.5 text-white transition hover:bg-black">
+          <div className="flex items-center justify-between"><span className="text-[12px] font-medium">Judges' demo</span><Play className="h-4 w-4 text-gold" /></div>
+          <div className="mt-1 text-[11px] leading-relaxed text-white/55">Real testnet runs, replayed step by step.</div>
+        </a>
+      }
+      sidebarLinks={[{ label: "Judges' demo", href: demoHref("overview"), icon: Play, collapsedOnly: true }, { label: "Back to site", href: "#/" }]}
+      headerRight={<>
+        <span className="hidden sm:inline-flex"><Pill tone="warn">Testnet</Pill></span>
+        {identity.data && <span className="hidden md:inline-flex"><Pill tone={pqOk ? "ok" : "muted"}>ML-DSA-87 {pqOk ? "✓" : "unregistered"}</Pill></span>}
+        {identity.data && (
+          <span className="inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-2 font-mono text-[11px] text-white md:text-[12px]" title={identity.data.evm}>
+            {short(identity.data.evm, 4)}
+            <span className={`inline-block h-1.5 w-1.5 rounded-full ${connected ? "bg-gold" : "bg-danger"}`} aria-label={connected ? "live feed connected" : "live feed offline"} />
+          </span>
         )}
-
-        <main key={`${page}/${id ?? ""}`} className="page-in mx-auto max-w-[1240px] px-4 pb-24 pt-10 md:px-8">
-          {page === "overview" && <Overview identity={identity.data} events={events} />}
-          {page === "exposure" && <Exposure identity={identity.data} />}
-          {page === "plans" && <PlansPage id={id} />}
-          {page === "live" && <Live events={events} planId={id ?? null} />}
-          {page === "keepers" && <Keepers />}
-          {page === "coalmine" && <Coalmine />}
-          {page === "settings" && <Settings identity={identity.data} readOnly={readOnly} connected={connected} />}
-        </main>
-      </div>
-    </div>
+      </>}
+      banner={readOnly ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-panel border border-seam/70 bg-shade/70 px-4 py-2.5 text-[12px]">
+          <Pill tone="ok">Read-only preview</Pill>
+          <span className="text-ink/60">{READ_ONLY_NOTE.replace(/^Read-only preview: t/, "T")}</span>
+          <a href={demoHref("overview")} className="ml-auto font-medium text-ink underline decoration-ink/20 underline-offset-4 hover:decoration-ink">Open the judges' demo →</a>
+        </div>
+      ) : undefined}
+    >
+      {page === "overview" && <Overview identity={identity.data} events={events} />}
+      {page === "exposure" && <Exposure identity={identity.data} />}
+      {page === "plans" && <PlansPage id={id} />}
+      {page === "live" && <Live events={events} planId={id ?? null} />}
+      {page === "keepers" && <Keepers />}
+      {page === "coalmine" && <Coalmine />}
+      {page === "settings" && <Settings identity={identity.data} readOnly={readOnly} connected={connected} />}
+    </Frame>
   );
 }
