@@ -1,7 +1,7 @@
 // E3 (spec §13.1): a keeper's share surfaces before the plan is released → anyone proves it with
 // reportLeak → the keeper is slashed (50% to the reporter, 50% to the owner) → COMPROMISED.
 // This permanently deactivates that keeper (default k5); add a replacement with `add-keeper`.
-//   LEAK_KEEPER=k5 pnpm --filter @casa/tools e3
+//   LEAK_KEEPER=k5 pnpm --filter @casa/tools e3        (E3_RESUME_PLAN=0x… reuses a plan an earlier run created)
 import { formatEther } from "viem";
 import { PlanState, casaKeepersAbi, casaPlansAbi } from "@casa/core";
 import { explorerTx, getPlan, publicClient, sendEvm } from "@casa/qore";
@@ -16,7 +16,10 @@ const pub = publicClient();
 const keeperInfo = () => pub.readContract({ address: d.casaKeepers, abi: casaKeepersAbi, functionName: "keeperOf", args: [keeper.evm] });
 
 step(`owner creates a plan (synthetic Bitcoin inputs) that includes ${leaker}`);
-const plan = await createSyntheticPlan(owner, { tag: `e3-${Date.now()}`, keeperNames: ["k1", "k2", "k3", "k4", "k5"], fee: 1_500_000_000_000_000_000n });
+const plan = process.env.E3_RESUME_PLAN
+  ? { planId: process.env.E3_RESUME_PLAN as `0x${string}` }
+  : await createSyntheticPlan(owner, { tag: `e3-${Date.now()}`, keeperNames: ["k1", "k2", "k3", "k4", "k5"], fee: 1_500_000_000_000_000_000n });
+if (process.env.E3_RESUME_PLAN) console.log(`  resuming plan ${plan.planId}`);
 const bondBefore = (await keeperInfo()).bond;
 
 step(`${leaker} leaks: opens its envelope and publishes the share before any trigger`);

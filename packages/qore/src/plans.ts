@@ -72,13 +72,24 @@ export async function getLogsChunked(
 ): Promise<Log[]> {
   const pub = publicClient(cfg);
   const out: Log[] = [];
+  // The public RPC sometimes times out on a 5,000-block range: retry, then split the range in half.
+  const fetchRange = async (from: bigint, to: bigint, depth = 0): Promise<Log[]> => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return (await pub.request({
+          method: "eth_getLogs",
+          params: [{ address: opts.address, fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}`, topics: opts.topics as never }],
+        })) as unknown as Log[];
+      } catch (err) {
+        if (attempt === 1 && (depth >= 4 || to <= from)) throw err;
+      }
+    }
+    const mid = from + (to - from) / 2n;
+    return [...(await fetchRange(from, mid, depth + 1)), ...(await fetchRange(mid + 1n, to, depth + 1))];
+  };
   for (let from = opts.fromBlock; from <= opts.toBlock; from += 5000n) {
     const to = from + 4999n < opts.toBlock ? from + 4999n : opts.toBlock;
-    const logs = await pub.request({
-      method: "eth_getLogs",
-      params: [{ address: opts.address, fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}`, topics: opts.topics as never }],
-    });
-    out.push(...(logs as unknown as Log[]));
+    out.push(...(await fetchRange(from, to)));
   }
   return out;
 }

@@ -63,7 +63,8 @@ Keepers (each bonded 5 QOR; ML-DSA-87 possession proven; ML-KEM-1024 registered;
 | k2 | `0xe9Ff165152564B4A09E8Ca6931d38ED7aFD6580a` | `qor1a8l3v52j2e955z0gef5nr5uw67havkq2f8e3fz` |
 | k3 | `0xFC186B5B93285aEced989Fb0220fA0d0a3B8326C` | `qor1lsvxkkun9pdwemvcn7czyraq6z3msvnvgktw5s` |
 | k4 | `0x7C3fB9A36E1E5999aac8bF94297A0C819019128F` | `qor10slmngmwreven2kgh72zj7svsxgpjy50hsfrac` |
-| k5 | `0xef7EFc40EEC89239aEa76348A4155e4886059b13` | `qor1aal0cs8wezfrnt48vdy2g927fzrqtxcn75uzhn` |
+| k5 (slashed in E3, inactive) | `0xef7EFc40EEC89239aEa76348A4155e4886059b13` | `qor1aal0cs8wezfrnt48vdy2g927fzrqtxcn75uzhn` |
+| k6 (replaces k5) | `0x2c9AAbd3556EE1b4D72b036757D4dE4210478237` | `qor19jd2h564dmsmf4etqdn404x7gggy0q3hwduutn` |
 
 Owner: `0x411e09928a9eb23F2f9Df0Dda4de71C9FA93CE5d` (`qor1gy0qny52n6er7tua7rw6fhn3e8af8njalm0xcy`). ML-DSA-87 key registered with proof of possession on 2 December 2026: [`8AA2DBD7…6B8B`](https://explore.qore.network/tx/8AA2DBD7D799E3143A769B92A32975164E4C9A77508002516239FC2B38C06B8B).
 
@@ -73,8 +74,8 @@ Owner: `0x411e09928a9eb23F2f9Df0Dda4de71C9FA93CE5d` (`qor1gy0qny52n6er7tua7rw6fh
 |---|---|---|---|
 | **E1** panic path | create → 5 keeper ACKs → ML-DSA-87 panic → 3 shares → RELEASED → signet evacuation confirmed | **PASS, 2 Dec 2026** | Plan `0x8d2e…e072`: [createPlan](https://explore.qore.network/tx/0xa7f1ca610cb46cec235ec5abbb1e4eaec1aa21cce18d099f25989fcc07d9d501) · [panic (4,627-byte ML-DSA-87 signature)](https://explore.qore.network/tx/0x10d03974ce6960bafda8a38015d0f4198d96ee6854938e14ca5d28c50970eb7e) · shares [k3](https://explore.qore.network/tx/0xbb5a5fe5cbb1de417e00664ba415a8cfdce4494d30c4a09d670adba38ec43360), [k5](https://explore.qore.network/tx/0x417373a6a8ea819f79ecb5c784c32789d3a3df4de92c51e824dc5115c0ef2eee), k1 · evacuation [`0811d7f2…72a3`](https://mempool.space/signet/tx/0811d7f2b50b2271e60b91db85f5cae20b27199889b491e50e77a95f2bd372a3), confirmed in signet block 333426: 10,000 sats from the exposed source to the harbor, unchanged; the keeper paid the 834-sat fee |
 | E2 rung path | Coalmine break → PRE_AUTHORIZED trigger → grace → shares → evacuation | Pending | Needs a fresh signet UTXO and the rung activation decision |
-| E3 leak path | Leaked share → `reportLeak` → slashed → COMPROMISED | Pending approval | Runner ready (`tools/e2e/e3.ts`) |
-| E4 forgery | Random ML-DSA key and ECDSA-only panics refused | Pending approval | Runner ready (`tools/e2e/e4.ts`) |
+| **E3** leak path | Leaked share → `reportLeak` → slashed → COMPROMISED | **PASS, 2 Dec 2026** | Plan `0x3a23…7c47` (synthetic Bitcoin inputs): k5 opened its envelope and published share 4 before any trigger; [reportLeak](https://explore.qore.network/tx/0x8f0373142749d7937612f5587c9697804f45ade265bc5e8c6eee6ba56a53eef7) → COMPROMISED, k5 deactivated, its 5 QOR bond slashed, fee pool refunded; owner [withdrew the proceeds](https://explore.qore.network/tx/0x97519089d927f82f07f0069dad4b3a368e16ecabeac3f276a3a048eeaf35b954). Replacement keeper k6 [registered](https://explore.qore.network/tx/0xd58ebb0c9cd0104898d73f57aadf29bc51881a87a926f360fa82b77152490c5f) |
+| **E4** forgery | Random ML-DSA key and ECDSA-only panics refused | **PASS, 2 Dec 2026** | Plan `0xf033…2747` (synthetic Bitcoin inputs): panic signed by a random ML-DSA-87 key → `BadPqcSignature`; owner ECDSA account with an empty or all-zero PQ signature → `BadPqcSignature`; genuine panic simulates ok; genuine ML-DSA-87 [cancel](https://explore.qore.network/tx/0xc7f1a6f7313ce75b0705c8b73028ee4ea601322e5ca7c8306ad76e0efc373c53) → CANCELLED; the earlier valid panic signature then → `WrongState`; fee pool [withdrawn](https://explore.qore.network/tx/0xb728f0362f62314c0ee2701ebcde301ab7d8633d21ac882c0228ac4a76b2b9c8) |
 
 The first E1 run stalled at 2 of 3 shares: three keepers raced for the last share with exact gas
 estimates and ran out of gas, because the threshold-th share also releases the plan. Keepers now add

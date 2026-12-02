@@ -304,6 +304,10 @@ and the live testnet on 1 December 2026.
   gas), and a keeper retries a reverted `postShare` up to 3 times while the plan still needs its
   share. E1 then passed on the same plan.
 
+- **Log reads retry (found in the first live E3 run, 2 Dec).** A 5,000-block `eth_getLogs` on the
+  public EVM RPC timed out. `getLogsChunked` now retries a chunk and then splits it in half (up to
+  4 levels). E3 was resumed on the same plan with `E3_RESUME_PLAN` and passed.
+
 ## 11. End-to-end tests and demo tooling (Phase 5)
 
 - **E3 and E4 use synthetic Bitcoin inputs.** Both test only QoreChain behaviour: leak slashing,
