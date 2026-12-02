@@ -1,34 +1,49 @@
 // Writes the PUBLIC config baked into the hosted read-only preview: deployments, keeper recipient
-// cards, and the owner's and signet addresses. No mnemonic, WIF or private key is read into it.
+// cards, the owner's addresses and the signet SOURCE address. The harbor is left out (S6): it stays
+// private until a plan is released, and then the preview reads it from the public bundle.
+// No mnemonic, WIF or private key is read into it. Optional demo plan ids: CASA_DEMO_PLANS=0x…,0x…
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadBtcKey } from "@casa/btc";
-import { describeIdentity, loadConfig, loadDeploymentsFile, loadIdentity, repoRoot } from "@casa/qore";
+import { decodeCasaLog, describeIdentity, eventTopic, loadConfig, loadDeploymentsFile, loadIdentity, publicClient, repoRoot } from "@casa/qore";
+import { getLogsParallel } from "../src/chain.js";
+import { identitySecrets } from "./secrets.js";
 
 const cfg = loadConfig();
 mkdirSync(join(repoRoot(), "apps", "cli", ".preview"), { recursive: true });
 const owner = describeIdentity(await loadIdentity("owner", "main"));
 const cards = Object.fromEntries(
-  readdirSync(cfg.cardsDir).filter((f) => f.endsWith(".json")).map((f) => [f.slice(0, -5), JSON.parse(readFileSync(join(cfg.cardsDir, f), "utf8"))]),
+  readdirSync(cfg.cardsDir).filter((f) => /^[a-z0-9-]{1,32}\.json$/.test(f)).map((f) => [f.slice(0, -5), JSON.parse(readFileSync(join(cfg.cardsDir, f), "utf8"))]),
 );
+const demoPlans = (process.env.CASA_DEMO_PLANS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter((s) => /^0x[0-9a-f]{64}$/.test(s));
+const harbor = loadBtcKey("owner-harbor").address;
+const deployments = loadDeploymentsFile();
+// The owner's PlanCreated logs so far (public), so a cold preview instance only scans newer blocks.
+const toBlock = await publicClient().getBlockNumber();
+const ownerTopic = `0x${owner.evm.slice(2).toLowerCase().padStart(64, "0")}` as const;
+const created = (await getLogsParallel({ address: deployments.casaPlans, fromBlock: BigInt(deployments.deployedAtBlock), toBlock, topics: [eventTopic("PlanCreated"), null, ownerTopic] }))
+  .map(decodeCasaLog)
+  .filter((e) => e?.name === "PlanCreated")
+  .map((e) => ({ planId: e!.args.planId, owner: e!.args.owner, block: Number(e!.blockNumber), policy: Number(e!.args.policy), triggers: Number(e!.args.triggers) }));
 const out = {
-  deployments: loadDeploymentsFile(),
+  deployments,
   cards,
   owner: { evm: owner.evm, cosmos: owner.cosmos },
-  signet: { source: loadBtcKey("owner-source").address, harbor: loadBtcKey("owner-harbor").address },
+  signet: { source: loadBtcKey("owner-source").address },
+  demoPlans,
+  planIndex: { toBlock: Number(toBlock), plans: created },
 };
 const text = JSON.stringify(out, null, 2);
 // 1. No field is named like a secret.
 const keys: string[] = [];
 JSON.stringify(out, (k, v) => { keys.push(k); return v; });
 if (keys.some((k) => /mnemonic|wif|private|secret|seed/i.test(k))) throw new Error("refusing: secret-named field in preview config");
-// 2. No actual secret from the identity directory appears anywhere in it.
-const secrets = readdirSync(cfg.identityDir).filter((f) => f.endsWith(".json")).flatMap((f) => {
-  const j = JSON.parse(readFileSync(join(cfg.identityDir, f), "utf8"));
-  return [j.mnemonic, j.wif].filter((x): x is string => typeof x === "string" && x.length > 0);
-});
+// 2. No secret derivable from the identity directory appears anywhere in it.
+const secrets = await identitySecrets();
 for (const s of secrets) if (text.includes(s)) throw new Error("refusing: a secret from the identity directory is in the preview config");
-writeFileSync(join(repoRoot(), "apps", "cli", ".preview", "secrets-check.txt"), `${secrets.length} secrets checked\n`, { flag: "w" });
+// 3. The harbor isn't in it (S6).
+if (text.includes(harbor)) throw new Error("refusing: the harbor address is in the preview config");
+writeFileSync(join(repoRoot(), "apps", "cli", ".preview", "secrets-check.txt"), `${secrets.length} secret encodings checked\n`, { flag: "w" });
 const dir = join(repoRoot(), "apps", "cli", ".preview");
 writeFileSync(join(dir, "config.json"), text + "\n");
-console.log(`preview config: ${Object.keys(cards).length} cards, owner ${owner.evm}`);
+console.log(`preview config: ${Object.keys(cards).length} cards, owner ${owner.evm}, ${demoPlans.length} demo plan(s)`);

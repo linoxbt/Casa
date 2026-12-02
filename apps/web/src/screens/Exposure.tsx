@@ -11,7 +11,7 @@ export function Exposure({ identity }: { identity?: Identity }) {
   const [address, setAddress] = useState<string | null>(null);
   useEffect(() => { if (!address && identity?.signetSource) setAddress(identity.signetSource); }, [identity, address]);
   const scan = useQuery({ queryKey: ["exposure", address], queryFn: () => api<Report>(`/api/exposure?address=${encodeURIComponent(address ?? "")}`), enabled: !!address });
-  const harbor = useQuery({ queryKey: ["harbor"], queryFn: () => api<{ harbor: string; ok: boolean; reasons: string[] }>("/api/harbor") });
+  const harbor = useQuery({ queryKey: ["harbor"], queryFn: () => api<{ harbor: string; ok: boolean; reasons: string[] }>("/api/harbor"), retry: (n, e) => (e as { status?: number }).status !== 404 && n < 1 });
   const r = scan.data;
   const exposed = r?.status === "exposed";
 
@@ -83,6 +83,8 @@ export function Exposure({ identity }: { identity?: Identity }) {
             </>
           ) : harbor.isLoading ? (
             <Panel className="breathe text-[13px] text-muted">Checking the harbor address…</Panel>
+          ) : harbor.error && (harbor.error as { status?: number }).status === 404 ? (
+            <Panel className="text-[13px] text-muted">Hidden on the public preview until a plan is released: the harbor address stays private, like the rest of the sealed bundle.</Panel>
           ) : harbor.error ? <ErrorLine error={harbor.error} /> : <p className="text-[13px] text-muted">No harbor configured.</p>}
         </Card>
       </section>
