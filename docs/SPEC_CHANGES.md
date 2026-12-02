@@ -373,6 +373,11 @@ and the live testnet on 1 December 2026.
   **brass** `#C9A46A` on warm near-black, with warm-white text `#F4F1EA`. Warnings moved to ember
   `#E8894F` so they don't read as brass. Tailwind tokens: `brass`, `seam` (accent border),
   `shade` (accent fill), `glow`.
+- **Light theme (owner's decision, 2 Dec).** The owner asked for a soft white app. The landing
+  page and the app now use soft white `#F7F5F0` with ink text `#1C1A17` and cards `#FDFCF9`. On
+  white the accent text is deep brass `#8C6A2C`, so it keeps about 4.5:1 contrast; the logo
+  keystone in the UI is `#A47E3B`. Danger and warning are darkened for contrast (`#C2412F`,
+  `#B4581C`). Held's layout and type are unchanged; only the surface colours flipped.
 - **Logo.** The house-and-coin mark is replaced by an arch of five voussoirs (the five keepers)
   with a raised brass keystone, over the lowercase wordmark "casa" in Manrope SemiBold.
   `brand/README.md` has the geometry and the rules.

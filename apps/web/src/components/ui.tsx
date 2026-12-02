@@ -51,7 +51,7 @@ export const DemoChip = () => <Pill tone="warn" title="value produced by a demo 
 export function ChainLink({ value, kind, chain = "qore", n = 6 }: { value: string; kind: "tx" | "address"; chain?: "qore" | "btc"; n?: number }) {
   const href = chain === "btc" ? `${MEMPOOL}/${kind}/${value}` : `${EXPLORER}/${kind}/${value}`;
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="font-mono text-[13px] text-text/90 underline decoration-white/15 underline-offset-4 hover:decoration-brass">
+    <a href={href} target="_blank" rel="noreferrer" className="font-mono text-[13px] text-text/90 underline decoration-ink/15 underline-offset-4 hover:decoration-brass">
       {short(value, n)}
     </a>
   );
@@ -120,13 +120,13 @@ export const H2 = ({ children, className = "" }: { children: ReactNode; classNam
   <h2 className={`font-display text-[28px] font-light leading-[1.1] tracking-h2 text-text md:text-[32px] ${className}`}>{children}</h2>
 );
 export const Sub = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <p className={`mt-3 text-[17px] leading-relaxed text-white/60 ${className}`}>{children}</p>
+  <p className={`mt-3 text-[17px] leading-relaxed text-ink/60 ${className}`}>{children}</p>
 );
 
 /** Inline key-value pairs: "Device This device · Backup Encrypted". */
 export const KV = ({ items }: { items: [string, ReactNode][] }) => (
   <dl className="flex flex-wrap gap-x-8 gap-y-2">
-    {items.map(([k, v]) => <div key={k} className="flex items-baseline gap-2"><dt className="text-[14px] font-medium text-text">{k}</dt><dd className="font-mono text-[13px] text-white/50">{v}</dd></div>)}
+    {items.map(([k, v]) => <div key={k} className="flex items-baseline gap-2"><dt className="text-[14px] font-medium text-text">{k}</dt><dd className="font-mono text-[13px] text-ink/50">{v}</dd></div>)}
   </dl>
 );
 

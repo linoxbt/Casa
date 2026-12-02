@@ -10,10 +10,10 @@ const nice = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g,
 function Stat({ label, value, sub, page, tone }: { label: string; value: React.ReactNode; sub: React.ReactNode; page: Page; tone?: "ok" | "danger" | "warn" }) {
   const c = tone === "ok" ? "text-brass" : tone === "danger" ? "text-danger" : tone === "warn" ? "text-warn" : "text-text";
   return (
-    <a href={href(page)} className="group flex flex-col justify-between rounded-[18px] border border-edge bg-card p-5 transition hover:border-white/20">
-      <div className="flex items-center justify-between text-[13px] text-white/50">{label}<Arrow className="h-3.5 w-3.5 opacity-0 transition group-hover:opacity-100" /></div>
+    <a href={href(page)} className="group flex flex-col justify-between rounded-[18px] border border-edge bg-card p-5 transition hover:border-ink/20">
+      <div className="flex items-center justify-between text-[13px] text-ink/50">{label}<Arrow className="h-3.5 w-3.5 opacity-0 transition group-hover:opacity-100" /></div>
       <div className={`mt-6 font-display text-[26px] font-light tracking-h2 ${c}`}>{value}</div>
-      <div className="mt-1 font-mono text-[12px] text-white/40">{sub}</div>
+      <div className="mt-1 font-mono text-[12px] text-ink/40">{sub}</div>
     </a>
   );
 }
@@ -40,11 +40,11 @@ export function Overview({ identity, events }: { identity?: Identity; events: Fe
       </section>
 
       <section>
-        <div className="font-mono text-[13px] text-white/50">{src ? `${src.slice(0, 8)} ${src.slice(8, 12)} .. ${src.slice(-8, -4)} ${src.slice(-4)}` : "no signet source configured"}</div>
+        <div className="font-mono text-[13px] text-ink/50">{src ? `${src.slice(0, 8)} ${src.slice(8, 12)} .. ${src.slice(-8, -4)} ${src.slice(-4)}` : "no signet source configured"}</div>
         <div className="mt-2 font-mono text-[64px] font-light leading-none tracking-[-0.04em] text-brass md:text-[96px]" aria-live="polite">
-          {exp.data ? Number(exp.data.totalSats).toLocaleString() : exp.isFetching ? <span className="breathe text-white/20">……</span> : "0"}
+          {exp.data ? Number(exp.data.totalSats).toLocaleString() : exp.isFetching ? <span className="breathe text-ink/20">……</span> : "0"}
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-[14px] text-white/50">
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[14px] text-ink/50">
           <span>sats at your signet source</span>
           {exp.data && (exposed ? <Pill tone="danger">Key exposed</Pill> : <Pill>Hidden until spent</Pill>)}
         </div>
@@ -60,22 +60,22 @@ export function Overview({ identity, events }: { identity?: Identity; events: Fe
       <section className="grid gap-6 lg:grid-cols-[1fr_1.25fr]">
         <Card title="This machine" right={<Pill tone={pqOk ? "ok" : "muted"}>{pqOk ? "ML-DSA-87 registered" : identity?.pqc?.registered ? "Key mismatch" : "Not registered"}</Pill>}>
           {identity ? (
-            <ul className="divide-y divide-white/5 text-[14px]">
-              <li className="flex items-center justify-between gap-3 py-3"><span className="text-white/60">Owner</span><span className="flex items-center gap-2"><ChainLink value={identity.evm} kind="address" n={4} /><Copy value={identity.evm} /></span></li>
-              <li className="flex items-center justify-between gap-3 py-3"><span className="text-white/60">Balance</span><span className="font-mono text-[13px] text-text">{identity.balance}</span></li>
-              <li className="flex items-center justify-between gap-3 py-3"><span className="text-white/60">EVM window</span><span className="font-mono text-[13px] text-text">{identity.window?.live ? `${Number(identity.window.remainingBlocks).toLocaleString()} blocks` : "closed"}</span></li>
-              <li className="flex items-center justify-between gap-3 py-3"><span className="text-white/60">Harbor</span>{identity.signetHarbor ? <ChainLink value={identity.signetHarbor} kind="address" chain="btc" n={6} /> : <span className="text-white/40">not set</span>}</li>
+            <ul className="divide-y divide-ink/5 text-[14px]">
+              <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">Owner</span><span className="flex items-center gap-2"><ChainLink value={identity.evm} kind="address" n={4} /><Copy value={identity.evm} /></span></li>
+              <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">Balance</span><span className="font-mono text-[13px] text-text">{identity.balance}</span></li>
+              <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">EVM window</span><span className="font-mono text-[13px] text-text">{identity.window?.live ? `${Number(identity.window.remainingBlocks).toLocaleString()} blocks` : "closed"}</span></li>
+              <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">Harbor</span>{identity.signetHarbor ? <ChainLink value={identity.signetHarbor} kind="address" chain="btc" n={6} /> : <span className="text-ink/40">not set</span>}</li>
             </ul>
           ) : <p className="breathe text-[14px] text-muted">Loading identity…</p>}
-          <a href={href("settings")} className="mt-3 inline-flex items-center gap-2 text-[13px] text-white/50 hover:text-text">All details <Arrow /></a>
+          <a href={href("settings")} className="mt-3 inline-flex items-center gap-2 text-[13px] text-ink/50 hover:text-text">All details <Arrow /></a>
         </Card>
 
-        <Card title="Recent activity" right={<a href={href("live")} className="inline-flex items-center gap-1.5 text-[13px] text-white/50 hover:text-text">Live <Arrow /></a>}>
+        <Card title="Recent activity" right={<a href={href("live")} className="inline-flex items-center gap-1.5 text-[13px] text-ink/50 hover:text-text">Live <Arrow /></a>}>
           {recent.length === 0 ? <Panel className="text-[14px] text-muted">Quiet. Triggers, shares and broadcasts appear here as they happen.</Panel> : (
             <ul className="space-y-2">
               {recent.map((e) => (
                 <li key={e.id} className="flex items-center justify-between gap-3 rounded-panel border border-edge bg-panel/60 px-4 py-3">
-                  <span className="min-w-0"><span className="block truncate text-[14px] text-text">{describe(e)}</span><span className="font-mono text-[12px] text-white/40">{new Date(e.ts * 1000).toLocaleTimeString()}{e.planId ? ` · ${short(e.planId, 3)}` : ""}</span></span>
+                  <span className="min-w-0"><span className="block truncate text-[14px] text-text">{describe(e)}</span><span className="font-mono text-[12px] text-ink/40">{new Date(e.ts * 1000).toLocaleTimeString()}{e.planId ? ` · ${short(e.planId, 3)}` : ""}</span></span>
                   <StatusChip status={e.status} />
                 </li>
               ))}
@@ -87,8 +87,8 @@ export function Overview({ identity, events }: { identity?: Identity; events: Fe
       <section className="grid gap-3 md:grid-cols-3">
         {([["exposure", "Scan an address", "See whether a public key is already on-chain."], ["plans", "Seal a plan", "Pre-sign, split, seal to five keepers."], ["live", "Watch the escape", "Shares, broadcast, confirmations."]] as [Page, string, string][]).map(([p, t, d]) => (
           <a key={p} href={p === "plans" ? href("plans", "new") : href(p)} className="group rounded-[18px] border border-edge px-5 py-4 transition hover:border-seam hover:bg-shade/50">
-            <div className="flex items-center justify-between text-[15px] font-medium text-text">{t}<Arrow className="h-4 w-4 text-white/40 transition group-hover:text-brass" /></div>
-            <p className="mt-1 text-[13px] text-white/50">{d}</p>
+            <div className="flex items-center justify-between text-[15px] font-medium text-text">{t}<Arrow className="h-4 w-4 text-ink/40 transition group-hover:text-brass" /></div>
+            <p className="mt-1 text-[13px] text-ink/50">{d}</p>
           </a>
         ))}
       </section>

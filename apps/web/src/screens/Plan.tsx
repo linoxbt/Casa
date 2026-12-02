@@ -27,7 +27,7 @@ export function PlansPage({ id }: { id?: string }) {
   return <PlanIndex />;
 }
 
-const Back = () => <a href={href("plans")} className="inline-flex items-center gap-2 text-[14px] text-white/50 hover:text-text"><span aria-hidden>←</span> All plans</a>;
+const Back = () => <a href={href("plans")} className="inline-flex items-center gap-2 text-[14px] text-ink/50 hover:text-text"><span aria-hidden>←</span> All plans</a>;
 
 function PlanIndex() {
   const plans = useQuery({ queryKey: ["plans"], queryFn: () => api<PlanSummary[]>("/api/plans") });
@@ -36,7 +36,7 @@ function PlanIndex() {
       <section className="grid gap-12 md:grid-cols-[1.1fr_1fr]">
         <div>
           <Display>Seal the<br />escape today.</Display>
-          <p className="mt-6 max-w-md text-[17px] leading-relaxed text-white/60">
+          <p className="mt-6 max-w-md text-[17px] leading-relaxed text-ink/60">
             Released only by your ML-DSA-87 panic, a missed heartbeat, or the Coalmine canary. Keepers can broadcast it. They can never redirect it.
           </p>
           <div className="mt-8 max-w-md">
@@ -49,12 +49,12 @@ function PlanIndex() {
         </div>
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[15px] font-medium text-text">Your plans <span className="ml-1 font-mono text-[13px] text-white/40">{plans.data?.length ?? ""}</span></span>
+            <span className="text-[15px] font-medium text-text">Your plans <span className="ml-1 font-mono text-[13px] text-ink/40">{plans.data?.length ?? ""}</span></span>
             <Button tone="primary" onClick={() => go("plans", "new")} arrow>New plan</Button>
           </div>
           {plans.data?.length ? plans.data.map((p) => (
             <a key={p.planId} href={href("plans", p.planId)}
-              className="flex w-full items-center justify-between gap-3 rounded-panel border border-edge bg-card px-4 py-3.5 text-left transition hover:border-white/20 hover:bg-panel">
+              className="flex w-full items-center justify-between gap-3 rounded-panel border border-edge bg-card px-4 py-3.5 text-left transition hover:border-ink/20 hover:bg-panel">
               <span><span className="block text-[15px] text-text">{POLICY[p.policy as PolicyKey]?.label ?? p.policy}</span><span className="font-mono text-[12px] text-dim">{short(p.planId, 4)}{p.createdAt ? ` · ${new Date(p.createdAt).toLocaleDateString()}` : ""}</span></span>
               <span className="flex gap-1.5">{p.demo && <DemoChip />}<Pill>{p.triggers.map((t) => t.toLowerCase()).join(" · ")}</Pill></span>
             </a>
@@ -110,7 +110,7 @@ function CreatePlanForm({ onCreated }: { onCreated: (id: string) => void }) {
             return (
               <label key={k.address} className={`flex cursor-pointer items-center justify-between gap-3 rounded-panel border px-4 py-3 transition ${on ? "border-seam bg-shade" : "border-edge bg-panel"} ${ok ? "" : "cursor-not-allowed opacity-40"}`}>
                 <span className="flex items-center gap-3">
-                  <input type="checkbox" className="accent-[#C9A46A]" disabled={!ok} checked={on} onChange={() => setChosen(toggle(selected, k.name!))} />
+                  <input type="checkbox" className="accent-[#8C6A2C]" disabled={!ok} checked={on} onChange={() => setChosen(toggle(selected, k.name!))} />
                   <span className="text-[15px] text-text">{k.name ?? "unknown"}</span>
                   <span className="font-mono text-[12px] text-dim">{short(k.address, 4)}</span>
                 </span>
@@ -203,7 +203,7 @@ function PlanDetail({ planId }: { planId: string }) {
   return (
     <div className="space-y-6">
       <Card glow title={<span className="flex items-center gap-3">Plan <ChainLink value={p.planId} kind="tx" n={6} /></span>}
-        right={<span className="flex items-center gap-1.5"><a href={href("live", p.planId)} className="mr-2 text-[13px] text-white/50 underline decoration-white/15 underline-offset-4 hover:text-text">Watch live</a>{p.demo && <Pill tone="warn">Demo policy</Pill>}<Pill tone={STATE_TONE[p.state] ?? "muted"}>{nice(p.state)}</Pill></span>}>
+        right={<span className="flex items-center gap-1.5"><a href={href("live", p.planId)} className="mr-2 text-[13px] text-ink/50 underline decoration-ink/15 underline-offset-4 hover:text-text">Watch live</a>{p.demo && <Pill tone="warn">Demo policy</Pill>}<Pill tone={STATE_TONE[p.state] ?? "muted"}>{nice(p.state)}</Pill></span>}>
         <ol className="flex flex-wrap gap-1.5" aria-label="plan state">
           {STATES.map((s) => (
             <li key={s} aria-current={s === p.state ? "step" : undefined}
@@ -240,7 +240,7 @@ function PlanDetail({ planId }: { planId: string }) {
 
       <Card title="Outputs, fixed when the plan was sealed">
         {p.outputs.length === 0 && <p className="py-2 text-[14px] text-muted">The outputs are inside the sealed bundle; only their commitment is public until release.</p>}
-        <ul className="divide-y divide-white/5">
+        <ul className="divide-y divide-ink/5">
           {p.outputs.map((o, i) => (
             <li key={i} className="flex items-center justify-between gap-3 py-3">
               <span className="flex items-center gap-3"><span className="font-mono text-[12px] text-dim">{String(i).padStart(2, "0")}</span><ChainLink value={o.address} kind="address" chain="btc" n={10} /></span>

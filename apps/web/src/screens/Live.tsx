@@ -70,7 +70,7 @@ export function Live({ events, planId }: { events: FeedEvent[]; planId: string |
                 <div className="mt-0.5 flex items-center gap-3 font-mono text-[12px] text-dim">
                   <span>{SOURCE[e.source]}</span>
                   <span>{new Date(e.ts * 1000).toLocaleTimeString()}</span>
-                  {e.link && <a href={e.link} target="_blank" rel="noreferrer" className="underline decoration-white/15 underline-offset-4 hover:text-text">view</a>}
+                  {e.link && <a href={e.link} target="_blank" rel="noreferrer" className="underline decoration-ink/15 underline-offset-4 hover:text-text">view</a>}
                 </div>
               </div>
               <StatusChip status={e.status} />
@@ -99,7 +99,7 @@ export function Live({ events, planId }: { events: FeedEvent[]; planId: string |
               <div className="mt-0.5">{txid ? <ChainLink value={txid} kind="tx" chain="btc" n={10} /> : <span className="font-mono text-[13px] text-dim">not broadcast yet</span>}</div>
             </Panel>
             {txid && (
-              <ul className="mt-3 divide-y divide-white/5 text-[14px]">
+              <ul className="mt-3 divide-y divide-ink/5 text-[14px]">
                 <li className="flex justify-between py-2.5"><span className="text-text">Outputs</span>{unchanged === undefined ? <span className="text-muted">checking…</span> : unchanged ? <span className="text-brass">unchanged ✓</span> : <span className="text-danger">differ ✗</span>}</li>
                 <li className="flex justify-between py-2.5"><span className="text-text">Keeper fee</span><span className="font-mono text-muted">{tx.data ? `${tx.data.fee.toLocaleString()} sats` : "…"}</span></li>
               </ul>

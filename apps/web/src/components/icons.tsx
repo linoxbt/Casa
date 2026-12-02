@@ -37,7 +37,7 @@ const STONES: [string, boolean][] = [
   ["M40.455 8.039A24 24 0 0 1 50.749 15.518L41.021 22.586A12 12 0 0 0 36.739 19.475Z", false],
   ["M52.043 17.298A24 24 0 0 1 56 30.5L56 56.5L44 56.5L44 30.5A12 12 0 0 0 42.314 24.366Z", false],
 ];
-export const CasaMark = ({ className = "h-7 w-7", keyColor = "#C9A46A" }: P & { keyColor?: string }) => (
+export const CasaMark = ({ className = "h-7 w-7", keyColor = "#A47E3B" }: P & { keyColor?: string }) => (
   <svg viewBox="4 0 56 60" className={className} aria-hidden>
     {STONES.map(([d, k], i) => <path key={i} d={d} fill={k ? keyColor : "currentColor"} />)}
   </svg>

@@ -17,7 +17,7 @@ export function Coalmine() {
         <KV items={[["Rungs", String(rungs.length || "—")], ["Registry", q.data ? short(q.data.registry, 4) : "—"]]} />
       </section>
 
-      <div className="rounded-panel border border-warn/30 bg-warn/[0.05] px-4 py-3 text-[14px] text-white/70">
+      <div className="rounded-panel border border-warn/30 bg-warn/[0.05] px-4 py-3 text-[14px] text-ink/70">
         The 40-bit rung is a classical benchmark: a laptop solves it. It shows the trigger wiring, not a quantum result.
       </div>
 
@@ -29,11 +29,11 @@ export function Coalmine() {
               <span className="font-mono text-[40px] font-light leading-none text-brass">{r.rungId}</span>
               <span><span className="block text-[16px] font-medium text-text">Rung {r.rungId}{r.backup ? " · backup" : ""}</span><ChainLink value={r.address} kind="address" n={4} /></span>
             </div>
-            <div><div className="text-[12px] text-white/40">Size</div><div className="font-mono text-[14px] text-text">{r.bits}-bit · {r.category.toLowerCase().replace(/_/g, " ")}</div></div>
-            <div><div className="text-[12px] text-white/40">Bounty</div><div className="font-mono text-[14px] text-text">{r.bounty}</div></div>
+            <div><div className="text-[12px] text-ink/40">Size</div><div className="font-mono text-[14px] text-text">{r.bits}-bit · {r.category.toLowerCase().replace(/_/g, " ")}</div></div>
+            <div><div className="text-[12px] text-ink/40">Bounty</div><div className="font-mono text-[14px] text-text">{r.bounty}</div></div>
             <div className="flex flex-col items-start gap-1.5 md:items-end">
               <Pill tone={r.state === "BROKEN" ? "warn" : r.state === "ACTIVE" ? "ok" : "muted"}>{nice(r.state)}</Pill>
-              {r.solver && <span className="font-mono text-[12px] text-white/40">solver {short(r.solver, 3)}</span>}
+              {r.solver && <span className="font-mono text-[12px] text-ink/40">solver {short(r.solver, 3)}</span>}
             </div>
           </div>
         ))}
@@ -42,7 +42,7 @@ export function Coalmine() {
 
       <section className="grid gap-4 md:grid-cols-3">
         {[["Warn me", "Monitor", "The break is logged as an advisory. Nothing moves."], ["Ask me", "Require approval", "The plan waits for your ML-DSA-87 approval before keepers release."], ["Act", "Pre-authorized", "The plan triggers after a 20-block grace period."]].map(([t, k, d]) => (
-          <Card key={t} title={t} right={<span className="font-mono text-[12px] text-white/40">{k}</span>}><p className="text-[14px] leading-relaxed text-white/60">{d}</p></Card>
+          <Card key={t} title={t} right={<span className="font-mono text-[12px] text-ink/40">{k}</span>}><p className="text-[14px] leading-relaxed text-ink/60">{d}</p></Card>
         ))}
       </section>
     </div>

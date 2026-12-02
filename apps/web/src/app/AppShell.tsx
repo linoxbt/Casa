@@ -41,7 +41,7 @@ function TokenGate({ onSet }: { onSet: () => void }) {
         <div>
           <CasaMark className="h-10 w-auto text-text" />
           <h1 className="mt-6 font-display text-[34px] font-light leading-[1.05] tracking-display text-text">Your keys stay<br />in your terminal.</h1>
-          <p className="mt-4 text-[15px] leading-relaxed text-white/60">This app only shows and asks. Every signature is made by <span className="font-mono text-text">casa serve</span> on this machine. Paste the token it printed once.</p>
+          <p className="mt-4 text-[15px] leading-relaxed text-ink/60">This app only shows and asks. Every signature is made by <span className="font-mono text-text">casa serve</span> on this machine. Paste the token it printed once.</p>
           <form onSubmit={(e) => { e.preventDefault(); if (t.trim()) { setToken(t); onSet(); } }} className="mt-6 flex flex-col gap-3">
             <input aria-label="bearer token" autoFocus className={inputCls} value={t} onChange={(e) => setT(e.target.value)} placeholder="bearer token" />
             <Button type="submit" tone="primary" arrow className="justify-center">Open Casa</Button>
@@ -82,14 +82,14 @@ function Sidebar({ page, collapsed, onNavigate }: { page: Page; collapsed: boole
       <nav aria-label="app" className="flex-1 space-y-6 overflow-y-auto px-3 pt-4">
         {GROUPS.map(([g, items]) => (
           <div key={g}>
-            {!collapsed && <div className="mb-2 px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-white/30">{g}</div>}
+            {!collapsed && <div className="mb-2 px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-ink/30">{g}</div>}
             <ul className="space-y-1">
               {items.map(({ page: p, label, icon: Icon }) => {
                 const on = p === page;
                 return (
                   <li key={p}>
                     <a href={href(p)} onClick={onNavigate} aria-current={on ? "page" : undefined} title={collapsed ? label : undefined}
-                      className={`group relative flex items-center gap-3 rounded-xl py-2.5 text-[14px] font-medium transition ${collapsed ? "justify-center px-0" : "px-3"} ${on ? "bg-white/[0.06] text-text" : "text-white/55 hover:bg-white/[0.03] hover:text-text"}`}>
+                      className={`group relative flex items-center gap-3 rounded-xl py-2.5 text-[14px] font-medium transition ${collapsed ? "justify-center px-0" : "px-3"} ${on ? "bg-ink/[0.06] text-text" : "text-ink/55 hover:bg-ink/[0.03] hover:text-text"}`}>
                       {on && <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-brass" aria-hidden />}
                       <Icon className={`h-[18px] w-[18px] shrink-0 ${on ? "text-brass" : ""}`} />
                       {!collapsed && <span>{label}</span>}
@@ -103,12 +103,12 @@ function Sidebar({ page, collapsed, onNavigate }: { page: Page; collapsed: boole
       </nav>
       <div className="space-y-3 p-3">
         {!collapsed && (
-          <div className="rounded-xl border border-edge bg-white/[0.02] p-3.5">
+          <div className="rounded-xl border border-edge bg-ink/[0.02] p-3.5">
             <div className="flex items-center justify-between"><span className="text-[13px] font-medium text-text">Testnet</span><span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden /></div>
-            <div className="mt-1 font-mono text-[11px] leading-relaxed text-white/40">qorechain-diana · 9800<br />bitcoin signet</div>
+            <div className="mt-1 font-mono text-[11px] leading-relaxed text-ink/40">qorechain-diana · 9800<br />bitcoin signet</div>
           </div>
         )}
-        <a href="#/" title={collapsed ? "Back to site" : undefined} className={`flex items-center gap-3 rounded-xl py-2.5 text-[14px] text-white/50 hover:text-text ${collapsed ? "justify-center" : "px-3"}`}>
+        <a href="#/" title={collapsed ? "Back to site" : undefined} className={`flex items-center gap-3 rounded-xl py-2.5 text-[14px] text-ink/50 hover:text-text ${collapsed ? "justify-center" : "px-3"}`}>
           <Exit className="h-[18px] w-[18px]" />{!collapsed && "Back to site"}
         </a>
       </div>
@@ -144,8 +144,8 @@ function Shell({ page, id, readOnly }: { page: Page; id?: string; readOnly: bool
     <div className="min-h-screen">
       {drawer && <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden" onClick={() => setDrawer(false)} aria-hidden />}
       <aside id="sidebar" aria-label="sidebar"
-        className={`fixed inset-y-0 left-0 z-50 w-[264px] border-r border-edge bg-[#0B0B0C] transition-[transform,width] duration-200 lg:translate-x-0 ${w} ${drawer ? "translate-x-0" : "-translate-x-full"}`}>
-        <button type="button" onClick={() => setDrawer(false)} className="absolute right-3 top-5 rounded-full p-2 text-white/50 hover:text-text lg:hidden" aria-label="close menu"><Close className="h-5 w-5" /></button>
+        className={`fixed inset-y-0 left-0 z-50 w-[264px] border-r border-edge bg-card transition-[transform,width] duration-200 lg:translate-x-0 ${w} ${drawer ? "translate-x-0" : "-translate-x-full"}`}>
+        <button type="button" onClick={() => setDrawer(false)} className="absolute right-3 top-5 rounded-full p-2 text-ink/50 hover:text-text lg:hidden" aria-label="close menu"><Close className="h-5 w-5" /></button>
         <Sidebar page={page} collapsed={collapsed && desktop} onNavigate={() => setDrawer(false)} />
       </aside>
 
@@ -153,12 +153,12 @@ function Shell({ page, id, readOnly }: { page: Page; id?: string; readOnly: bool
         <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between gap-3 border-b border-edge bg-bg/80 px-4 backdrop-blur-md md:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button type="button" onClick={toggle} aria-label="toggle menu" aria-controls="sidebar" aria-expanded={desktop ? !collapsed : drawer}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-edge bg-white/[0.03] text-text transition hover:bg-white/[0.07]">
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-edge bg-ink/[0.03] text-text transition hover:bg-ink/[0.07]">
               <Menu className="h-5 w-5" />
             </button>
             <div className="min-w-0">
-              <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-white/35">Casa</div>
-              <div className="truncate text-[15px] font-medium text-text">{TITLE[page]}{id ? <span className="text-white/40"> / {id === "new" ? "New plan" : short(id, 4)}</span> : null}</div>
+              <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink/35">Casa</div>
+              <div className="truncate text-[15px] font-medium text-text">{TITLE[page]}{id ? <span className="text-ink/40"> / {id === "new" ? "New plan" : short(id, 4)}</span> : null}</div>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -177,7 +177,7 @@ function Shell({ page, id, readOnly }: { page: Page; id?: string; readOnly: bool
           <div className="mx-auto max-w-[1120px] px-4 pt-5 md:px-8">
             <div className="flex flex-wrap items-center gap-3 rounded-panel border border-seam/70 bg-shade/70 px-4 py-2.5 text-[13px]">
               <Pill tone="ok">Read-only preview</Pill>
-              <span className="text-white/60">{READ_ONLY_NOTE.replace(/^Read-only preview: t/, "T")}</span>
+              <span className="text-ink/60">{READ_ONLY_NOTE.replace(/^Read-only preview: t/, "T")}</span>
             </div>
           </div>
         )}

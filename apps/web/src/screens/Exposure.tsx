@@ -47,7 +47,7 @@ export function Exposure({ identity }: { identity?: Identity }) {
             <div className="mt-0.5 break-all font-mono text-[13px] text-text/90">{r?.address ?? "Scan an address to see whether its public key is on-chain."}</div>
           </Panel>
           {r && (
-            <ul className="mt-4 divide-y divide-white/5">
+            <ul className="mt-4 divide-y divide-ink/5">
               {r.evidence.length === 0 && <li className="py-2.5 text-[14px] text-muted">No spend found: spending from it would put the key in the mempool.</li>}
               {r.evidence.map((e, i) => (
                 <li key={i} className="flex items-center justify-between gap-3 py-2.5">
