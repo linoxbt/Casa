@@ -25,6 +25,11 @@ const plans = existsSync(plansDir)
         .map((f) => [f, JSON.parse(readFileSync(join(plansDir, f), "utf8"))]),
     )
   : {};
+// Which harbor key is current (`casa harbor new`); without it a restore would fall back to the
+// original harbor, which may already have received coins.
+const harborFile = join(dir, "harbor.current");
+const harborCurrent = existsSync(harborFile) ? readFileSync(harborFile, "utf8").trim() : null;
+if (harborCurrent !== null && !/^owner-harbor(-[0-9]{1,13})?$/.test(harborCurrent)) throw new Error("harbor.current is not a harbor label");
 const bundle = {
   kind: "casa-keys-backup",
   version: 1,
@@ -32,6 +37,7 @@ const bundle = {
   createdAt: new Date().toISOString(),
   files,
   plans,
+  harborCurrent,
 };
 writeFileSync(out, JSON.stringify(bundle, null, 2) + "\n", { mode: 0o600, flag: "wx" });
-console.log(`wrote ${Object.keys(files).length} key file(s) and ${Object.keys(plans).length} plan record(s) to ${out}`);
+console.log(`wrote ${Object.keys(files).length} key file(s) and ${Object.keys(plans).length} plan record(s) to ${out}${harborCurrent ? `; current harbor ${harborCurrent}` : ""}`);

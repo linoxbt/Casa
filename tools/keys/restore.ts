@@ -38,4 +38,11 @@ if (bundle.plans && Object.keys(bundle.plans).length > 0) {
   ensureDir(plansDir);
   plans = restoreInto(plansDir, bundle.plans as Record<string, unknown>, /^0x[0-9a-f]{64}\.json$/);
 }
+if (typeof bundle.harborCurrent === "string") {
+  if (!/^owner-harbor(-[0-9]{1,13})?$/.test(bundle.harborCurrent)) throw new Error("bad harborCurrent in bundle");
+  if (!(`btc-${bundle.harborCurrent}.json` in (bundle.files ?? {}))) throw new Error(`bundle names harbor ${bundle.harborCurrent} but has no key for it`);
+  const f = join(dir, "harbor.current");
+  if (existsSync(f)) console.log("  skip harbor.current (exists)");
+  else writeFileSync(f, bundle.harborCurrent + "\n", { mode: 0o600, flag: "wx" });
+}
 console.log(`restored ${restored} key file(s) and ${plans} plan record(s) into ${dir}`);
