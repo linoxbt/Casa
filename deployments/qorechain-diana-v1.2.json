@@ -1,0 +1,13 @@
+{
+  "casaKeepers": "0xCE991d4E2750235d754A6dAF2d43F2CbC4eBD8ff",
+  "casaPlans": "0x6AEF120985c23055b2E46698C28344ff57C27c6d",
+  "chainId": "qorechain-diana",
+  "coalmineRegistry": "0x8D82AA82BE628e082b0d76C3963f51B2Dd0c2CE0",
+  "coalmineRung": "0x5fB69aB2C62Df529357fC7b3a0925004D613D873",
+  "coalmineRungBackup": "0x256534e6FD7Dd320f4DEfb79bC78b42e6dCE6f4b",
+  "deployedAtBlock": 11090944,
+  "deployer": "0xBb59fe3a1F990AA1a13a5EE7CAd5Ac36F936a028",
+  "evmChainId": 9800,
+  "rungBits": 40,
+  "rungParams": "../tools/coalmine/rung-40.json"
+}
