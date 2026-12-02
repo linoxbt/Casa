@@ -13,8 +13,9 @@
 </p>
 
 <p align="center">
-  <a href="https://casa-preview-pi.vercel.app/#/demo/overview"><b>Judges' demo</b></a> ·
-  <a href="https://casa-preview-pi.vercel.app">Website</a> ·
+  <a href="https://usecasa.netlify.app/#/demo/overview"><b>Judges' demo</b></a> ·
+  <a href="https://youtu.be/NtbZwBB2nrQ"><b>Demo video</b></a> ·
+  <a href="https://usecasa.netlify.app">Website</a> ·
   <a href="docs/PROTOCOL.md">Protocol</a> ·
   <a href="docs/THREAT_MODEL.md">Threat model</a> ·
   <a href="docs/AUDIT.md">Security review</a> ·
@@ -35,6 +36,12 @@
 > `qorechain-diana` (EVM chain id 9800) and Bitcoin signet. Never point it at mainnet funds.
 
 Casa was built for **Build Before Q-Day**, the QoreChain Developer Fest.
+
+<p align="center">
+  <a href="https://youtu.be/NtbZwBB2nrQ"><img alt="Watch the Casa demo video" src="https://img.youtube.com/vi/NtbZwBB2nrQ/maxresdefault.jpg" width="720"></a>
+  <br>
+  <a href="https://youtu.be/NtbZwBB2nrQ"><b>▶ Watch the demo video</b></a>: the problem, how Casa works, and the live runs on testnet and signet.
+</p>
 
 ---
 
@@ -152,7 +159,7 @@ The full protocol, with byte layouts and test vectors, is in [docs/PROTOCOL.md](
 
 Four end-to-end tests run against the deployed contracts on QoreChain testnet and real Bitcoin signet.
 All four pass on the current v1.4 contracts. Every transaction is linked below and replayed in the
-[judges' demo](https://casa-preview-pi.vercel.app/#/demo/overview).
+[judges' demo](https://usecasa.netlify.app/#/demo/overview).
 
 | Test | What it proves | Result |
 |---|---|---|
@@ -356,9 +363,10 @@ Records: [`deployments/qorechain-diana.json`](deployments/qorechain-diana.json) 
 
 | Link | What it is |
 |---|---|
-| **[Judges' demo](https://casa-preview-pi.vercel.app/#/demo/overview)** | The real E1–E4 runs replayed step by step in the full app, with every transaction linked, the decoded signed message, and the escape's confirmations read live from signet |
-| [Website](https://casa-preview-pi.vercel.app) | The public landing page |
-| [App preview](https://casa-preview-pi.vercel.app/#/app/overview) | The owner app on live testnet data, read-only |
+| **[Judges' demo](https://usecasa.netlify.app/#/demo/overview)** | The real E1–E4 runs replayed step by step in the full app, with every transaction linked, the decoded signed message, and the escape's confirmations read live from signet |
+| [Website](https://usecasa.netlify.app) | The public landing page |
+| [App preview](https://usecasa.netlify.app/#/app/overview) | The owner app on live testnet data, read-only |
+| [Demo video](https://youtu.be/NtbZwBB2nrQ) | The demo film: the problem, how Casa works, and the live runs |
 
 The hosted preview holds no keys, so every signing action is disabled there. Run `casa serve`
 locally for the full app: Overview, Exposure, Plans, Live (an SSE feed of chain, signet and keeper
@@ -451,8 +459,7 @@ never a key or the harbor), regenerated with `npx tsx apps/cli/scripts/preview-c
 - **Netlify** ([usecasa.netlify.app](https://usecasa.netlify.app)): `netlify.toml` builds the web app and
   bundles the API into `netlify/functions/api.mjs`, served at `/api/*`. Connect the repository and deploy;
   `ESPLORA_URL` is the only optional variable.
-- **Vercel** ([casa-preview-pi.vercel.app](https://casa-preview-pi.vercel.app)):
-  `node apps/cli/scripts/build-preview.mjs` writes a deployable folder to `apps/cli/.preview/out`.
+- **Vercel** (alternative): `node apps/cli/scripts/build-preview.mjs` writes a deployable folder to `apps/cli/.preview/out`.
 
 Both builds scan the output for every secret derivable from the local identity directory and fail on a hit.
 
@@ -566,7 +573,7 @@ forge-std; viem; @noble/ciphers and @noble/hashes; shamir-secret-sharing (Privy)
 tiny-secp256k1 and @scure/btc-signer; PARI/GP via cypari2. Web app: React, Vite, Tailwind and TanStack
 Query; fonts Funnel Display, Funnel Sans, Manrope and JetBrains Mono (OFL, via Fontsource). The visual
 style is adapted from the Framer template *Merito* (https://merito.framer.website/), rebuilt in our own
-code with no template code or assets. Hosted read-only preview on Vercel, bundled with esbuild and
+code with no template code or assets. Hosted read-only preview on Netlify, bundled with esbuild and
 @bitcoinerlab/secp256k1.
 
 ## Licence
