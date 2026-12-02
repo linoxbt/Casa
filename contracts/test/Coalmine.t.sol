@@ -105,9 +105,10 @@ contract CoalmineTest is Base {
     function test_reveal_tooLate() public {
         uint256 d = _activateAndSolve();
         _commit(solver, d);
-        vm.roll(block.number + 601);
+        uint64 latest = uint64(block.number) + rung1.revealWindow();
+        vm.roll(uint256(latest) + 1);
         bytes memory sig = _sig(solver, rung1.claimMessage(d));
-        vm.expectRevert();
+        vm.expectRevert(abi.encodeWithSelector(CoalmineRung.RevealTooLate.selector, latest));
         vm.prank(solver);
         rung1.reveal(d, SALT, sig);
     }
@@ -208,5 +209,24 @@ contract CoalmineTest is Base {
             assertEq(lhs.y, rhs.y);
             assertTrue(ModArith.onCurve(lhs, A, B, P));
         }
+    }
+
+    // ---------------- v1.3 ----------------
+
+    function test_v13_fundAfterBrokenRefused() public {
+        _breakRung(rung1);
+        vm.expectRevert(abi.encodeWithSelector(CoalmineRung.WrongState.selector, CoalmineRung.State.ACTIVE, CoalmineRung.State.BROKEN));
+        rung1.fund{value: 1 ether}();
+    }
+
+    function test_v13_getRungReturnsEverything() public {
+        uint256 d = _breakRung(rung1);
+        CoalmineRung.RungView memory v = rung1.getRung();
+        assertEq(v.rungId, 1);
+        assertEq(uint8(v.state), uint8(CoalmineRung.State.BROKEN));
+        assertEq(v.solver, solver);
+        assertEq(v.solution, d);
+        assertEq(v.px, rung1.px());
+        assertEq(v.p, rung1.p());
     }
 }

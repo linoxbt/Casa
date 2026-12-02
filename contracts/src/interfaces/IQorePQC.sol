@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+pragma solidity 0.8.28;
 
 /// QoreChain post-quantum precompiles (active on the qorechain-diana testnet).
 /// pqcVerify    at 0x0000000000000000000000000000000000000a01

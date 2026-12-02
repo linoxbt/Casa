@@ -450,6 +450,40 @@ and the live testnet on 1 December 2026.
   `tsx scripts/preview-config.ts && node scripts/build-preview.mjs && tsx scripts/check-bundle.ts`.
   Then upload `.preview/out` to Vercel.
 
+## 14. v1.3: fixes from the 2 December audit
+
+An independent review of the deployed v1.2 contracts found two exploitable slashing flaws, plus
+smaller issues. Each fix has a regression test; `forge test` runs 82 tests.
+
+| # | Problem in v1.2 | Severity | Fix | Test |
+|---|---|---|---|---|
+| S1 | The owner deals every share, so it can "prove" a leak by any keeper. It received 50% as reporter and 50% as beneficiary, and after-end reports let one plan slash all five keepers. An owner could take every keeper's bond. | Critical | A slashed bond is **burned** (`CasaKeepers.burned`), never paid to anyone. A plan accepts **one** proven leak (it becomes COMPROMISED and refuses further reports). A plan compromised before release **forfeits** its fee pool (`CasaPlans.forfeited`). Faking a leak now earns nothing and costs the owner a fee pool per keeper. | `test_v13_ownerCannotProfitFromFakeLeaks`, `test_leakPath` |
+| S2 | Once posting opens, a keeper's share is in its `postShare` calldata even if the call reverts (out of gas, or ordered after the owner's cancel). v1.2 let anyone slash that honest keeper after the cancel. | High | `Plan.cancelledWhilePosting` is set when a TRIGGERED plan is cancelled at or after `releaseNotBefore`; after-cancel leak reports are refused for those plans. | `test_v13_cancelRaceDoesNotSlashHonestKeeper` |
+| S7 | `EXIT_DELAY` ran from `requestExit`, so a keeper could request exit early and withdraw in the same block a plan was cancelled. | Medium | `Keeper.lastReleasedAt`; the delay runs from the later of the exit request and the last release. `requestExit` can't be repeated to reset the timer. | `test_v13_exitDelayRunsFromLastRelease`, `test_exitLifecycle`, `test_requestExit_twiceRefused` |
+| S8 | `requireProvenKey` accepted any registered PQ algorithm. | Low | Requires algorithm id 1 (ML-DSA-87); `PqcWrongAlgorithm` otherwise. | `test_v13_wrongPqcAlgorithmRefused` |
+| L3 | `fund()` accepted a bounty after the break, locked forever. | Low | Reverts in BROKEN. | `test_v13_fundAfterBrokenRefused` |
+| L4 | `release()` silently clamped at zero. | Low | Reverts `NotAssigned`. | `test_release_unassignedReverts` |
+| L7 | Spec §6.6 `getRung()` view missing. | Low | Added (`RungView`). | `test_v13_getRungReturnsEverything` |
+| L8 | `Deploy.s.sol` had no chain check, truncating casts, and the key on argv. | Low | Requires chain 9800 (or local 31337), checked casts, key from `DEPLOYER_PRIVATE_KEY`. | local `forge script` dry run |
+| L10 | Floating pragma. | Low | `pragma solidity 0.8.28;` in every source file. | build |
+
+By design, unchanged (documented in PROTOCOL.md):
+
+- **Panic stays allowed without the PANIC bit** (spec §6.3 "always allowed"): the owner's ML-DSA
+  panic is an override. The bit only records the owner's stated intent.
+- **`activate()` stays permissionless** (spec §6.6): the target comes from the previous block
+  hash, so nobody knows `d` in advance. The demo keeps rungs un-activated until the recording.
+- **Leak reports earn no reward**, so third parties have no financial reason to report. The
+  owner, the remaining keepers and anyone protecting the network report for free.
+- **Residual:** an owner can still burn one keeper's bond per plan by faking a leak, at the cost
+  of that plan's fee pool. Cryptographically, a share revealed by the dealer can't be told apart
+  from one leaked by the keeper.
+
+Tests added for gaps the audit found (M11): heartbeat with a forged and a replayed signature,
+heartbeat in the wrong state, approve with a forged signature, cancel with a forged signature and
+from CANCELLED/COMPROMISED, `requestExit` when inactive or twice, and `RevealTooLate` with its
+exact selector.
+
 ## Tests
 
 `forge test` in `contracts/` runs 69 tests:

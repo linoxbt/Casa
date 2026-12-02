@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+pragma solidity 0.8.28;
 
 import {PqcAuth} from "./lib/PqcAuth.sol";
 import {ModArith} from "./lib/ModArith.sol";
@@ -127,6 +127,8 @@ contract CoalmineRung {
     }
 
     function fund() external payable {
+        // v1.3: a bounty sent after the break could never be claimed.
+        if (state == State.BROKEN) revert WrongState(State.ACTIVE, state);
         bounty += msg.value;
         emit RungFunded(rungId, msg.sender, msg.value, bounty);
     }
@@ -175,6 +177,30 @@ contract CoalmineRung {
 
     function claimMessage(uint256 d) public view returns (bytes memory) {
         return PqcAuth.message("CLAIM", address(this), bytes32(rungId), d);
+    }
+
+    struct RungView {
+        uint256 rungId;
+        uint16 bits;
+        Category category;
+        State state;
+        uint256 p;
+        uint256 a;
+        uint256 b;
+        uint256 n;
+        uint256 gx;
+        uint256 gy;
+        uint256 px;
+        uint256 py;
+        uint256 bounty;
+        address solver;
+        uint256 solution;
+        uint64 brokenAt;
+    }
+
+    /// @notice Everything a client needs about this rung in one call (spec §6.6).
+    function getRung() external view returns (RungView memory) {
+        return RungView(rungId, bits, category, state, p, a, b, n, gx, gy, px, py, bounty, solver, solution, brokenAt);
     }
 
     function isBroken(uint256 rungId_) external view returns (bool) {

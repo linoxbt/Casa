@@ -21,7 +21,7 @@ const check = (name: string, got: string, want: string) => {
 };
 
 step("owner creates a plan (synthetic Bitcoin inputs), 3-of-5, PANIC");
-const plan = await createSyntheticPlan(owner, { tag: `e4-${Date.now()}`, keeperNames: ["k1", "k2", "k3", "k4", "k5"], fee: 1_500_000_000_000_000_000n });
+const plan = await createSyntheticPlan(owner, { tag: `e4-${Date.now()}`, keeperNames: ["k1", "k2", "k3", "k4", "k5"], fee: BigInt(process.env.E2E_FEE_WEI ?? "300000000000000000") });
 const planId = plan.planId;
 const message = (await pub.readContract({ address: d.casaPlans, abi: casaPlansAbi, functionName: "ownerMessageFor", args: [stringToHex("PANIC"), planId] })) as Hex;
 

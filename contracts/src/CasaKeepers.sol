@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+pragma solidity 0.8.28;
 
 import {PqcAuth} from "./lib/PqcAuth.sol";
 
 /// @title CasaKeepers
 /// @notice Registry of bonded keepers. A keeper must hold a registered, possession-proven
 /// ML-DSA-87 key and publish the hash of its ML-KEM-1024 key. Only CasaPlans may assign,
-/// release or slash keepers. Payouts use the pull pattern (withdraw()).
+/// release or slash keepers. A slashed bond is burned (v1.3).
 contract CasaKeepers {
     struct Keeper {
         bytes32 kemKeyHash; // keccak256 of the ML-KEM-1024 public key registered on chain
@@ -15,9 +15,13 @@ contract CasaKeepers {
         uint64 exitRequestedAt; // 0 = not exiting
         uint32 activeAssignments; // plans in ACTIVE / PENDING_APPROVAL / TRIGGERED
         bool active;
+        uint64 lastReleasedAt; // v1.3: liability lasts EXIT_DELAY after the last plan ends
     }
 
-    uint16 public constant SLASH_REPORTER_BPS = 5_000;
+    /// @notice v1.3: a slashed bond is burned (kept here forever), never paid to anyone. The plan
+    /// owner deals the shares, so it can always produce a "leaked" share itself: paying the owner
+    /// or any reporter (which the owner can sybil) would let an owner steal keeper bonds.
+    uint256 public burned;
 
     uint256 public immutable minBond;
     uint64 public immutable exitDelay;
@@ -25,7 +29,6 @@ contract CasaKeepers {
     address public plans;
 
     mapping(address => Keeper) internal _keepers;
-    mapping(address => uint256) public owed;
     address[] internal _all;
 
     event KeeperRegistered(address indexed keeper, bytes32 kemKeyHash, uint256 bond);
@@ -33,7 +36,7 @@ contract CasaKeepers {
     event BondToppedUp(address indexed keeper, uint256 amount, uint256 bond);
     event ExitRequested(address indexed keeper, uint64 at);
     event BondWithdrawn(address indexed keeper, uint256 amount);
-    event KeeperSlashed(address indexed keeper, address indexed reporter, address indexed beneficiary, uint256 bond);
+    event KeeperSlashed(address indexed keeper, address indexed reporter, uint256 bondBurned);
     event PlansSet(address plans);
 
     error NotDeployer();
@@ -46,6 +49,8 @@ contract CasaKeepers {
     error ExitNotRequested();
     error ExitDelayNotOver(uint64 readyAt);
     error StillAssigned(uint32 assignments);
+    error AlreadyExiting();
+    error NotAssigned(address keeper);
     error ZeroKemKeyHash();
     error TransferFailed();
 
@@ -102,6 +107,7 @@ contract CasaKeepers {
     function requestExit() external {
         Keeper storage k = _keepers[msg.sender];
         if (!k.active) revert NotActive(msg.sender);
+        if (k.exitRequestedAt != 0) revert AlreadyExiting();
         k.exitRequestedAt = uint64(block.timestamp);
         emit ExitRequested(msg.sender, k.exitRequestedAt);
     }
@@ -110,20 +116,16 @@ contract CasaKeepers {
         Keeper storage k = _keepers[msg.sender];
         if (!k.active) revert NotActive(msg.sender);
         if (k.exitRequestedAt == 0) revert ExitNotRequested();
-        uint64 readyAt = k.exitRequestedAt + exitDelay;
+        // v1.3: the delay runs from the later of the exit request and the keeper's last release,
+        // so a keeper can't request exit early and withdraw in the same block a plan is cancelled.
+        uint64 from = k.exitRequestedAt > k.lastReleasedAt ? k.exitRequestedAt : k.lastReleasedAt;
+        uint64 readyAt = from + exitDelay;
         if (block.timestamp < readyAt) revert ExitDelayNotOver(readyAt);
         if (k.activeAssignments != 0) revert StillAssigned(k.activeAssignments);
         uint256 amount = k.bond;
         k.bond = 0;
         k.active = false;
         emit BondWithdrawn(msg.sender, amount);
-        _send(msg.sender, amount);
-    }
-
-    /// @notice Pull payment of slashing rewards.
-    function withdraw() external {
-        uint256 amount = owed[msg.sender];
-        owed[msg.sender] = 0;
         _send(msg.sender, amount);
     }
 
@@ -141,19 +143,19 @@ contract CasaKeepers {
     function release(address[] calldata keepers) external onlyPlans {
         for (uint256 i; i < keepers.length; ++i) {
             Keeper storage k = _keepers[keepers[i]];
-            if (k.activeAssignments > 0) k.activeAssignments -= 1;
+            if (k.activeAssignments == 0) revert NotAssigned(keepers[i]);
+            k.activeAssignments -= 1;
+            k.lastReleasedAt = uint64(block.timestamp);
         }
     }
 
-    function slash(address keeper, address reporter, address beneficiary) external onlyPlans {
+    function slash(address keeper, address reporter) external onlyPlans {
         Keeper storage k = _keepers[keeper];
         uint256 bond = k.bond;
         k.bond = 0;
         k.active = false;
-        uint256 toReporter = (bond * SLASH_REPORTER_BPS) / 10_000;
-        owed[reporter] += toReporter;
-        owed[beneficiary] += bond - toReporter;
-        emit KeeperSlashed(keeper, reporter, beneficiary, bond);
+        burned += bond;
+        emit KeeperSlashed(keeper, reporter, bond);
     }
 
     // ---------------- views ----------------

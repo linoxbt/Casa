@@ -75,6 +75,11 @@ contract KeepersTest is Base {
 
         bytes memory sig = _ownerSig("CANCEL", planId);
         plans.cancel(planId, sig);
+        // v1.3: the delay now also runs from the last release (the cancel)
+        vm.prank(K[0]);
+        vm.expectRevert(abi.encodeWithSelector(CasaKeepers.ExitDelayNotOver.selector, uint64(block.timestamp + EXIT_DELAY)));
+        keepers.withdrawBond();
+        vm.warp(block.timestamp + EXIT_DELAY);
         uint256 before = K[0].balance;
         vm.prank(K[0]);
         keepers.withdrawBond();
@@ -100,7 +105,31 @@ contract KeepersTest is Base {
         vm.expectRevert(CasaKeepers.NotPlans.selector);
         keepers.release(ks);
         vm.expectRevert(CasaKeepers.NotPlans.selector);
-        keepers.slash(K[0], stranger, stranger);
+        keepers.slash(K[0], stranger);
+    }
+
+    // ---------------- v1.3 revert tests ----------------
+
+    function test_requestExit_twiceRefused() public {
+        vm.prank(K[0]);
+        keepers.requestExit();
+        vm.prank(K[0]);
+        vm.expectRevert(CasaKeepers.AlreadyExiting.selector);
+        keepers.requestExit();
+    }
+
+    function test_requestExit_inactiveRefused() public {
+        vm.prank(stranger);
+        vm.expectRevert(abi.encodeWithSelector(CasaKeepers.NotActive.selector, stranger));
+        keepers.requestExit();
+    }
+
+    function test_release_unassignedReverts() public {
+        address[] memory ks = new address[](1);
+        ks[0] = K[0];
+        vm.prank(address(plans));
+        vm.expectRevert(abi.encodeWithSelector(CasaKeepers.NotAssigned.selector, K[0]));
+        keepers.release(ks);
     }
 
     function test_setPlans_onlyOnceByDeployer() public {

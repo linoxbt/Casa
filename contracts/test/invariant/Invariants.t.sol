@@ -69,19 +69,17 @@ contract InvariantsTest is Base {
         for (uint256 i; i < handler.idsLength(); ++i) {
             held += plans.getPlan(handler.ids(i)).feesHeld;
         }
-        uint256 owedPlans = plans.owed(owner);
+        uint256 owedPlans = plans.owed(owner) + plans.forfeited();
         for (uint256 i; i < K.length; ++i) {
             owedPlans += plans.owed(K[i]);
         }
         assertGe(address(plans).balance, held + owedPlans);
 
         uint256 bonds;
-        uint256 owedKeepers = keepers.owed(owner) + keepers.owed(address(handler));
         for (uint256 i; i < K.length; ++i) {
             bonds += keepers.keeperOf(K[i]).bond;
-            owedKeepers += keepers.owed(K[i]);
         }
-        assertGe(address(keepers).balance, bonds + owedKeepers);
+        assertEq(address(keepers).balance, bonds + keepers.burned(), "bonds + burned");
     }
 
     /// Assignment accounting: a keeper is assigned exactly to the plans that aren't terminal.

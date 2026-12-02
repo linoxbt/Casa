@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+pragma solidity 0.8.28;
 
 import {Script, console2} from "forge-std/Script.sol";
 import {VmSafe} from "forge-std/Vm.sol";
@@ -13,11 +13,13 @@ import {CoalmineRegistry} from "../src/CoalmineRegistry.sol";
 ///   → CasaPlans → keepers.setPlans(plans) → deployments/qorechain-diana.json
 /// The deployer needs a registered ML-DSA key and a short, unscoped EVM window.
 ///
-///   forge script script/Deploy.s.sol --rpc-url qorechain_testnet --broadcast --private-key <hex>
+///   DEPLOYER_PRIVATE_KEY=0x… forge script script/Deploy.s.sol --rpc-url qorechain_testnet --broadcast
 /// Optional env: RUNG_PARAMS (default ../tools/coalmine/rung-40.json), MIN_BOND_WEI,
 /// EXIT_DELAY_SEC, MIN_FEE_PER_SHARE_WEI, MIN_HEARTBEAT_SEC.
 contract Deploy is Script {
     function run() external {
+        // Testnet only (CLAUDE.md): qorechain-diana's EVM chain id, or a local anvil for dry runs.
+        require(block.chainid == 9800 || block.chainid == 31337, "Casa deploys to qorechain-diana (9800) only");
         string memory path = vm.envOr("RUNG_PARAMS", string("../tools/coalmine/rung-40.json"));
         string memory json = vm.readFile(path);
         CoalmineRegistry.CurveParams memory c = CoalmineRegistry.CurveParams({
@@ -31,11 +33,19 @@ contract Deploy is Script {
         uint16 bits = uint16(vm.parseJsonUint(json, ".bits"));
 
         uint256 minBond = vm.envOr("MIN_BOND_WEI", uint256(10 ether));
-        uint64 exitDelay = uint64(vm.envOr("EXIT_DELAY_SEC", uint256(1 days)));
+        uint256 exitDelayRaw = vm.envOr("EXIT_DELAY_SEC", uint256(1 days));
+        require(exitDelayRaw <= type(uint64).max, "EXIT_DELAY_SEC too large");
+        uint64 exitDelay = uint64(exitDelayRaw);
         uint256 minFee = vm.envOr("MIN_FEE_PER_SHARE_WEI", uint256(0.5 ether));
-        uint64 minHeartbeat = uint64(vm.envOr("MIN_HEARTBEAT_SEC", uint256(600)));
+        uint256 minHeartbeatRaw = vm.envOr("MIN_HEARTBEAT_SEC", uint256(600));
+        require(minHeartbeatRaw <= type(uint64).max, "MIN_HEARTBEAT_SEC too large");
+        uint64 minHeartbeat = uint64(minHeartbeatRaw);
 
-        vm.startBroadcast();
+        // The key comes from the environment (DEPLOYER_PRIVATE_KEY), never from argv, which other
+        // users on the machine can read in the process list.
+        uint256 pk = vm.envOr("DEPLOYER_PRIVATE_KEY", uint256(0));
+        if (pk != 0) vm.startBroadcast(pk);
+        else vm.startBroadcast();
         CasaKeepers keepers = new CasaKeepers(minBond, exitDelay);
         CoalmineRegistry registry = new CoalmineRegistry();
         (, address rung1) = registry.createRung(c, bits, CoalmineRung.Category.CLASSICAL_BENCHMARK, 2, 600);

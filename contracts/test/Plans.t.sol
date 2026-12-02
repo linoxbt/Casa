@@ -205,10 +205,12 @@ contract PlansTest is Base {
         vm.prank(reporter);
         plans.reportLeak(planId, 4, s[4]);
         assertEq(uint8(_state(planId)), uint8(CasaPlans.State.COMPROMISED)); // check 18
-        assertEq(keepers.owed(reporter), MIN_BOND / 2); // check 19
-        assertEq(keepers.owed(owner), MIN_BOND / 2);
+        // v1.3: the bond is burned (nobody is paid), and the fee pool is forfeited
+        assertEq(keepers.burned(), MIN_BOND); // check 19
+        assertEq(keepers.keeperOf(K[4]).bond, 0);
         assertFalse(keepers.isActive(K[4])); // check 20
-        assertEq(plans.owed(owner), 3 ether, "fees refunded");
+        assertEq(plans.owed(owner), 0, "fees forfeited, not refunded");
+        assertEq(plans.forfeited(), 3 ether);
         assertEq(keepers.keeperOf(K[0]).activeAssignments, 0, "keepers released");
 
         vm.expectRevert(CasaPlans.BadKeepers.selector); // check 21

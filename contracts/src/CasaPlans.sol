@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+pragma solidity 0.8.28;
 
 import {PqcAuth} from "./lib/PqcAuth.sol";
 
@@ -7,7 +7,7 @@ interface ICasaKeepers {
     function isActive(address keeper) external view returns (bool);
     function assign(address[] calldata keepers) external;
     function release(address[] calldata keepers) external;
-    function slash(address keeper, address reporter, address beneficiary) external;
+    function slash(address keeper, address reporter) external;
 }
 
 interface ICoalmineRegistry {
@@ -83,6 +83,7 @@ contract CasaPlans {
         uint256 feesHeld;
         uint256 postedBitmap;
         uint256 leakedBitmap; // v1.2: indices already proven leaked
+        bool cancelledWhilePosting; // v1.3: cancelled after releaseNotBefore (shares may be in calldata)
         bytes32 bundleHash;
         bytes32 outputsCommitment;
         address[] keepers;
@@ -109,6 +110,8 @@ contract CasaPlans {
 
     mapping(bytes32 => Plan) internal _plans;
     mapping(address => uint256) public owed;
+    /// @notice v1.3: fee pools forfeited by compromised plans. Held here forever.
+    uint256 public forfeited;
 
     event PlanCreated(
         bytes32 indexed planId,
@@ -270,6 +273,7 @@ contract CasaPlans {
         if (!ok) revert WrongState(s);
         _ownerAuth(pl, planId, "CANCEL", sig);
         pl.state = State.CANCELLED;
+        if (s == State.TRIGGERED && block.number >= pl.releaseNotBefore) pl.cancelledWhilePosting = true;
         _refund(pl);
         keepersRegistry.release(pl.keepers);
         emit PlanCancelled(planId);
@@ -340,19 +344,22 @@ contract CasaPlans {
 
     /// @notice Anyone holding a valid share that should still be secret can prove the keeper
     /// leaked it. Leak windows:
-    ///  - before release: ACTIVE, PENDING_APPROVAL, or TRIGGERED before releaseNotBefore. The plan
-    ///    becomes COMPROMISED, fees are refunded and keepers released (as in v1.1);
-    ///  - after termination (v1.2): CANCELLED or COMPROMISED, for an index whose share was not
-    ///    posted through postShare. The pre-signed Bitcoin transaction stays valid after a cancel,
-    ///    so the shares still unlock it. The plan becomes (or stays) COMPROMISED. Fees were already
-    ///    refunded and keepers already released, so neither happens again.
+    ///  - before release: ACTIVE, PENDING_APPROVAL, or TRIGGERED before releaseNotBefore;
+    ///  - after a cancel (v1.2), for an index never posted through postShare, but only if the plan
+    ///    was cancelled before posting opened (v1.3). Once posting opens, a keeper's share is in its
+    ///    postShare calldata even when that call reverts or loses a race with the cancel, so it is
+    ///    no longer proof of a leak.
+    /// v1.3: one proven leak per plan (the plan becomes COMPROMISED and further reports are
+    /// refused), the slashed bond is burned, and a plan compromised before release forfeits its
+    /// fee pool. The owner deals the shares and can always fake a leak; these rules make faking
+    /// one cost the owner a fee pool per keeper and earn nobody anything.
     function reportLeak(bytes32 planId, uint8 idx, bytes calldata share) external {
         Plan storage pl = _plan(planId);
         State s = pl.state;
         bool preRelease = s == State.ACTIVE || s == State.PENDING_APPROVAL
             || (s == State.TRIGGERED && block.number < pl.releaseNotBefore);
-        bool afterEnd = s == State.CANCELLED || s == State.COMPROMISED;
-        if (!preRelease && !afterEnd) revert OutsideLeakWindow();
+        bool afterCancel = s == State.CANCELLED && !pl.cancelledWhilePosting;
+        if (!preRelease && !afterCancel) revert OutsideLeakWindow();
         if (idx >= pl.n) revert NotPlanKeeper();
         uint256 bit = 1 << idx;
         if ((pl.postedBitmap | pl.leakedBitmap) & bit != 0) revert AlreadyPublic();
@@ -361,9 +368,9 @@ contract CasaPlans {
         pl.leakedBitmap |= bit;
         pl.state = State.COMPROMISED;
         address keeper = pl.keepers[idx];
-        keepersRegistry.slash(keeper, msg.sender, pl.owner);
+        keepersRegistry.slash(keeper, msg.sender);
         if (preRelease) {
-            _refund(pl);
+            _forfeit(pl);
             keepersRegistry.release(pl.keepers);
         }
         emit LeakProven(planId, idx, keeper, msg.sender);
@@ -427,6 +434,12 @@ contract CasaPlans {
         pl.triggeredAtBlock = uint64(block.number);
         pl.releaseNotBefore = uint64(block.number) + grace;
         emit PlanTriggered(planId, kind, pl.releaseNotBefore);
+    }
+
+    /// @dev v1.3: fees held for a plan compromised before release are forfeited, not refunded.
+    function _forfeit(Plan storage pl) internal {
+        forfeited += pl.feesHeld;
+        pl.feesHeld = 0;
     }
 
     function _refund(Plan storage pl) internal {

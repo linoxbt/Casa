@@ -40,8 +40,9 @@ step("3. forge script --broadcast");
 const forge = join(process.env.HOME!, ".foundry", "bin", "forge");
 const r = spawnSync(
   forge,
-  ["script", "script/Deploy.s.sol", "--rpc-url", cfg.evmRpc, "--broadcast", "--slow", "--private-key", deployer.account.privateKey],
-  { cwd: join(REPO_ROOT, "contracts"), encoding: "utf8", env: { ...process.env, FOUNDRY_DISABLE_NIGHTLY_WARNING: "1" } },
+  ["script", "script/Deploy.s.sol", "--rpc-url", cfg.evmRpc, "--broadcast", "--slow"],
+  // The key goes in the child's environment, not argv (argv is visible in the process list).
+  { cwd: join(REPO_ROOT, "contracts"), encoding: "utf8", env: { ...process.env, FOUNDRY_DISABLE_NIGHTLY_WARNING: "1", DEPLOYER_PRIVATE_KEY: deployer.account.privateKey } },
 );
 const log = `${r.stdout}\n${r.stderr}`.replaceAll(deployer.account.privateKey.slice(2), "<redacted>");
 console.log(log.split("\n").filter((l) => /CasaKeepers|Coalmine|rung|CasaPlans|ONCHAIN|Hash|Contract Address|Error|error|SUCCESS|Paid/.test(l)).join("\n"));
