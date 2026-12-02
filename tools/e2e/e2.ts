@@ -28,7 +28,7 @@ const keepers = startKeepers();
 await new Promise((r) => setTimeout(r, 20_000));
 
 step(`owner creates a PRE_AUTHORIZED plan on rung ${rungId} (demo policy)`);
-const created = cli(["plan", "create", "--keepers", KEEPERS.join(","), "--policy", "preauth", "--triggers", "rung", "--rung", rungId.toString(), "--fee", "1.5", "--demo"]);
+const created = cli(["plan", "create", "--keepers", KEEPERS.join(","), "--policy", "preauth", "--triggers", "rung", "--rung", rungId.toString(), "--fee", process.env.E2E_FEE_QOR ?? "0.3", "--demo"]);
 console.log(created.stdout.trim());
 if (created.status !== 0) throw new Error(created.stderr);
 const planId = /planId (0x[0-9a-f]{64})/.exec(created.stdout)![1] as Hex;
