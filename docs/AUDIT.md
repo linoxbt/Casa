@@ -6,6 +6,7 @@ maps findings to fixes, tests or explanations, as the spec asks (§13.2).
 | Stage | Source | Date | Status |
 |---|---|---|---|
 | Internal pre-audit review | The builder with Claude Code (§1 below) | 2 Dec 2026 | Done |
+| Full-stack audit | Four independent AI reviewers (contracts; crypto and Bitcoin libraries; CLI, keeper and API; web) plus requirements check (§4 below) | 2 Dec 2026 | Done; fixed in v1.3 |
 | QCAI stage 1 | QoreChain AI audit, EVM/Solidity, on `contracts/src` | — | **Not yet run.** The owner runs it in the dashboard; steps are in [audit/README.md](audit/README.md) |
 | QCAI stage 2 | Same, after the stage-1 fixes | — | Not yet run |
 
@@ -56,3 +57,27 @@ reference contracts (spec v1.1) and a pass over the v1.2 code, before QCAI.
 
 *To be filled in from `docs/audit/qcai-stage2-*.md`: confirm each stage-1 fix and list any new
 finding.*
+
+## 4. Full-stack audit, 2 December 2026
+
+Four independent reviewers, given only the code and the specification, reviewed every layer.
+Proof-of-concept tests confirmed the contract findings. Every finding below was fixed and re-tested,
+and the contracts were redeployed as v1.3 (README). This is still not an external audit.
+
+| ID | Finding | Severity | Resolution | Evidence |
+|---|---|---|---|---|
+| S1 | Plan owner could fake leaks (it deals every share) and collect every keeper's bond | Critical | Bond burned, one leak per plan, fee pool forfeited | `test_v13_ownerCannotProfitFromFakeLeaks`; live E3 on v1.3 |
+| B1 | Public Live page showed the successful escape as "0 sats / outputs differ" | Critical | Three-state comparison; read-only server returns real outputs (rebuilt from the bundle and checked) and the execution txid after release | `apps/web/src/screens/Live.tsx`, `apps/cli/src/readonly.ts` |
+| S2 | Honest keeper slashable after a cancel race or a reverted `postShare` | High | `cancelledWhilePosting`; no after-cancel reports once posting opened | `test_v13_cancelRaceDoesNotSlashHonestKeeper` |
+| S3 | Owner CLI signed whatever bytes the RPC returned | High | Message built locally from the on-chain nonce; RPC copy is a cross-check; `pqSign` requires the `CASA:v1:` prefix | `apps/cli/test/owner-message.test.ts`, `packages/qore/test` |
+| B2 | Keeper handlers never retried after an error | High | 30 s reconcile loop, `reported` flag, atomic state, retries with backoff | `apps/keeper/test` |
+| B3 | `casa revoke` reported "revoked" at broadcast | High | Per-outpoint revoke at 2× fee; "revoked" only after confirmation | `apps/cli/src/owner.ts` |
+| B4–B6 | Hosted site token gate when the API is slow; action results discarded; plan id linked as a tx | High | Read-only fallback with retry; results and tx links shown; plan id as text | `apps/web/src/mode.ts`, `screens/Plan.tsx` |
+| S7, B7–B11, B14–B19, S4–S6, S10–S18, M5–M14 | Medium and low findings: exit liability, missing-input and theft handling, exposure false negatives, nonce races, timeouts, path traversal, logs, harbor privacy, error codes, re-seal guard, a11y, contrast, copy, performance | Medium/Low | Fixed; see SPEC_CHANGES §14 and the commit history of 2 December | unit tests: core 30, btc 76, qore 24, keeper 11, cli 33, tools 11; forge 82 |
+
+Not fixed by code, by design (documented in PROTOCOL.md and THREAT_MODEL.md): panic stays allowed
+without the PANIC bit (spec §6.3); `activate()` stays permissionless (spec §6.6); an owner can still
+burn one keeper's bond per plan by faking a leak, at the cost of the fee pool.
+
+Still open, outside the code: QCAI stage 1 and 2 reports (§2–§3), the E2 live run, a public
+repository, and the demo video.

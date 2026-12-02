@@ -450,6 +450,12 @@ and the live testnet on 1 December 2026.
   `tsx scripts/preview-config.ts && node scripts/build-preview.mjs && tsx scripts/check-bundle.ts`.
   Then upload `.preview/out` to Vercel.
 
+- **Preview after the audit (v1.3).** The preview reads the v1.3 deployment, hides the harbor
+  until a plan is released, rebuilds a released plan's outputs from its public bundle (checked
+  against `bundleHash` and `outputsCommitment`), omits keeper acks it can't know, validates
+  exposure input, keeps one event hub per instance, and bakes past `PlanCreated` logs into its
+  config so a cold start scans only newer blocks. The E1 run (v1.2) is shown in the judges' demo.
+
 ## 14. v1.3: fixes from the 2 December audit
 
 An independent review of the deployed v1.2 contracts found two exploitable slashing flaws, plus
