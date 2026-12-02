@@ -1,7 +1,7 @@
 # Casa protocol
 
-This is the protocol as built: the Casa Build Specification v1.1 §5–§7 with the v1.2 amendments in
-[SPEC_CHANGES.md](SPEC_CHANGES.md). Where the two differ, this file and SPEC_CHANGES describe
+This is the protocol as built: the Casa Build Specification v1.1 §5–§7 with the v1.2 and v1.3
+amendments in [SPEC_CHANGES.md](SPEC_CHANGES.md) (v1.3 = the fixes from the 2 December audit). Where the two differ, this file and SPEC_CHANGES describe
 what the code does. Testnet only: QoreChain `qorechain-diana` (EVM chain id 9800) and Bitcoin
 signet.
 
@@ -54,7 +54,9 @@ keeperIx = uint8, 0..4: the order of shares, commitments and envelopes
 ```
 
 The client picks `salt`, so `planId` is known before encryption and is bound into the bundle's AAD.
-`createPlan` recomputes it and rejects a mismatch or a duplicate.
+`createPlan` derives the id on chain from `msg.sender` and `salt`, so nobody can squat another owner's
+id, and it rejects a duplicate. The client checks that the planId in the bundle's AAD is the one
+the contract derives.
 
 ## 5. Bundle
 
@@ -155,7 +157,7 @@ make redirection impossible; this check catches a corrupted or swapped bundle ea
 
 | From | Event | To | Guard |
 |---|---|---|---|
-| — | `createPlan` | ACTIVE | Owner has a proven ML-DSA key; 2 ≤ threshold ≤ n ≤ 5; every keeper active in `CasaKeepers`; `keccak256(bundle) == bundleHash`; fee pool ≥ 0.5 QOR × threshold; heartbeat ≥ the minimum; rung known and not broken (its address is bound into the plan). The CLI also checks each keeper's signed card and on-chain ML-KEM key before sealing |
+| — | `createPlan` | ACTIVE | Owner has a proven ML-DSA key; 2 ≤ threshold ≤ n ≤ 9 (`MAX_KEEPERS`; Casa uses 3 of 5); every keeper active in `CasaKeepers`; `keccak256(bundle) == bundleHash`; fee pool ≥ `minFeePerShare` × threshold (0.1 QOR per share on v1.3); heartbeat ≥ the minimum; rung known and not broken (its address is bound into the plan). The CLI also checks each keeper's signed card and on-chain ML-KEM key before sealing |
 | ACTIVE, PENDING_APPROVAL | `heartbeat` (ML-DSA) | unchanged | HEARTBEAT trigger enabled; resets `lastHeartbeat`. While pending it neither approves nor declines |
 | ACTIVE, PENDING_APPROVAL | `panic` (ML-DSA) | TRIGGERED | Always allowed, no grace |
 | ACTIVE, PENDING_APPROVAL | `triggerByHeartbeat` (anyone) | TRIGGERED | Heartbeat expired; 20-block grace |
@@ -163,10 +165,17 @@ make redirection impossible; this check catches a corrupted or swapped bundle ea
 | PENDING_APPROVAL | `approve` (ML-DSA) | TRIGGERED | No grace |
 | ACTIVE, PENDING_APPROVAL, TRIGGERED | `cancel` (ML-DSA) | CANCELLED | In TRIGGERED only while `sharesPosted < threshold`; unspent fees refunded |
 | TRIGGERED | `postShare` (keeper) | TRIGGERED → RELEASED | `block.number ≥ releaseNotBefore`, commitment matches; RELEASED at the threshold-th share |
-| ACTIVE, PENDING_APPROVAL, TRIGGERED before release; CANCELLED, COMPROMISED | `reportLeak` (anyone) | COMPROMISED | A share that matches a commitment, was not posted through `postShare` and was not already proven. The keeper is slashed: 50% to the reporter, 50% to the owner |
+| ACTIVE, PENDING_APPROVAL, TRIGGERED before release; CANCELLED if cancelled before posting opened | `reportLeak` (anyone) | COMPROMISED | A share that matches a commitment and was not posted through `postShare`. v1.3: one proven leak per plan; the keeper's bond is **burned** (paid to nobody) and, before release, the owner forfeits the fee pool |
 | RELEASED | `reportExecution` | RELEASED | Plan keeper or owner; informational |
 
-CANCELLED, COMPROMISED and RELEASED are terminal and release the keepers' bonds from the plan.
+COMPROMISED and RELEASED are terminal. CANCELLED is terminal for owner and keeper actions, but a
+leak on a plan cancelled before posting opened can still be proven, which moves it to COMPROMISED.
+All three release the keepers from the plan.
+
+**Why a slashed bond is burned (v1.3).** The owner deals the shares, so a "leaked" share can't be
+told apart from one the owner published itself. Paying the reporter or the owner would let an owner
+take keeper bonds. Burning, one leak per plan and the forfeited fee pool mean a faked leak earns
+nothing and costs the owner a fee pool per keeper.
 
 **Policy** (Coalmine trigger only; set at creation, never changed):
 
@@ -177,8 +186,10 @@ CANCELLED, COMPROMISED and RELEASED are terminal and release the keepers' bonds 
 | `PRE_AUTHORIZED` | TRIGGERED with a 20-block grace. The demo policy, labelled as such in the UI |
 
 **Cancel is soft.** After `cancel`, every keeper can still open its envelope, so `threshold`
-colluding keepers could still rebuild K and broadcast the evacuation to the original harbor. They
-stay slashable for it (`reportLeak` covers CANCELLED and COMPROMISED plans). The only real
+colluding keepers could still rebuild K and broadcast the evacuation to the original harbor. If the
+plan was cancelled before posting opened, an unposted share that surfaces is still provable
+(`reportLeak`); after posting opened it isn't, because honest keepers' shares may sit in reverted
+`postShare` calldata. Liability also ends `EXIT_DELAY` after the keeper's last plan ends. The only real
 revocation is `casa revoke`: a Bitcoin transaction that spends every source UTXO with
 `SIGHASH_ALL` to a fresh address, which makes the pre-signed transaction invalid.
 
@@ -195,7 +206,7 @@ puzzle `P = d·G` with a bounty.
    same transaction, marks the rung broken and pays the bounty.
 4. Plans bound to that rung can then be moved by `onRungBroken`, according to their policy.
 
-Rung 1 (`0x5fB6…D873`) and rung 2 (`0x2565…6f4b`, backup) are 40-bit curves generated from the seed
+Rung 1 (`0x4140…B7f6`) and rung 2 (`0xb5D9…e896`, backup) on v1.3 are 40-bit curves generated from the seed
 `casa-coalmine-v1` (`tools/coalmine/rung-40.json`: p = 880668497959, n = 880669177547). A laptop
 solves one in about 3 s with baby-step giant-step: **a classical benchmark, not a quantum result**.
 Neither is activated outside the demo recording.

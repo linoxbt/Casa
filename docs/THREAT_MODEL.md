@@ -36,14 +36,17 @@ along the way can redirect them.
 |---|---|---|---|
 | Quantum attacker | Derives the source private key from the exposed public key | The pre-signed evacuation is released by a non-classical trigger; the harbor key stays hidden until it is spent | After broadcast the evacuation is an ordinary ECDSA transaction: an attacker who already has the key can race it with an RBF double-spend |
 | Classical key thief | Steals the owner's QoreChain ECDSA key | Panic, approve, cancel and heartbeat need an ML-DSA-87 signature verified on chain against a key registered with proof of possession. EVM windows are scoped to `CasaPlans` | None for plan state. The thief can spend the owner's QOR inside an open window, up to its `maxValue` |
-| Malicious keeper | Leaks its share early | One share is useless below the threshold. A leaked share is provable with `reportLeak`: the keeper loses its whole bond (50% to the reporter, 50% to the owner), is deactivated for good, and the plan becomes COMPROMISED | A keeper with no bond left (released from every plan and exited) has no liability |
+| Malicious keeper | Leaks its share early | One share is useless below the threshold. A leaked share is provable with `reportLeak`: the keeper's whole bond is burned (v1.3: paid to nobody), it is deactivated for good, and the plan becomes COMPROMISED | Liability ends `EXIT_DELAY` after the keeper's last plan ends (v1.3: measured from the last release) |
+| Dishonest owner | Fakes a leak to destroy keeper bonds (it deals every share, so it can always produce one) | v1.3: the bond is burned, never paid to the reporter or owner; one proven leak per plan; the owner forfeits the fee pool | The owner can still burn one keeper's bond per plan, at the cost of that plan's fee pool. Cryptographically, a dealer's reveal can't be told apart from a keeper's leak |
 | Colluding keepers (≥ threshold) | Rebuild K off-chain before a trigger | Not preventable cryptographically. Their maximum damage is an early evacuation to the owner's own harbor. Each of them is slashable if any share surfaces | An unwanted early evacuation. Mitigate with a diverse keeper set |
-| Colluding keepers, after cancel | Broadcast a cancelled plan | `reportLeak` covers CANCELLED and COMPROMISED plans (v1.2), so they stay slashable. `casa cancel` prints this warning before signing | Cancel is soft. Only `casa revoke` (a Bitcoin spend of the source UTXOs) makes the pre-signed transaction invalid |
+| Colluding keepers, after cancel | Broadcast a cancelled plan | If the plan was cancelled before posting opened, a surfaced share is still provable (`reportLeak`). `casa cancel` prints the warning, with the harbor, before signing | Cancel is soft. After posting opened, shares are no longer provable leaks (honest shares may sit in reverted `postShare` calldata). Only `casa revoke` (a Bitcoin spend of the source UTXOs, confirmed) makes the pre-signed transaction invalid |
+| Anyone | Slashes an honest keeper whose `postShare` reverted or lost a race with the cancel | v1.3: no after-cancel leak reports once posting opened (`cancelledWhilePosting`) | None |
 | Keeper, relayer or frontend | Redirects the funds | Impossible: each user signature commits to its output (B3). Keepers also check `outputsCommitment` before signing (B4) | None |
 | Trigger forger | Fakes a panic or a rung break | `pqcVerify` against the registered key; `isBroken` requires an on-chain-verified solution; plans bind their rung address at creation, so a rung added later can't affect them; policy gating | Covered by the Foundry suite and the live E4 run (forged, ECDSA-only and replayed signatures all refused) |
-| Front-runner | Copies a Coalmine solution | Commit-reveal binds `d` to the solver and a salt; the claim needs the solver's own ML-DSA signature | None |
+| Front-runner | Copies a Coalmine solution | Commit-reveal binds `d` to the solver and a salt; the claim needs the solver's own ML-DSA signature | Once `d` appears in a reveal that reverts or is delayed, anyone can commit and claim it after `commitDelay`. The rung is broken either way; only the bounty recipient changes |
 | Storage harvester | Records event data now and decrypts it later | Hybrid ML-KEM-1024 + X25519 envelopes and an AES-256-GCM bundle | Plan metadata is public (§6) |
-| Griefer | Front-runs `reportLeak` (the keeper "self-reports") | The keeper still loses at least 50% of its bond | v2: commit-reveal for leak reports |
+| Griefer | Front-runs `reportLeak` (the keeper "self-reports") | v1.3: a self-report gains nothing; the whole bond is burned whoever reports | None |
+| Malicious RPC | Returns different message bytes for the owner to sign (e.g. PANIC instead of HEARTBEAT) | v1.3: the CLI builds the owner message locally from the plan's nonce and refuses if the contract's `ownerMessageFor` differs; `pqSign` refuses anything without the `CASA:v1:` prefix | A malicious RPC can still lie about state (deny service), never obtain a signature over other bytes |
 | Network or keeper outage | Delays a release | Two offline keepers tolerated; rate-limit backoff and fallback Esplora endpoints; executor backoff lets any poster broadcast; the owner can panic again or re-seal | A long outage of three or more keepers |
 | Partial spender | Broadcasts some released pairs to strand the rest | Each pair is independently valid; the keeper checks `outspend` and evacuates the unspent pairs (partial evacuation) | None |
 | Local web attacker | Uses the owner's local API from another site or user | `casa serve` binds 127.0.0.1 only, needs a random bearer token printed once, and every panic, cancel or revoke needs `{ "confirm": true }`. The browser never holds a key; the confirm dialog shows the exact ML-DSA message | Malware on the owner's machine (out of scope, §2) |
@@ -52,17 +55,21 @@ along the way can redirect them.
 
 ## 4. Contract invariants
 
-Foundry invariant tests (`contracts/test/invariant/`, 128 runs × 64 calls) check 1–6. Invariant 7 is
-enforced in `reveal` and covered by unit, fuzz and vector tests.
+Foundry invariant tests (`contracts/test/invariant/`, 128 runs × 64 calls) assert 2, 3 and 6 directly,
+and 4 for panics (each PANIC consumed a nonce). Invariants 1 and 5 and the rest of 4 are enforced by
+the contract's guards and covered by unit, fuzz and revert tests (`Plans.t.sol`, `Fixes.t.sol`,
+`Fuzz.t.sol`). Invariant 7 is enforced in `reveal` and covered by unit, fuzz and vector tests. The
+invariant handler has no Coalmine rung, so PENDING_APPROVAL paths are covered by unit tests only.
 
 1. No share is accepted unless the state is TRIGGERED and `block.number ≥ releaseNotBefore`.
 2. RELEASED implies exactly `threshold` accepted shares, each matching its commitment.
 3. `bundleHash`, `outputsCommitment`, the keepers and the commitments never change after `createPlan`.
 4. Every transition that needs the owner consumed exactly one nonce, with a valid `pqcVerify`.
-5. A slash happens only with a share that matches a commitment, wasn't posted through `postShare` and
-   wasn't already proven, and only in a leak window (before release, or after cancel or compromise).
-6. The contract's QOR balance ≥ the sum of fees held plus amounts owed, and the keepers' contract
-   balance ≥ the sum of bonds.
+5. A slash happens only with a share that matches a commitment and wasn't posted through `postShare`,
+   at most once per plan, and only in a leak window (before release, or after a cancel that came
+   before posting opened). The bond is burned (v1.3).
+6. CasaPlans' QOR balance ≥ fees held + amounts owed + forfeited, and CasaKeepers' balance = the sum
+   of bonds + burned.
 7. `RungBroken` implies `scalarMul(d, G) == P` was checked in the same transaction.
 
 ## 5. Cancellation lifecycle
@@ -89,10 +96,12 @@ The web app and docs never call cancel a revocation.
 - **Soft cancel.** On-chain cancel is soft; revocation is a Bitcoin spend (`casa revoke`).
 - **Classical Coalmine.** The 40-bit Coalmine rung is a classical benchmark, not evidence of quantum
   capability.
-- **Bond size.** `MIN_BOND` is 5 QOR on this deployment (testnet faucet limits; SPEC_CHANGES §9), so
-  the economic deterrent is symbolic.
-- **Keeper liability ends.** A keeper's liability ends when it has exited and withdrawn its bond
-  (`EXIT_DELAY` after its last plan).
+- **Bond size.** `MIN_BOND` is 1 QOR on the v1.3 deployment (5 QOR on v1.2; testnet faucet limits),
+  so the economic deterrent is symbolic.
+- **Keeper liability ends.** A keeper's liability ends when it has exited and withdrawn its bond,
+  `EXIT_DELAY` after the later of its exit request and its last plan ending (v1.3).
+- **Faked leaks.** A plan owner can burn one keeper's bond per plan by publishing a share it dealt,
+  at the cost of that plan's fee pool. Leak reports earn no reward (v1.3).
 
 ## 7. Out of scope
 
