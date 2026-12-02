@@ -81,3 +81,20 @@ burn one keeper's bond per plan by faking a leak, at the cost of the fee pool.
 
 Still open, outside the code: QCAI stage 1 and 2 reports (§2–§3), the E2 live run, a public
 repository, and the demo video.
+
+### Final review (2 December, after the fixes)
+
+Two fresh reviewers re-checked every finding. All original Critical and High findings are closed;
+the deployed bytecode matches the source. They found:
+
+| ID | Finding | Severity | Resolution |
+|---|---|---|---|
+| N1 | Cancel-then-report let an owner burn every keeper bond for free (PoC) | High | Fixed in v1.4: no after-cancel leak window; redeployed; E3/E4 pass on v1.4 |
+| N2 | Anyone can lock a keeper's bond with a plan it never cancels (PoC) | Medium | Documented limitation; v2 keeper opt-in |
+| N3 | After one proven leak, the other keepers aren't slashable for that plan | Low | Documented; they can only force an early evacuation to the owner's harbor |
+| N4 | One-block gap in v1.3's cancel-race guard | Low | Removed with the after-cancel window in v1.4 |
+| N5 | A genuine leak costs the honest owner the fee pool | Low | Documented trade-off |
+| W1–W7 | CSP blocked inlined fonts; UI hard-coded 0.5 QOR fee and 5 QOR bond; "Harbor: not set" on the preview; outputs read back from the tx shown as "unchanged"; demo E1 query 404; stale deploy date; revocation status not shown | Low | Fixed: `font-src data:`, parameters read from chain, "hidden until release", unknown when the source is the tx, demo labels, revocation shown |
+
+No Critical or High issue remains open in the code. Open items are outside the code: QCAI reports,
+the E2 live run, a public repository and the demo video.

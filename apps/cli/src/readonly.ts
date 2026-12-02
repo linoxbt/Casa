@@ -4,7 +4,7 @@
 // The harbor stays private until a plan is RELEASED (then the bundle, and so the harbor, is public).
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { formatEther, type Hex } from "viem";
-import { PlanState, casaKeepersAbi, coalmineRegistryAbi, coalmineRungAbi, type Deployments } from "@casa/core";
+import { PlanState, casaKeepersAbi, casaPlansAbi, coalmineRegistryAbi, coalmineRungAbi, type Deployments } from "@casa/core";
 import { addressToScript, scanAddress } from "@casa/btc";
 import {
   balanceUqor,
@@ -154,6 +154,14 @@ export function createReadOnlyHandler(cfg: PreviewConfig) {
   const isDemo = (planId: string) => demoPlans.has(planId.toLowerCase());
   const ns = d.casaPlans.toLowerCase();
 
+  const params = () => cached(`${ns}:params`, 300_000, async () => {
+    const [minBond, minFeePerShare] = await Promise.all([
+      pub.readContract({ address: d.casaKeepers, abi: casaKeepersAbi, functionName: "minBond" }) as Promise<bigint>,
+      pub.readContract({ address: d.casaPlans, abi: casaPlansAbi, functionName: "minFeePerShare" }) as Promise<bigint>,
+    ]);
+    return { minBondQor: formatEther(minBond), minFeePerShareQor: formatEther(minFeePerShare) };
+  });
+
   const identity = () => cached(`${ns}:identity`, 15_000, async () => {
     const [bal, pq, win] = await Promise.all([
       balanceUqor(cfg.owner.cosmos).catch(() => 0n),
@@ -166,6 +174,7 @@ export function createReadOnlyHandler(cfg: PreviewConfig) {
       role: "owner", name: "main", cosmos: cfg.owner.cosmos, evm: cfg.owner.evm, balance: fmtQor(bal),
       pqc: { registered: pq.registered, matches, possessionProven: pq.possessionProven ?? null }, window: win,
       signetSource: cfg.signet.source, signetHarbor: null, harborHidden: true, readOnly: true,
+      params: await params(),
     };
   });
 

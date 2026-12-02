@@ -30,7 +30,9 @@ contract Deploy is Script {
             gx: vm.parseUint(vm.parseJsonString(json, ".Gx")),
             gy: vm.parseUint(vm.parseJsonString(json, ".Gy"))
         });
-        uint16 bits = uint16(vm.parseJsonUint(json, ".bits"));
+        uint256 bitsRaw = vm.parseJsonUint(json, ".bits");
+        require(bitsRaw <= type(uint16).max, "bits too large");
+        uint16 bits = uint16(bitsRaw);
 
         uint256 minBond = vm.envOr("MIN_BOND_WEI", uint256(10 ether));
         uint256 exitDelayRaw = vm.envOr("EXIT_DELAY_SEC", uint256(1 days));

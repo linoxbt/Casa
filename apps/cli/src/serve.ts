@@ -18,7 +18,7 @@ export const MAX_BODY_BYTES = 64 * 1024;
 export const SECURITY_HEADERS: Record<string, string> = {
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
-  "content-security-policy": "default-src 'self'; connect-src 'self' https://mempool.space; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+  "content-security-policy": "default-src 'self'; connect-src 'self' https://mempool.space; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
   "referrer-policy": "no-referrer",
 };
 

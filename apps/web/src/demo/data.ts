@@ -42,28 +42,28 @@ export const E1 = {
 };
 
 export const E3 = {
-  planId: "0x3883ae35535fc736beb4b153fcd905d076f1a832e91d47cba014c2f9e5dd022a",
+  planId: "0xdd7af6c74417e162db0d6d7c274feeeaa1e2d0b30f29bfb2377f2dd2f5fe13ee",
   leaker: "k5", leakerEvm: "0xef7EFc40EEC89239aEa76348A4155e4886059b13", shareIdx: 4,
   steps: [
-    { t: "1", who: "Owner", chain: "QoreChain", title: "Plan sealed to k1–k5", detail: "A plan with synthetic Bitcoin inputs on the v1.3 contracts: it tests the QoreChain side only and can never be broadcast.", tx: "0x90d16ad3830b50b020cf46be7508364cd835b8f32d0215833a304a4f6c33fbe0" },
+    { t: "1", who: "Owner", chain: "QoreChain", title: "Plan sealed to k1–k5", detail: "A plan with synthetic Bitcoin inputs on the v1.4 contracts: it tests the QoreChain side only and can never be broadcast.", tx: "0x16085809380880678b5112564fc65190bb2d8ceb2cd0c398e78a02a5f9625888" },
     { t: "2", who: "Keeper k5", chain: "Off-chain", title: "k5 leaks its share", detail: "k5 opens its envelope and publishes share #5 (33 bytes) before any trigger: exactly what a dishonest keeper might do." },
-    { t: "3", who: "Anyone", chain: "QoreChain", title: "Leak proven with reportLeak", detail: "The share matches its on-chain commitment, so the leak is provable. Plan → COMPROMISED, k5 deactivated for good, its 1 QOR bond burned (paid to nobody), the 0.3 QOR fee pool forfeited.", tx: "0xa4431d8abc784c2a310d30e204167238c6f208483f3cf03dc17f81ff4ae467ce" },
+    { t: "3", who: "Anyone", chain: "QoreChain", title: "Leak proven with reportLeak", detail: "The share matches its on-chain commitment, so the leak is provable. Plan → COMPROMISED, k5 deactivated for good, its 0.2 QOR bond burned (paid to nobody), the 0.3 QOR fee pool forfeited.", tx: "0x88045edd92969a2d60d20e50db5f26727f0a31b5f532639c944d21a3bba3188d" },
     { t: "4", who: "Anyone", chain: "QoreChain", title: "A second report is refused", detail: "One proven leak per plan: reporting another keeper's share on the compromised plan reverts with OutsideLeakWindow. The owner deals every share, so it could fake leaks; v1.3 makes that earn nothing." },
-    { t: "5", who: "Operator", chain: "QoreChain", title: "Replacement keeper k6 bonded", detail: "k6, with its ML-DSA-87 and ML-KEM-1024 keys already registered, bonds 1 QOR, so five keepers are active again.", tx: "0xe3cb43b0c32f63ca05bde8c410d6cbcce9667dc27cfdea0513175770e69f8719" },
+    { t: "5", who: "Operator", chain: "QoreChain", title: "Replacement keeper k6 bonded", detail: "k6, with its ML-DSA-87 and ML-KEM-1024 keys already registered, bonds 0.2 QOR, so five keepers are active again.", tx: "0xa56af445394e86bf51c1790cbc1f1c02dc7307c669e337ac9de46fc71d3aa493" },
   ] as Step[],
 };
 
 export const E4 = {
-  planId: "0x6c4a490f0d5a43aaa12f5385fabae4421a804df64274070290c9e98e5a06d6a7",
-  createTx: "0xc3c6bf41a35cce0a227a73a87c74741133851b71f1b7e256cde3bab6097530d9",
+  planId: "0x8e4bb114f85020d2f3bb68e9c823ba36fd10b204c612e106e58adabb26aca975",
+  createTx: "0xe55672747fb5cd1fd0aad7c341adb703b5a17050b2436e9f2f1b2bfac39a2e2a",
   attempts: [
     { what: "Panic signed by a random ML-DSA-87 key", who: "Attacker with their own PQ key", result: "BadPqcSignature", refused: true },
     { what: "Panic from the owner's ECDSA account, empty PQ signature", who: "Thief holding the owner's classical key", result: "BadPqcSignature", refused: true },
     { what: "Panic from the owner's ECDSA account, 4,627 zero bytes", who: "Thief holding the owner's classical key", result: "BadPqcSignature", refused: true },
     { what: "Genuine owner panic (simulated with eth_call)", who: "Owner", result: "accepted", refused: false },
-    { what: "Genuine owner CANCEL, ML-DSA-87", who: "Owner", result: "CANCELLED", refused: false, tx: "0xe03aaaffcff3dfd864455a98932392d7fa434066bbce8af80166b22733232c12" },
+    { what: "Genuine owner CANCEL, ML-DSA-87", who: "Owner", result: "CANCELLED", refused: false, tx: "0xf923f0de34b9537c6eb51f33426d840759823b156c50dcda6fbc6eff167b67ca" },
     { what: "The earlier valid panic signature, replayed after CANCEL", who: "Replay attacker", result: "WrongState", refused: true },
-    { what: "Owner withdraws the refunded 0.3 QOR fee pool", who: "Owner", result: "withdrawn", refused: false, tx: "0x59dbb0db507f654aff51c75f1a64bbd2a852c735cc589f07aacc13f86f923cdc" },
+    { what: "Owner withdraws the refunded 0.3 QOR fee pool", who: "Owner", result: "withdrawn", refused: false, tx: "0xb194df9531e72d36ae32c13e77df1710c6a6c0588bcc76bb60231ec7b40d8125" },
   ],
 };
 
@@ -72,7 +72,7 @@ export const KEEPERS = [
   { name: "k2", evm: "0xe9Ff165152564B4A09E8Ca6931d38ED7aFD6580a", status: "active", note: "" },
   { name: "k3", evm: "0xFC186B5B93285aEced989Fb0220fA0d0a3B8326C", status: "active", note: "Posted E1's first share" },
   { name: "k4", evm: "0x7C3fB9A36E1E5999aac8bF94297A0C819019128F", status: "active", note: "" },
-  { name: "k5", evm: "0xef7EFc40EEC89239aEa76348A4155e4886059b13", status: "slashed", note: "Leaked a share in E3 (v1.3): bond burned" },
+  { name: "k5", evm: "0xef7EFc40EEC89239aEa76348A4155e4886059b13", status: "slashed", note: "Leaked a share in E3 (v1.4): bond burned" },
   { name: "k6", evm: "0x2c9AAbd3556EE1b4D72b036757D4dE4210478237", status: "active", note: "Replaced k5 after E3" },
 ];
 
@@ -80,9 +80,9 @@ export const KEEPERS = [
 export const ALL_TXS: { run: string; step: string; chain: string; hash: string; href: string }[] = [
   { run: "Setup", step: "Owner registers its ML-DSA-87 key", chain: "QoreChain", hash: OWNER.pqRegisterTx, href: QX(OWNER.pqRegisterTx) },
   ...E1.steps.filter((s) => s.tx).map((s) => ({ run: "E1 panic escape · v1.2", step: s.title, chain: s.chain, hash: s.tx!, href: s.chain === "Bitcoin signet" ? MS(s.tx!) : QX(s.tx!) })),
-  { run: "E4 forgery · v1.3", step: "Plan created", chain: "QoreChain", hash: E4.createTx, href: QX(E4.createTx) },
-  ...E4.attempts.filter((a) => a.tx).map((a) => ({ run: "E4 forgery · v1.3", step: a.what, chain: "QoreChain", hash: a.tx!, href: QX(a.tx!) })),
-  ...E3.steps.filter((s) => s.tx).map((s) => ({ run: "E3 leak · v1.3", step: s.title, chain: s.chain, hash: s.tx!, href: QX(s.tx!) })),
+  { run: "E4 forgery · v1.4", step: "Plan created", chain: "QoreChain", hash: E4.createTx, href: QX(E4.createTx) },
+  ...E4.attempts.filter((a) => a.tx).map((a) => ({ run: "E4 forgery · v1.4", step: a.what, chain: "QoreChain", hash: a.tx!, href: QX(a.tx!) })),
+  ...E3.steps.filter((s) => s.tx).map((s) => ({ run: "E3 leak · v1.4", step: s.title, chain: s.chain, hash: s.tx!, href: QX(s.tx!) })),
 ].filter((x, i, a) => a.findIndex((y) => y.hash === x.hash && y.step === x.step) === i);
 
 export const CONTRACTS = NETWORK.contracts;

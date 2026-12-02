@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, MEMPOOL, api, post, short, type ActionResult, type Keeper, type PlanSummary, type PlanView, type RevokeResult, type Rung } from "../api";
+import { ApiError, MEMPOOL, api, post, short, type ActionResult, type Keeper, type PlanSummary, type Identity, type PlanView, type RevokeResult, type Rung } from "../api";
 import { Button, Card, ChainLink, ConfirmDialog, Copy, DemoChip, Display, ErrorLine, Field, Panel, Pill, Steps, Sub, inputCls, type Tone } from "../components/ui";
 import { go, href } from "../router";
 import { READ_ONLY_NOTE, useReadOnly } from "../mode";
@@ -101,7 +101,9 @@ function CreatePlanForm({ onCreated, prefill }: { onCreated: (id: string) => voi
   const [heartbeat, setHeartbeat] = useState(604800);
   const [rungId, setRungId] = useState("1");
   const [fee, setFee] = useState("1.5");
-  const minFee = 0.5 * threshold;
+  const identity = useQuery({ queryKey: ["identity"], queryFn: () => api<Identity>("/api/identity") });
+  const perShare = Number(identity.data?.params?.minFeePerShareQor ?? "0.1");
+  const minFee = Math.round(perShare * threshold * 1e6) / 1e6;
   const create = useMutation({
     // A plan is labelled demo only when the owner ticks the box (older servers read demoLabel).
     mutationFn: () => post<{ planId: string }>("/api/plans", { keepers: selected, threshold, policy, triggers, heartbeatSeconds: heartbeat, rungId, feeQor: fee, ...(demo ? { demo: true, demoLabel: true } : {}) }),
@@ -169,7 +171,7 @@ function CreatePlanForm({ onCreated, prefill }: { onCreated: (id: string) => voi
               </select>
             </Field>
           )}
-          <Field label="Keeper fee pool (QOR)" hint={`At least ${minFee} QOR, 0.5 per share. Unspent fees come back to you.`}>
+          <Field label="Keeper fee pool (QOR)" hint={`At least ${minFee} QOR, ${perShare} per share (read from CasaPlans). Unspent fees come back to you.`}>
             <input className={inputCls} value={fee} onChange={(e) => setFee(e.target.value)} inputMode="decimal" />
           </Field>
           <label className="flex items-start gap-3 text-[13px] text-text">
@@ -330,6 +332,11 @@ function PlanDetail({ planId }: { planId: string }) {
         </ul>
         <Panel className="mt-3"><div className="text-[12px] text-muted">outputsCommitment</div><div className="mt-0.5 break-all font-mono text-[11px] text-text/80">{p.outputsCommitment}</div></Panel>
         {p.execution.txid && <p className="mt-3 text-[13px] text-muted">Executed <ChainLink value={p.execution.txid} kind="tx" chain="btc" /> · {p.execution.confirmations} confirmation(s)</p>}
+        {p.revocation?.txid && (
+          <p className="mt-3 text-[13px] text-muted">
+            Revocation <ChainLink value={p.revocation.txid} kind="tx" chain="btc" /> · {p.revocation.confirmedAt ? <span className="text-brass">confirmed: the pre-signed escape is now invalid</span> : <span>broadcast, not final until it confirms</span>}
+          </p>
+        )}
       </Card>
 
       <Card title="Sign" right={<span className="text-[12px] text-dim">ML-DSA-87, in the local casa process</span>}>

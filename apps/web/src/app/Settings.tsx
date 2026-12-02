@@ -23,7 +23,7 @@ export function Settings({ identity, readOnly, connected }: { identity?: Identit
               <Row k="Balance"><span className="font-mono text-[12px] text-text">{identity.balance}</span></Row>
               <Row k="EVM window"><span className="font-mono text-[12px] text-text">{identity.window?.live ? `${Number(identity.window.remainingBlocks).toLocaleString()} blocks · ${identity.window.remainingTxs} tx` : "closed"}</span></Row>
               <Row k="Signet source">{identity.signetSource ? <ChainLink value={identity.signetSource} kind="address" chain="btc" n={6} /> : <span className="text-ink/60">not set</span>}</Row>
-              <Row k="Signet harbor">{identity.signetHarbor ? <ChainLink value={identity.signetHarbor} kind="address" chain="btc" n={6} /> : <span className="text-ink/60">not set</span>}</Row>
+              <Row k="Signet harbor">{identity.signetHarbor ? <ChainLink value={identity.signetHarbor} kind="address" chain="btc" n={6} /> : <span className="text-ink/60">{identity.harborHidden ? "hidden until release" : "not set"}</span>}</Row>
             </ul>
           ) : <p className="breathe text-[13px] text-muted">Loading…</p>}
         </Card>

@@ -47,6 +47,10 @@ export interface Identity {
   pqc: { registered: boolean; matches: boolean } | null;
   window: { live: boolean; remainingBlocks: string; remainingTxs: string } | null;
   signetSource: string | null; signetHarbor: string | null;
+  /** The read-only preview hides the harbor until a plan is released. */
+  harborHidden?: boolean;
+  /** Deployed protocol parameters (QOR). */
+  params?: { minBondQor: string; minFeePerShareQor: string };
 }
 export interface Exposure {
   address: string; type: string; status: "exposed" | "hidden_until_spent";
@@ -60,7 +64,11 @@ export interface PlanView {
   sharesPosted: number; releaseNotBefore: string; lastHeartbeat: number; heartbeatPeriod: number;
   feePool: string; feePerShare: string; rungId: string; outputs: { value: string; address: string }[];
   harbor: string | null; source: string | null; outputsCommitment: string;
-  execution: { txid: string | null; confirmations: number; link?: string }; demo: boolean; link: string | null;
+  execution: { txid: string | null; confirmations: number; link?: string; alreadyMoved?: boolean }; demo: boolean; link: string | null;
+  /** Read-only preview: "bundle" when rebuilt from the released bundle, "btc-tx" when read back from the tx. */
+  outputsSource?: "bundle" | "btc-tx" | string;
+  /** Local server only: the owner's revocation of this plan, if any. */
+  revocation?: { txid: string; confirmedAt?: string; link?: string } | null;
 }
 /** Result of an owner action (panic, approve, cancel, heartbeat). */
 export interface ActionResult { txHash?: string; messageHex?: string; signatureBytes?: number; link?: string }

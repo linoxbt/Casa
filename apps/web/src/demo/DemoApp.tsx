@@ -61,7 +61,7 @@ function useEvac() {
 function Overview() {
   const runs = [
     { page: "escape" as DemoPage, id: "E1", title: "Panic escape", line: "An exposed signet coin moved to a fresh harbor after an ML-DSA-87 panic and three keeper shares.", stat: "10,000 sats", statLabel: "confirmed at the harbor", dark: true },
-    { page: "leak" as DemoPage, id: "E3", title: "Leaking keeper slashed", line: "A keeper published its share early. One transaction proved it, compromised the plan and burned its bond.", stat: "1 → 0 QOR", statLabel: "keeper bond burned, paid to nobody" },
+    { page: "leak" as DemoPage, id: "E3", title: "Leaking keeper slashed", line: "A keeper published its share early. One transaction proved it, compromised the plan and burned its bond.", stat: "0.2 → 0 QOR", statLabel: "keeper bond burned, paid to nobody" },
     { page: "forgery" as DemoPage, id: "E4", title: "Forged panics refused", line: "Random post-quantum keys, classical-only signatures and replays all bounced off the contract.", stat: "4 refused", statLabel: "forged or replayed actions" },
   ];
   return (
@@ -184,7 +184,7 @@ function Escape() {
       <section className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <TwoTone as="h1" a="A real escape, step by step." b="From panic to harbor, on two chains." className={H} />
-          <div className="mt-4 flex flex-wrap items-center gap-3"><Pass /><span className="font-mono text-[12px] text-ink/60">plan {short(E1.planId, 6)}</span><LiveState planId={E1.planId} /></div>
+          <div className="mt-4 flex flex-wrap items-center gap-3"><Pass /><span className="font-mono text-[12px] text-ink/60">plan {short(E1.planId, 6)}</span><span className="text-[12px] text-ink/60">ran on the v1.2 contracts</span></div>
         </div>
         <button type="button" onClick={start} disabled={playing} className="inline-flex items-center gap-3 rounded-full bg-ink py-1.5 pl-5 pr-1.5 text-[15px] font-medium text-white transition hover:bg-black disabled:opacity-60">
           {playing ? "Replaying…" : "Replay the escape"}<span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-ink"><Play className="h-4 w-4" /></span>
@@ -276,7 +276,7 @@ function Leak() {
         <div className="space-y-4 lg:sticky lg:top-[92px] lg:self-start">
           <div className="rounded-2xl bg-panel p-6">
             <div className="flex items-start justify-between"><span className="text-[17px] font-medium text-ink">k5's bond</span><a href={QA(E3.leakerEvm)} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-ink/60 underline decoration-ink/15 underline-offset-4">{short(E3.leakerEvm, 4)}</a></div>
-            <div className="mt-5 flex items-baseline gap-4 font-display font-medium tracking-[-0.04em]"><span className="text-[44px] text-ink/45 line-through decoration-2">1</span><span className="text-[88px] leading-none text-ink">0</span><span className="text-[19px] text-ink/60">QOR</span></div>
+            <div className="mt-5 flex items-baseline gap-4 font-display font-medium tracking-[-0.04em]"><span className="text-[44px] text-ink/45 line-through decoration-2">0.2</span><span className="text-[88px] leading-none text-ink">0</span><span className="text-[19px] text-ink/60">QOR</span></div>
             <Ruler n={60} className="mt-5 text-ink" />
             <ul className="mt-5 space-y-2 text-[14px]">
               <li className="flex justify-between"><span className="text-ink/60">Plan</span><span className="font-medium text-danger">COMPROMISED</span></li>
@@ -342,7 +342,7 @@ function Txs() {
         </ul>
       </div>
       <section>
-        <TwoTone a="The contracts." b="Deployed 1 December 2026." className="text-[26px] leading-tight md:text-[33px]" />
+        <TwoTone a="The contracts." b="v1.4, deployed 2 December 2026 after the audit." className="text-[26px] leading-tight md:text-[33px]" />
         <div className="mt-6 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {CONTRACTS.map((c) => (
             <a key={c.address} href={QA(c.address)} target="_blank" rel="noreferrer" className="lift rounded-2xl border border-edge bg-card p-5">
@@ -381,7 +381,7 @@ function Keepers() {
           </a>
         ))}
       </div>
-      <p className="text-[13px] text-ink/60">Each keeper bonds 1 QOR on the v1.3 contracts (5 QOR on v1.2) and registers an ML-DSA-87 key and an ML-KEM-1024 key on QoreChain. Any three of a plan's five can release it; none can change where the coins go.</p>
+      <p className="text-[13px] text-ink/60">Each keeper bonds 0.2 QOR on the v1.4 contracts (5 QOR on v1.2) and registers an ML-DSA-87 key and an ML-KEM-1024 key on QoreChain. Any three of a plan's five can release it; none can change where the coins go.</p>
     </div>
   );
 }
@@ -403,7 +403,7 @@ export function DemoApp({ page }: { page: DemoPage }) {
       banner={
         <div className="flex flex-wrap items-center gap-3 rounded-panel bg-night px-4 py-3 text-[12px] text-white">
           <span className="rounded-full bg-gold px-2.5 py-0.5 text-[11px] font-semibold text-ink">DEMO</span>
-          <span className="text-white/70">Real transactions from 2 December 2026 on qorechain-diana and Bitcoin signet: E1 on the v1.2 contracts, E3 and E4 on v1.3 after the audit fixes. Click any hash to verify it.</span>
+          <span className="text-white/70">Real transactions from 2 December 2026 on qorechain-diana and Bitcoin signet: E1 on the v1.2 contracts, E3 and E4 on v1.4 after the audit fixes. Click any hash to verify it.</span>
         </div>
       }
       sidebarCard={

@@ -34,7 +34,7 @@ writeFileSync(join(out, "vercel.json"), JSON.stringify({
     { key: "x-content-type-options", value: "nosniff" },
     { key: "referrer-policy", value: "no-referrer" },
     { key: "x-frame-options", value: "DENY" },
-    { key: "content-security-policy", value: "default-src 'self'; connect-src 'self' https://mempool.space; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'" },
+    { key: "content-security-policy", value: "default-src 'self'; connect-src 'self' https://mempool.space; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'" },
   ] }],
 }, null, 2));
 console.log(`built: api/index.mjs ${(statSync(join(out, "api", "index.mjs")).size / 1e6).toFixed(2)} MB`);

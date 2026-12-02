@@ -927,11 +927,6 @@ export const casaPlansAbi = [
             "internalType": "uint256"
           },
           {
-            "name": "cancelledWhilePosting",
-            "type": "bool",
-            "internalType": "bool"
-          },
-          {
             "name": "bundleHash",
             "type": "bytes32",
             "internalType": "bytes32"

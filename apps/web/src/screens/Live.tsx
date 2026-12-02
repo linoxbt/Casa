@@ -53,7 +53,7 @@ export function Live({ events, planId }: { events: FeedEvent[]; planId: string |
   const planned = plan.data?.outputs ?? [];
   const outputs: "checking" | "unknown" | "same" | "differ" =
     !tx.data || !plan.data ? (tx.isError || plan.isError ? "unknown" : "checking")
-    : planned.length === 0 ? "unknown"
+    : planned.length === 0 || plan.data?.outputsSource === "btc-tx" ? "unknown"
     : planned.every((o, i) => tx.data!.vout[i]?.scriptpubkey_address === o.address && String(tx.data!.vout[i]?.value) === String(o.value)) ? "same" : "differ";
   const confirmations = tx.data?.status.confirmed && tip.data ? Number(tip.data) - (tx.data.status.block_height ?? 0) + 1 : 0;
   // Sats at the harbor: read from the broadcast tx (outputs to the planned addresses, or to the plan's

@@ -165,17 +165,16 @@ make redirection impossible; this check catches a corrupted or swapped bundle ea
 | PENDING_APPROVAL | `approve` (ML-DSA) | TRIGGERED | No grace |
 | ACTIVE, PENDING_APPROVAL, TRIGGERED | `cancel` (ML-DSA) | CANCELLED | In TRIGGERED only while `sharesPosted < threshold`; unspent fees refunded |
 | TRIGGERED | `postShare` (keeper) | TRIGGERED → RELEASED | `block.number ≥ releaseNotBefore`, commitment matches; RELEASED at the threshold-th share |
-| ACTIVE, PENDING_APPROVAL, TRIGGERED before release; CANCELLED if cancelled before posting opened | `reportLeak` (anyone) | COMPROMISED | A share that matches a commitment and was not posted through `postShare`. v1.3: one proven leak per plan; the keeper's bond is **burned** (paid to nobody) and, before release, the owner forfeits the fee pool |
+| ACTIVE, PENDING_APPROVAL, TRIGGERED before release | `reportLeak` (anyone) | COMPROMISED | A share that matches a commitment and was not posted through `postShare`. One proven leak per plan; the keeper's bond is **burned** (paid to nobody), the owner forfeits the fee pool, and the keepers are released |
 | RELEASED | `reportExecution` | RELEASED | Plan keeper or owner; informational |
 
-COMPROMISED and RELEASED are terminal. CANCELLED is terminal for owner and keeper actions, but a
-leak on a plan cancelled before posting opened can still be proven, which moves it to COMPROMISED.
-All three release the keepers from the plan.
+CANCELLED, COMPROMISED and RELEASED are terminal and release the keepers from the plan.
 
 **Why a slashed bond is burned (v1.3).** The owner deals the shares, so a "leaked" share can't be
 told apart from one the owner published itself. Paying the reporter or the owner would let an owner
 take keeper bonds. Burning, one leak per plan and the forfeited fee pool mean a faked leak earns
-nothing and costs the owner a fee pool per keeper.
+nothing and costs the owner a fee pool per keeper. v1.4 removes the after-cancel leak window: a
+cancel refunds the fee pool, so a report after it would have let the owner burn bonds for free.
 
 **Policy** (Coalmine trigger only; set at creation, never changed):
 
@@ -186,10 +185,9 @@ nothing and costs the owner a fee pool per keeper.
 | `PRE_AUTHORIZED` | TRIGGERED with a 20-block grace. The demo policy, labelled as such in the UI |
 
 **Cancel is soft.** After `cancel`, every keeper can still open its envelope, so `threshold`
-colluding keepers could still rebuild K and broadcast the evacuation to the original harbor. If the
-plan was cancelled before posting opened, an unposted share that surfaces is still provable
-(`reportLeak`); after posting opened it isn't, because honest keepers' shares may sit in reverted
-`postShare` calldata. Liability also ends `EXIT_DELAY` after the keeper's last plan ends. The only real
+colluding keepers could still rebuild K and broadcast the evacuation to the original harbor, and
+they are not slashable for it (v1.4: leaks are provable only before release). They can't redirect
+the coins, only move them early to the owner's own harbor. The only real
 revocation is `casa revoke`: a Bitcoin transaction that spends every source UTXO with
 `SIGHASH_ALL` to a fresh address, which makes the pre-signed transaction invalid.
 

@@ -83,7 +83,6 @@ contract CasaPlans {
         uint256 feesHeld;
         uint256 postedBitmap;
         uint256 leakedBitmap; // v1.2: indices already proven leaked
-        bool cancelledWhilePosting; // v1.3: cancelled after releaseNotBefore (shares may be in calldata)
         bytes32 bundleHash;
         bytes32 outputsCommitment;
         address[] keepers;
@@ -273,7 +272,6 @@ contract CasaPlans {
         if (!ok) revert WrongState(s);
         _ownerAuth(pl, planId, "CANCEL", sig);
         pl.state = State.CANCELLED;
-        if (s == State.TRIGGERED && block.number >= pl.releaseNotBefore) pl.cancelledWhilePosting = true;
         _refund(pl);
         keepersRegistry.release(pl.keepers);
         emit PlanCancelled(planId);
@@ -343,23 +341,19 @@ contract CasaPlans {
     }
 
     /// @notice Anyone holding a valid share that should still be secret can prove the keeper
-    /// leaked it. Leak windows:
-    ///  - before release: ACTIVE, PENDING_APPROVAL, or TRIGGERED before releaseNotBefore;
-    ///  - after a cancel (v1.2), for an index never posted through postShare, but only if the plan
-    ///    was cancelled before posting opened (v1.3). Once posting opens, a keeper's share is in its
-    ///    postShare calldata even when that call reverts or loses a race with the cancel, so it is
-    ///    no longer proof of a leak.
-    /// v1.3: one proven leak per plan (the plan becomes COMPROMISED and further reports are
-    /// refused), the slashed bond is burned, and a plan compromised before release forfeits its
-    /// fee pool. The owner deals the shares and can always fake a leak; these rules make faking
-    /// one cost the owner a fee pool per keeper and earn nobody anything.
+    /// leaked it, while the plan is ACTIVE, PENDING_APPROVAL, or TRIGGERED before
+    /// releaseNotBefore. The plan becomes COMPROMISED (one proven leak per plan), the keeper's bond
+    /// is burned, the owner forfeits the fee pool, and the keepers are released.
+    /// v1.4: no after-cancel window. The owner deals every share, so after a cancel (fees already
+    /// refunded) it could burn keeper bonds for free; and once posting opens, honest shares sit in
+    /// postShare calldata. After a cancel, only spending the source UTXOs (`casa revoke`) protects
+    /// the owner.
     function reportLeak(bytes32 planId, uint8 idx, bytes calldata share) external {
         Plan storage pl = _plan(planId);
         State s = pl.state;
         bool preRelease = s == State.ACTIVE || s == State.PENDING_APPROVAL
             || (s == State.TRIGGERED && block.number < pl.releaseNotBefore);
-        bool afterCancel = s == State.CANCELLED && !pl.cancelledWhilePosting;
-        if (!preRelease && !afterCancel) revert OutsideLeakWindow();
+        if (!preRelease) revert OutsideLeakWindow();
         if (idx >= pl.n) revert NotPlanKeeper();
         uint256 bit = 1 << idx;
         if ((pl.postedBitmap | pl.leakedBitmap) & bit != 0) revert AlreadyPublic();
@@ -369,10 +363,8 @@ contract CasaPlans {
         pl.state = State.COMPROMISED;
         address keeper = pl.keepers[idx];
         keepersRegistry.slash(keeper, msg.sender);
-        if (preRelease) {
-            _forfeit(pl);
-            keepersRegistry.release(pl.keepers);
-        }
+        _forfeit(pl);
+        keepersRegistry.release(pl.keepers);
         emit LeakProven(planId, idx, keeper, msg.sender);
     }
 

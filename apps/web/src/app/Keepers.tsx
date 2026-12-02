@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { api, type Keeper } from "../api";
+import { api, type Identity, type Keeper } from "../api";
 import { Card, ChainLink, Display, ErrorLine, KV, Pill, Sub } from "../components/ui";
 
 export function Keepers() {
+  const identity = useQuery({ queryKey: ["identity"], queryFn: () => api<Identity>("/api/identity") });
   const q = useQuery({ queryKey: ["keepers"], queryFn: () => api<Keeper[]>("/api/keepers"), refetchInterval: 30_000 });
   const ks = q.data ?? [];
   const active = ks.filter((k) => k.active && !k.slashed).length;
@@ -13,7 +14,7 @@ export function Keepers() {
           <Display>Five keepers.<br /><span className="text-ink/45">None of them alone.</span></Display>
           <Sub className="max-w-lg">Each keeper bonds QOR, publishes a signed card and an ML-KEM-1024 key. Any three can open a released plan. None can change where the coins go.</Sub>
         </div>
-        <KV items={[["Active", `${active} of ${ks.length || "—"}`], ["Minimum bond", "5 QOR"], ["Envelope", "ML-KEM-1024"]]} />
+        <KV items={[["Active", `${active} of ${ks.length || "—"}`], ["Minimum bond", identity.data?.params ? `${identity.data.params.minBondQor} QOR` : "—"], ["Envelope", "ML-KEM-1024"]]} />
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

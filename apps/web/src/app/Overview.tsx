@@ -73,7 +73,7 @@ export function Overview({ identity, events }: { identity?: Identity; events: Fe
               <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">Owner</span><span className="flex items-center gap-2"><ChainLink value={identity.evm} kind="address" n={4} /><Copy value={identity.evm} /></span></li>
               <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">Balance</span><span className="font-mono text-[12px] text-text">{identity.balance}</span></li>
               <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">EVM window</span><span className="font-mono text-[12px] text-text">{identity.window?.live ? `${Number(identity.window.remainingBlocks).toLocaleString()} blocks` : "closed"}</span></li>
-              <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">Harbor</span>{identity.signetHarbor ? <ChainLink value={identity.signetHarbor} kind="address" chain="btc" n={6} /> : <span className="text-ink/60">not set</span>}</li>
+              <li className="flex items-center justify-between gap-3 py-3"><span className="text-ink/60">Harbor</span>{identity.signetHarbor ? <ChainLink value={identity.signetHarbor} kind="address" chain="btc" n={6} /> : <span className="text-ink/60">{identity.harborHidden ? "hidden until release" : "not set"}</span>}</li>
             </ul>
           ) : <p className="breathe text-[13px] text-muted">Loading identity…</p>}
           <a href={href("settings")} className="mt-3 inline-flex items-center gap-2 text-[12px] text-ink/60 hover:text-text">All details <Arrow /></a>

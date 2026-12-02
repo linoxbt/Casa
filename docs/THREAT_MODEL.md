@@ -37,10 +37,11 @@ along the way can redirect them.
 | Quantum attacker | Derives the source private key from the exposed public key | The pre-signed evacuation is released by a non-classical trigger; the harbor key stays hidden until it is spent | After broadcast the evacuation is an ordinary ECDSA transaction: an attacker who already has the key can race it with an RBF double-spend |
 | Classical key thief | Steals the owner's QoreChain ECDSA key | Panic, approve, cancel and heartbeat need an ML-DSA-87 signature verified on chain against a key registered with proof of possession. EVM windows are scoped to `CasaPlans` | None for plan state. The thief can spend the owner's QOR inside an open window, up to its `maxValue` |
 | Malicious keeper | Leaks its share early | One share is useless below the threshold. A leaked share is provable with `reportLeak`: the keeper's whole bond is burned (v1.3: paid to nobody), it is deactivated for good, and the plan becomes COMPROMISED | Liability ends `EXIT_DELAY` after the keeper's last plan ends (v1.3: measured from the last release) |
-| Dishonest owner | Fakes a leak to destroy keeper bonds (it deals every share, so it can always produce one) | v1.3: the bond is burned, never paid to the reporter or owner; one proven leak per plan; the owner forfeits the fee pool | The owner can still burn one keeper's bond per plan, at the cost of that plan's fee pool. Cryptographically, a dealer's reveal can't be told apart from a keeper's leak |
+| Dishonest owner | Fakes a leak to destroy keeper bonds (it deals every share, so it can always produce one) | v1.3: the bond is burned, never paid to the reporter or owner; one proven leak per plan; the owner forfeits the fee pool. v1.4: no leak reports after a cancel (which refunds the fee pool), so faking one always costs the fee pool | The owner can still burn one keeper's bond per plan, at the cost of that plan's fee pool. Cryptographically, a dealer's reveal can't be told apart from a keeper's leak |
 | Colluding keepers (≥ threshold) | Rebuild K off-chain before a trigger | Not preventable cryptographically. Their maximum damage is an early evacuation to the owner's own harbor. Each of them is slashable if any share surfaces | An unwanted early evacuation. Mitigate with a diverse keeper set |
-| Colluding keepers, after cancel | Broadcast a cancelled plan | If the plan was cancelled before posting opened, a surfaced share is still provable (`reportLeak`). `casa cancel` prints the warning, with the harbor, before signing | Cancel is soft. After posting opened, shares are no longer provable leaks (honest shares may sit in reverted `postShare` calldata). Only `casa revoke` (a Bitcoin spend of the source UTXOs, confirmed) makes the pre-signed transaction invalid |
-| Anyone | Slashes an honest keeper whose `postShare` reverted or lost a race with the cancel | v1.3: no after-cancel leak reports once posting opened (`cancelledWhilePosting`) | None |
+| Colluding keepers, after cancel | Broadcast a cancelled plan | `casa cancel` prints the warning, with the harbor, before signing. They can only move the coins early to the owner's own harbor | Cancel is soft and, since v1.4, keepers aren't slashable after it. Only `casa revoke` (a Bitcoin spend of the source UTXOs, confirmed) makes the pre-signed transaction invalid |
+| Colluding keepers, after a proven leak | Free the others by reporting one share, then rebuild K openly | The plan is COMPROMISED; the owner re-seals with a new key and keeper set | Like a cancel: they can only force an early evacuation to the owner's harbor; revoke to stop it |
+| Anyone | Slashes an honest keeper whose `postShare` reverted or lost a race with the cancel | v1.4: no leak reports after a cancel at all | None |
 | Keeper, relayer or frontend | Redirects the funds | Impossible: each user signature commits to its output (B3). Keepers also check `outputsCommitment` before signing (B4) | None |
 | Trigger forger | Fakes a panic or a rung break | `pqcVerify` against the registered key; `isBroken` requires an on-chain-verified solution; plans bind their rung address at creation, so a rung added later can't affect them; policy gating | Covered by the Foundry suite and the live E4 run (forged, ECDSA-only and replayed signatures all refused) |
 | Front-runner | Copies a Coalmine solution | Commit-reveal binds `d` to the solver and a salt; the claim needs the solver's own ML-DSA signature | Once `d` appears in a reveal that reverts or is delayed, anyone can commit and claim it after `commitDelay`. The rung is broken either way; only the bounty recipient changes |
@@ -66,8 +67,7 @@ invariant handler has no Coalmine rung, so PENDING_APPROVAL paths are covered by
 3. `bundleHash`, `outputsCommitment`, the keepers and the commitments never change after `createPlan`.
 4. Every transition that needs the owner consumed exactly one nonce, with a valid `pqcVerify`.
 5. A slash happens only with a share that matches a commitment and wasn't posted through `postShare`,
-   at most once per plan, and only in a leak window (before release, or after a cancel that came
-   before posting opened). The bond is burned (v1.3).
+   at most once per plan, and only before release (v1.4). The bond is burned (v1.3).
 6. CasaPlans' QOR balance ≥ fees held + amounts owed + forfeited, and CasaKeepers' balance = the sum
    of bonds + burned.
 7. `RungBroken` implies `scalarMul(d, G) == P` was checked in the same transaction.
@@ -102,6 +102,10 @@ The web app and docs never call cancel a revocation.
   `EXIT_DELAY` after the later of its exit request and its last plan ending (v1.3).
 - **Faked leaks.** A plan owner can burn one keeper's bond per plan by publishing a share it dealt,
   at the cost of that plan's fee pool. Leak reports earn no reward (v1.3).
+- **Unconsented assignment.** Anyone can create a plan naming any active keeper and never cancel it,
+  which keeps that keeper assigned and its bond locked (`withdrawBond` needs zero assignments). The
+  cost is a fee pool, refunded on cancel. A keeper's only exit today is losing its bond. v2: keepers
+  opt in to plans, or may resign after a time limit.
 
 ## 7. Out of scope
 

@@ -53,29 +53,34 @@ contract FixesTest is Base {
 
     // ---------------- Fix 2: liability after cancel ----------------
 
-    function test_fix2_leakAfterCancelIsSlashed() public {
+    /// v1.4 (N1): no after-cancel window. A cancel refunds the fee pool; if a report were still
+    /// accepted, the owner (who deals every share) could burn every keeper's bond for free.
+    function test_v14_noLeakReportsAfterCancel() public {
         (bytes32 planId, bytes[] memory s) = _create("c", CasaPlans.Policy.MONITOR, 1);
-        (bytes32 other,) = _create("other", CasaPlans.Policy.MONITOR, 1);
         bytes memory sig = _ownerSig("CANCEL", planId);
         plans.cancel(planId, sig);
-        assertEq(keepers.keeperOf(K[3]).activeAssignments, 1, "still assigned to the other plan");
-        uint256 refunded = plans.owed(owner);
+        for (uint8 i; i < 5; ++i) {
+            vm.prank(owner);
+            vm.expectRevert(CasaPlans.OutsideLeakWindow.selector);
+            plans.reportLeak(planId, i, s[i]);
+        }
+        assertEq(keepers.burned(), 0);
+    }
 
-        // K[3]'s share of the cancelled plan still unlocks the pre-signed tx. It surfaces later.
-        vm.prank(reporter);
-        plans.reportLeak(planId, 3, s[3]);
-        assertEq(uint8(_state(planId)), uint8(CasaPlans.State.COMPROMISED));
-        assertEq(keepers.burned(), MIN_BOND, "v1.3: bond burned, nobody paid");
-        assertFalse(keepers.isActive(K[3]));
-        assertEq(plans.owed(owner), refunded, "no second refund");
-        assertEq(keepers.keeperOf(K[3]).activeAssignments, 1, "no second release");
-        assertEq(keepers.keeperOf(K[0]).activeAssignments, 1);
-        assertEq(uint8(_state(other)), uint8(CasaPlans.State.ACTIVE));
-
-        // v1.3: one proven leak per plan; the compromised plan refuses further reports
-        vm.expectRevert(CasaPlans.OutsideLeakWindow.selector);
-        plans.reportLeak(planId, 1, s[1]);
-        assertTrue(keepers.isActive(K[1]));
+    /// v1.4 (N1 PoC from the final review): one plan per keeper, cancel each, then report the
+    /// owner's own dealt shares. Must burn nothing.
+    function test_v14_freeGriefRefused() public {
+        for (uint8 i; i < 5; ++i) {
+            string memory tag = string(abi.encodePacked("grief", i));
+            (bytes32 planId, bytes[] memory s) = _create(tag, CasaPlans.Policy.MONITOR, 1);
+            bytes memory sig = _ownerSig("CANCEL", planId);
+            plans.cancel(planId, sig);
+            vm.prank(owner);
+            vm.expectRevert(CasaPlans.OutsideLeakWindow.selector);
+            plans.reportLeak(planId, i, s[i]);
+        }
+        assertEq(keepers.burned(), 0);
+        for (uint8 i; i < 5; ++i) assertTrue(keepers.isActive(K[i]));
     }
 
     function test_fix2_sharesPostedBeforeCancelAreNotLeaks() public {

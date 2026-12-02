@@ -490,6 +490,20 @@ heartbeat in the wrong state, approve with a forged signature, cancel with a for
 from CANCELLED/COMPROMISED, `requestExit` when inactive or twice, and `RevealTooLate` with its
 exact selector.
 
+## 15. v1.4: fix from the final review
+
+The final review of v1.3 found one new High, proven with a PoC:
+
+| # | Problem in v1.3 | Severity | Fix | Test |
+|---|---|---|---|---|
+| N1 | `cancel` refunds the fee pool, but a CANCELLED plan still accepted leak reports. An owner could create one plan per keeper, cancel each, then report its own dealt shares: every keeper's bond burned for free. | High | The after-cancel leak window is removed: leaks are provable only while ACTIVE, PENDING_APPROVAL, or TRIGGERED before `releaseNotBefore`, where faking one forfeits the fee pool. This also closes the one-block gap in v1.3's `cancelledWhilePosting` (removed). | `test_v14_noLeakReportsAfterCancel`, `test_v14_freeGriefRefused` |
+| L8 | `Deploy.s.sol` still cast `bits` unchecked. | Low | Checked cast. | build |
+
+Accepted and documented (THREAT_MODEL.md): after a cancel or a proven leak, colluding keepers can
+rebuild the key without being slashable, but can only move the coins early to the owner's own
+harbor; `casa revoke` stops it. Anyone can assign a keeper to a plan it never cancels, locking the
+keeper's bond (Medium; v2: keeper opt-in). `forge test` runs 83 tests.
+
 ## Tests
 
 `forge test` in `contracts/` runs 69 tests:

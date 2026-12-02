@@ -89,7 +89,18 @@ export async function identity() {
   const [bal, pq, win] = await Promise.all([balanceUqor(id.cosmos).catch(() => 0n), pqcRegistration(id).catch(() => null), windowStatus(id).catch(() => null)]);
   const src = (() => { try { return loadBtcKey("owner-source").address; } catch { return null; } })();
   const harbor = (() => { try { return loadBtcKey("owner-harbor").address; } catch { return null; } })();
-  return { ...describeIdentity(id), balance: fmtQor(bal), pqc: pq, window: win, signetSource: src, signetHarbor: harbor };
+  return { ...describeIdentity(id), balance: fmtQor(bal), pqc: pq, window: win, signetSource: src, signetHarbor: harbor, params: await chainParams() };
+}
+
+/** Protocol parameters as deployed (QOR strings), so the UI never hard-codes them. */
+export async function chainParams() {
+  const d = deployments();
+  const pub = publicClient();
+  const [minBond, minFeePerShare] = await Promise.all([
+    pub.readContract({ address: d.casaKeepers, abi: casaKeepersAbi, functionName: "minBond" }) as Promise<bigint>,
+    pub.readContract({ address: d.casaPlans, abi: casaPlansAbi, functionName: "minFeePerShare" }) as Promise<bigint>,
+  ]);
+  return { minBondQor: formatEther(minBond), minFeePerShareQor: formatEther(minFeePerShare) };
 }
 
 export async function register() {
