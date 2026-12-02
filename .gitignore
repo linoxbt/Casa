@@ -12,4 +12,8 @@ inbox/
 contracts/out/
 contracts/cache/
 contracts/broadcast/
-apps/cli/.preview/
+# The preview's public config is tracked (Netlify builds from it); its build outputs are not.
+apps/cli/.preview/*
+!apps/cli/.preview/config.json
+apps/cli/.netlify-build/
+.netlify/

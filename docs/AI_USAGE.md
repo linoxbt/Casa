@@ -37,11 +37,12 @@ Project rules live in `CLAUDE.md`; QoreChain MCP config in `.mcp.json`.
 | 2026-12-02 | Live end-to-end test and keeper-ack fix | Claude Code | Re-ran every suite (forge 83, TypeScript 185), then drove E1 on v1.4 through the app in a headless browser: sealed plan `0x01db…daca`, signed the panic in the dialog, watched 3 shares release and the signet evacuation `87670ff4…3359` confirm. Probed the local API (token, Host allow-list, confirm flag, body limit, headers) and the hosted preview (read-only, no key material). Found that the plan view showed reachable keepers as offline until they polled; fixed `planView` to report them as not checked yet. Also added `recycle` to move signet coins back for another run. | The owner asked for the live test and kept everything local (no push). |
 | 2026-12-02 | Demo film | Claude Code (lead on visuals; 1 subagent on score, SFX and mix) | Wrote the script, voiced it with Kokoro-82M `af_heart`, captured the app and the judges' demo, and built a 3:38 Remotion film from the app's own brand (mark, guilloché ring, fonts, colours), synced to word timings, with captions. The music and effects are original synthesis, not licensed packs. | The owner chose the voice and asked for a premium, branded motion film. |
 | 2026-12-02 | README rewrite | Claude Code | Rewrote the README for submission: problem, flow diagram, security properties, live results with every transaction, architecture, QoreChain features, deployment, setup, command reference, testing, review and limitations. Re-ran both suites to confirm the counts (83 and 185) and fixed stale numbers (test counts, keeper bond 0.2 QOR). | Asked for a detailed, professional README and for every commit to be authored by linoxbt. |
+| 2026-12-03 | Netlify hosting | Claude Code | Diagnosed "API unreachable" on the owner's Netlify site (the `/api/*` function was Vercel-only, so Netlify returned 404). Wrote a Netlify Functions v2 adapter over the same read-only handler (streaming SSE included), `netlify.toml`, a build script with the secret scan, and 6 adapter tests; regenerated the public preview config and committed it so Netlify can build from Git. | Deployed to Netlify, reported the error and chose to commit the public config. |
 
 ## Verification
 
 - `forge test`: 83 tests pass, including 5 invariants over 128 runs × 64 calls and the V1–V3 vectors.
-- `pnpm -r test`: 185 tests pass; `pnpm -r build` (strict tsc) is clean.
+- `pnpm -r test`: 191 tests pass; `pnpm -r build` (strict tsc) is clean.
 - Live E1–E4 pass on the v1.4 contracts (README, Live results).
 - `check_vectors.py` re-derives V3 with PARI/GP, which is independent of both the TypeScript and the Solidity code.
 - `Deploy.s.sol` was dry-run on a local chain with the test curve.

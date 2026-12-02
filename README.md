@@ -27,7 +27,7 @@
   <img alt="QoreChain qorechain-diana" src="https://img.shields.io/badge/QoreChain-qorechain--diana-1f1f1f">
   <img alt="Bitcoin signet" src="https://img.shields.io/badge/Bitcoin-signet-f7931a">
   <img alt="Foundry tests: 83" src="https://img.shields.io/badge/Foundry%20tests-83%20passing-2e7a4c">
-  <img alt="TypeScript tests: 185" src="https://img.shields.io/badge/TypeScript%20tests-185%20passing-2e7a4c">
+  <img alt="TypeScript tests: 191" src="https://img.shields.io/badge/TypeScript%20tests-191%20passing-2e7a4c">
 </p>
 
 > [!WARNING]
@@ -387,7 +387,7 @@ events), Keepers, Coalmine and Settings.
 git clone https://github.com/linoxbt/Casa.git && cd Casa
 pnpm install
 pnpm -r build                                  # strict tsc across every package
-pnpm -r test                                   # 185 TypeScript tests
+pnpm -r test                                   # 191 TypeScript tests
 (cd contracts && forge build && forge test)    # 83 Foundry tests
 python3 tools/coalmine/check_vectors.py        # optional: re-derive V3 with PARI/GP
 ```
@@ -441,6 +441,21 @@ pnpm --filter @casa/web build
 casa serve                     # open the printed URL and paste the one-time token
 ```
 
+### Host the read-only preview
+
+The public preview is the web app plus a keyless, read-only API (`apps/cli/src/readonly.ts`) that reads
+QoreChain and signet. It needs **no environment variables**: its config is public data in
+`apps/cli/.preview/config.json` (contract addresses, keeper cards, owner and signet source addresses;
+never a key or the harbor), regenerated with `npx tsx apps/cli/scripts/preview-config.ts`.
+
+- **Netlify** ([usecasa.netlify.app](https://usecasa.netlify.app)): `netlify.toml` builds the web app and
+  bundles the API into `netlify/functions/api.mjs`, served at `/api/*`. Connect the repository and deploy;
+  `ESPLORA_URL` is the only optional variable.
+- **Vercel** ([casa-preview-pi.vercel.app](https://casa-preview-pi.vercel.app)):
+  `node apps/cli/scripts/build-preview.mjs` writes a deployable folder to `apps/cli/.preview/out`.
+
+Both builds scan the output for every secret derivable from the local identity directory and fail on a hit.
+
 ### Deploy your own contracts
 
 ```sh
@@ -485,7 +500,7 @@ pnpm --filter @casa/tools e4   # forgery refusal
 | Suite | Count | What it covers |
 |---|---|---|
 | Foundry (`contracts/`) | **83** | Every state change and its revert path, fuzz tests, 5 invariants (128 runs × 64 calls), audit-fix regressions, V1–V3 cross-language vectors |
-| TypeScript (`pnpm -r test`) | **185** | Bundle and Shamir round trips, Bitcoin invariants B1–B5 (with an independent BIP-143 check in `@scure/btc-signer`), envelopes, owner-message vectors, CLI, keeper, API and web logic |
+| TypeScript (`pnpm -r test`) | **191** | Bundle and Shamir round trips, Bitcoin invariants B1–B5 (with an independent BIP-143 check in `@scure/btc-signer`), envelopes, owner-message vectors, CLI, keeper, API (including the Netlify adapter) and web logic |
 | PARI/GP | V3 | Re-derives the Coalmine vectors independently of both Solidity and TypeScript |
 | Live E1–E4 | 4 runs | The full protocol against the deployed contracts, QoreChain testnet and Bitcoin signet ([Live results](#live-results)) |
 

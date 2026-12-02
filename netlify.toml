@@ -1,0 +1,20 @@
+# Netlify: the web app (static) plus the read-only preview API (netlify/functions/api.mjs at /api/*).
+# No environment variables are required: the API's config is public data in apps/cli/.preview/config.json.
+# Optional: ESPLORA_URL (default https://mempool.space/signet/api), set with Functions scope in the UI.
+
+[build]
+  command = "pnpm --filter @casa/web build && node apps/cli/scripts/build-netlify.mjs"
+  publish = "apps/web/dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Static responses only; the API sets its own headers in code.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'self'; connect-src 'self' https://mempool.space; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"

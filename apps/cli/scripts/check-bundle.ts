@@ -7,7 +7,8 @@ import { repoRoot } from "@casa/qore";
 import { identitySecrets } from "./secrets.js";
 
 const secrets = await identitySecrets();
-const out = join(repoRoot(), "apps", "cli", ".preview", "out");
+// Scans .preview/out by default, or the directory given as the first argument.
+const out = process.argv[2] ?? join(repoRoot(), "apps", "cli", ".preview", "out");
 const files: string[] = [];
 const walk = (p: string) => { for (const f of readdirSync(p)) { const q = join(p, f); statSync(q).isDirectory() ? walk(q) : files.push(q); } };
 walk(out);

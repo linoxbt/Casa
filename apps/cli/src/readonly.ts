@@ -146,7 +146,13 @@ const POLICY = ["MONITOR", "REQUIRE_APPROVAL", "PRE_AUTHORIZED"];
 
 // ---------------- handler ----------------
 
-export function createReadOnlyHandler(cfg: PreviewConfig) {
+export interface ReadOnlyOptions {
+  /** How long one /api/events stream stays open before the client reconnects. Default 24 s (Vercel, 30 s limit). */
+  sseBudgetMs?: number;
+}
+
+export function createReadOnlyHandler(cfg: PreviewConfig, opts: ReadOnlyOptions = {}) {
+  const sseBudgetMs = opts.sseBudgetMs ?? SSE_BUDGET_MS;
   const d = cfg.deployments;
   assertTestnet(d);
   const pub = publicClient();
@@ -289,7 +295,7 @@ export function createReadOnlyHandler(cfg: PreviewConfig) {
     res.writeHead(200, { ...HEADERS, "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
     res.write("retry: 2000\n\n");
     const hub = sharedHub(d);
-    const deadline = Date.now() + SSE_BUDGET_MS;
+    const deadline = Date.now() + sseBudgetMs;
     let open = true;
     let off = () => {};
     let wake: NodeJS.Timeout | null = null;
