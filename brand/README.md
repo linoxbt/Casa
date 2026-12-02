@@ -36,6 +36,7 @@ wordmark and the type come from one family.
 | `casa-favicon.svg` | Favicon: the same tile, larger mark, small cut, for 16–48 px |
 | `png/` | Rendered sizes: icons 16, 32, 48, 180, 192, 512; mark at 1024; lockups |
 | `casa-brand-sheet.png` | Overview |
+| `casa-featured-1920x1080.png`, `casa-featured-1200x630.png` | Featured image for the submission and social cards |
 
 ## Rules
 

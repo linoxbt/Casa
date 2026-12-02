@@ -21,11 +21,22 @@ heartbeat, or the Coalmine cryptanalysis canary. Built on QoreChain for Build Be
 | `@casa/core` (`packages/core`) | Done: ids and commitments, bundle (canonical JSON + AES-256-GCM), Shamir 3-of-5, share plaintext, ABIs. 25 tests. |
 | Coalmine tools (`tools/coalmine`) | Done: `gen_curve.py` → `rung-40.json`, baby-step giant-step solver (about 3 s on the 40-bit rung), V3 check in Python. |
 | `@casa/btc` (`packages/btc`) | Done offline: exposure scan, harbor check, SINGLE\|ANYONECANPAY pre-signing, keeper fee attachment, revocation, Esplora client. 53 tests (B1–B5). Not yet run on signet. |
-| `@casa/qore` (`packages/qore`) | Done offline: identities, PQC and KEM registration, recipient cards, share envelopes, EVM windows. 12 tests. On-chain spikes waiting on testnet funding. |
+| `@casa/qore` (`packages/qore`) | Done: identities, PQC and KEM registration, recipient cards, share envelopes, EVM windows. 12 tests. Spike A (QoreSeal for 5 keepers) passed on the testnet; Spike B waits on signet funds. |
 | Owner CLI (`apps/cli`) and keeper daemon (`apps/keeper`) | Done; checked live against the testnet. The E1 panic path needs signet funds (`pnpm --filter @casa/tools e1`). |
 | Local API and web app (`casa serve`, `apps/web`) | Done: a public landing page, and an app with seven pages (Overview, Exposure, Plans, Live, Keepers, Coalmine, Settings) behind a collapsible sidebar. SSE feed. Visual style taken from the Framer template Merito, in soft white and brass. Checked in a browser against the testnet (`docs/img/`). |
 
 The build plan is in [docs/PHASES.md](docs/PHASES.md).
+
+## Documents
+
+| Document | What it covers |
+|---|---|
+| [docs/PROTOCOL.md](docs/PROTOCOL.md) | The protocol as built: identifiers, bundle, shares, envelopes, ML-DSA-87 owner messages, outputs commitment, state machine, Coalmine, Bitcoin construction, test vectors |
+| [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | Trust assumptions, threats and mitigations, contract invariants, cancellation lifecycle, known limitations |
+| [docs/AUDIT.md](docs/AUDIT.md) | Audit record: internal pre-audit review and the QCAI stage 1 and 2 finding maps (reports in [docs/audit/](docs/audit/)) |
+| [docs/SPEC_CHANGES.md](docs/SPEC_CHANGES.md) | Spec v1.2: every change to the v1.1 spec and contracts, and why |
+| [docs/AI_USAGE.md](docs/AI_USAGE.md) | How AI was used in the build, what the human changed, and where the AI was wrong |
+| [brand/README.md](brand/README.md) | The logo and its rules |
 
 The contracts implement spec v1.1 with the v1.2 changes in [docs/SPEC_CHANGES.md](docs/SPEC_CHANGES.md):
 a Coalmine rung registry so the backup rung is usable, keeper liability after cancel, and the
@@ -54,7 +65,7 @@ Keepers (each bonded 5 QOR; ML-DSA-87 possession proven; ML-KEM-1024 registered;
 | k4 | `0x7C3fB9A36E1E5999aac8bF94297A0C819019128F` | `qor10slmngmwreven2kgh72zj7svsxgpjy50hsfrac` |
 | k5 | `0xef7EFc40EEC89239aEa76348A4155e4886059b13` | `qor1aal0cs8wezfrnt48vdy2g927fzrqtxcn75uzhn` |
 
-Owner: `0x411e09928a9eb23F2f9Df0Dda4de71C9FA93CE5d` (`qor1gy0qny52n6er7tua7rw6fhn3e8af8njalm0xcy`).
+Owner: `0x411e09928a9eb23F2f9Df0Dda4de71C9FA93CE5d` (`qor1gy0qny52n6er7tua7rw6fhn3e8af8njalm0xcy`). ML-DSA-87 key registered with proof of possession on 2 December 2026: [`8AA2DBD7…6B8B`](https://explore.qore.network/tx/8AA2DBD7D799E3143A769B92A32975164E4C9A77508002516239FC2B38C06B8B).
 
 ## Web app
 
@@ -89,6 +100,9 @@ rung 2 (neither activated), and writes `deployments/qorechain-diana.json`.
 ## Known limitations
 
 - Testnet only. `pqcVerify` and `pqcKeyStatus` need a governance upgrade for mainnet.
+- Not audited. QCAI reports are pending ([docs/AUDIT.md](docs/AUDIT.md)), and QoreSeal 0.1.0 is itself a
+  pre-1.0 draft pending external review.
+- The keeper bond is 5 QOR on this deployment, so the economic deterrent is symbolic.
 - Five keepers run by the builder are enough for a demo but don't prove a decentralised network.
 - Plan existence, owner address and keeper set are public.
 - Bitcoin transactions are classical once broadcast. Casa coordinates post-quantum; it doesn't make
@@ -100,7 +114,7 @@ rung 2 (neither activated), and writes `deployments/qorechain-diana.json`.
 
 QoreChain `build-before-qday` workshop patterns (QDayVault precompile ABI, `vm.etch` mocks, EVM
 window scripts), Foundry and forge-std, viem, @noble/ciphers and @noble/hashes, shamir-secret-sharing (Privy),
-PARI/GP via cypari2. bitcoinjs-lib, ecpair, tiny-secp256k1, @scure/btc-signer (test cross-check). Dashboard: React, Vite, Tailwind, TanStack Query, Inter and JetBrains Mono (Fontsource); visual style adapted from the free Framer template *Held Crypto Wallet* (https://www.framer.com/marketplace/templates/held-crypto-wallet/). QoreChain SDK, EVM package, QoreSeal and QoreSign (`@qorechain/*`), cosmjs.
+PARI/GP via cypari2. bitcoinjs-lib, ecpair, tiny-secp256k1, @scure/btc-signer (test cross-check). Web app: React, Vite, Tailwind, TanStack Query; fonts Funnel Display, Funnel Sans, Manrope and JetBrains Mono (OFL, via Fontsource); visual style adapted from the Framer template *Merito* (https://merito.framer.website/), rebuilt in our own code with no template code or assets (an earlier version followed *Held Crypto Wallet*). Hosted read-only preview on Vercel; esbuild with @bitcoinerlab/secp256k1 for the preview bundle. QoreChain SDK, EVM package, QoreSeal and QoreSign (`@qorechain/*`), cosmjs.
 
 ## Licence
 

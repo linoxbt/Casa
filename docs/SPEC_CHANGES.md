@@ -248,7 +248,7 @@ and the live testnet on 1 December 2026.
   makes the keeper's 60 s window check (§9.4) more important.
 - **Live limits.** `GET /qorechain/pqc/v1/evm_limits` returns `tx_max_gas` 30,000,000 and
   `precompile_input_max_bytes` 16,384, as the spec says. A `pqcVerify` call with a 4,627-byte
-  signature, a 2,592-byte key and the 117-byte owner message is under 7.5 KB of calldata.
+  signature, a 2,592-byte key and a 129–133-byte owner message is under 7.5 KB of calldata.
 - **Envelope size measured (SPEC_CHANGES §4).** QoreSeal's `envelopeSize` and real envelopes are
   both 1,786 bytes for one recipient and the 66-byte share plaintext.
 - **Faucet.** There is no programmatic faucet: the QoreChain MCP's `request_faucet` points to the

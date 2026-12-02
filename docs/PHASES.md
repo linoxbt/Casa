@@ -17,7 +17,7 @@ accounts.
 | 4 | Owner CLI (`init`, `register`, `window`, `scan`, `harbor check`, `keepers`, `plan create`, `heartbeat`, `panic`, `approve`, `cancel`, `revoke`) and keeper daemon (§9) | testnet | **E1** panic path confirmed on signet. **Code done; E1 waiting on signet funds** (`pnpm --filter @casa/tools e1`) |
 | 5 | Coalmine claim, attacker script; E2 rung path, E3 leak, E4 forgery | testnet | E1–E4 pass with explorer links. **Code done; live runs need the human's approval, and E1/E2 need signet funds** |
 | 6 | Local API (`casa serve`) and dashboard (Exposure, Plan, Live) | offline + testnet | Live screen follows a full run. **Built and checked in a browser against the live testnet; following a full run waits for E1/E2** |
-| 7 | Docs and submission: PROTOCOL, THREAT_MODEL, QCAI stage 1 and 2 with AUDIT.md, AI_USAGE, README addresses and credits, featured image, video | — | Submitted with 3+ hours to spare |
+| 7 | Docs and submission: PROTOCOL, THREAT_MODEL, QCAI stage 1 and 2 with AUDIT.md, AI_USAGE, README addresses and credits, featured image, video | — | Submitted with 3+ hours to spare. **Done (2 Dec):** PROTOCOL, THREAT_MODEL, AUDIT.md with the internal review, `docs/audit/` instructions, README documents, limitations and credits, featured image, owner ML-DSA key registered. **Waiting on the owner:** QCAI stage 1 and 2 (dashboard sign-in), the video, a public repository |
 
 ## Phase 0 detail
 
