@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { forwardRef, useRef, useState, type ReactNode } from "react";
 import { EXPLORER, MEMPOOL, short } from "../api";
 import { Arrow } from "./icons";
+import { useFocusTrap } from "./a11y";
 
 /** Rounded card with a hairline border; `glow` adds the brass light in the top-right corner. */
 export function Card({ title, right, children, className = "", glow = false }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; glow?: boolean }) {
@@ -36,7 +37,6 @@ export function Pill({ tone = "muted", children, pulse = false, title }: { tone?
     </span>
   );
 }
-export const Chip = Pill;
 
 /** SSE status → pill: pending (muted, breathing), verified (brass), actionable (amber), informational (muted). */
 export function StatusChip({ status }: { status: "pending" | "verified" | "actionable" | "informational" }) {
@@ -68,7 +68,7 @@ export function Copy({ value }: { value: string }) {
 }
 
 /** Pill button. `primary` is Merito's black pill; with `arrow` it carries the round brass chip. */
-export function Button({ children, tone = "plain", arrow = false, ...p }: { tone?: "primary" | "plain" | "danger" | "warn" | "ghost"; arrow?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+export const Button = forwardRef<HTMLButtonElement, { tone?: "primary" | "plain" | "danger" | "warn" | "ghost"; arrow?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>>(function Button({ children, tone = "plain", arrow = false, ...p }, ref) {
   const t = {
     primary: "border-ink bg-ink text-white hover:bg-black",
     plain: "border-edge bg-white text-text hover:border-ink/25",
@@ -77,12 +77,12 @@ export function Button({ children, tone = "plain", arrow = false, ...p }: { tone
     ghost: "border-transparent text-muted hover:text-text",
   }[tone];
   return (
-    <button type="button" {...p} className={`inline-flex items-center gap-2.5 rounded-full border text-[14px] font-medium transition disabled:cursor-not-allowed disabled:opacity-35 ${arrow ? "py-1 pl-4 pr-1" : "px-4 py-2"} ${t} ${p.className ?? ""}`}>
+    <button type="button" {...p} ref={ref} className={`inline-flex items-center gap-2.5 rounded-full border text-[14px] font-medium transition disabled:cursor-not-allowed disabled:opacity-35 ${arrow ? "py-1 pl-4 pr-1" : "px-4 py-2"} ${t} ${p.className ?? ""}`}>
       {children}
       {arrow && <span className={`flex h-7 w-7 items-center justify-center rounded-full ${tone === "primary" ? "bg-gold text-ink" : "bg-ink/[0.07]"}`}><Arrow /></span>}
     </button>
   );
-}
+});
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
@@ -115,10 +115,6 @@ export const Display = ({ children, className = "" }: { children: ReactNode; cla
   <h1 className={`font-display text-[35px] font-medium leading-[1.06] tracking-[-0.03em] text-ink md:text-[48px] ${className}`}>{children}</h1>
 );
 
-/** Section heading (Held: Manrope Light 32px, −0.03em). */
-export const H2 = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <h2 className={`font-display text-[26px] font-medium leading-[1.1] tracking-[-0.03em] text-ink md:text-[31px] ${className}`}>{children}</h2>
-);
 export const Sub = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
   <p className={`mt-4 text-[16px] leading-relaxed text-ink/65 ${className}`}>{children}</p>
 );
@@ -126,23 +122,40 @@ export const Sub = ({ children, className = "" }: { children: ReactNode; classNa
 /** Inline key-value pairs: "Device This device · Backup Encrypted". */
 export const KV = ({ items }: { items: [string, ReactNode][] }) => (
   <dl className="flex flex-wrap gap-x-8 gap-y-2">
-    {items.map(([k, v]) => <div key={k} className="flex items-baseline gap-2"><dt className="text-[13px] font-medium text-text">{k}</dt><dd className="font-mono text-[12px] text-ink/50">{v}</dd></div>)}
+    {items.map(([k, v]) => <div key={k} className="flex items-baseline gap-2"><dt className="text-[13px] font-medium text-text">{k}</dt><dd className="font-mono text-[12px] text-ink/60">{v}</dd></div>)}
   </dl>
 );
 
-export function ConfirmDialog(p: { title: string; body: ReactNode; confirmLabel: string; tone?: "danger" | "primary" | "warn"; onConfirm: () => void; onCancel: () => void; busy?: boolean }) {
+/**
+ * Modal confirmation. Focus starts on "Back" (the safe choice), Tab stays inside, Escape closes, and
+ * focus returns to the button that opened it.
+ */
+export function ConfirmDialog(p: { title: string; body: ReactNode; confirmLabel: string; tone?: "danger" | "primary" | "warn"; onConfirm: () => void; onCancel: () => void; busy?: boolean; busyLabel?: string; confirmDisabled?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  useFocusTrap(box, true, { onEscape: () => { if (!p.busy) p.onCancel(); }, initial: back });
   return (
-    <div role="dialog" aria-modal="true" aria-label={p.title} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <Card title={p.title} className="w-full max-w-2xl" glow>
-        <div className="space-y-3 text-[13px] text-muted">{p.body}</div>
-        <div className="mt-6 flex justify-end gap-2">
-          <Button tone="ghost" onClick={p.onCancel} disabled={p.busy}>Back</Button>
-          <Button tone={p.tone ?? "danger"} onClick={p.onConfirm} disabled={p.busy} arrow>{p.busy ? "Signing…" : p.confirmLabel}</Button>
-        </div>
-      </Card>
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm" onClick={(e) => { if (e.target === e.currentTarget && !p.busy) p.onCancel(); }}>
+      <div ref={box} role="dialog" aria-modal="true" aria-label={p.title} tabIndex={-1} className="my-auto w-full max-w-2xl outline-none">
+        <Card title={p.title} glow>
+          <div className="space-y-3 text-[13px] text-muted">{p.body}</div>
+          <div className="mt-6 flex flex-wrap justify-end gap-2">
+            <Button ref={back} tone="ghost" onClick={p.onCancel} disabled={p.busy}>Back</Button>
+            <Button tone={p.tone ?? "danger"} onClick={p.onConfirm} disabled={p.busy || p.confirmDisabled} arrow>{p.busy ? (p.busyLabel ?? "Signing…") : p.confirmLabel}</Button>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }
+
+/** Small spinner for loading states (slowed under reduced motion). */
+export const Spinner = ({ className = "h-5 w-5" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={`spinner ${className}`} aria-hidden fill="none">
+    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity=".15" strokeWidth="2.5" />
+    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+  </svg>
+);
 
 export function ErrorLine({ error }: { error: unknown }) {
   if (!error) return null;

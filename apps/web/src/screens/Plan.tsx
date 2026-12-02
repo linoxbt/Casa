@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, post, short, type Keeper, type PlanSummary, type PlanView, type Rung } from "../api";
-import { Button, Card, ChainLink, ConfirmDialog, DemoChip, Display, ErrorLine, Field, Panel, Pill, Steps, Sub, inputCls, type Tone } from "../components/ui";
+import { ApiError, MEMPOOL, api, post, short, type ActionResult, type Keeper, type PlanSummary, type PlanView, type RevokeResult, type Rung } from "../api";
+import { Button, Card, ChainLink, ConfirmDialog, Copy, DemoChip, Display, ErrorLine, Field, Panel, Pill, Steps, Sub, inputCls, type Tone } from "../components/ui";
 import { go, href } from "../router";
 import { READ_ONLY_NOTE, useReadOnly } from "../mode";
 
@@ -15,19 +15,19 @@ const STATES = ["ACTIVE", "PENDING_APPROVAL", "TRIGGERED", "RELEASED", "CANCELLE
 const STATE_TONE: Record<string, Tone> = { ACTIVE: "ok", PENDING_APPROVAL: "warn", TRIGGERED: "danger", RELEASED: "ok", CANCELLED: "muted", COMPROMISED: "danger" };
 const nice = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace("_", " ");
 
-export function PlansPage({ id }: { id?: string }) {
+export function PlansPage({ id, query }: { id?: string; query?: URLSearchParams }) {
   if (id === "new") return (
     <div className="space-y-8">
       <Back />
       <div><Display>Seal the escape today.<br /><span className="text-ink/45">Released only when you say.</span></Display><Sub className="max-w-lg">Pick keepers, a threshold and the triggers. Pre-signing and sealing happen in the local casa process.</Sub></div>
-      <CreatePlanForm onCreated={(pid) => go("plans", pid)} />
+      <CreatePlanForm prefill={query} onCreated={(pid) => go("plans", pid)} />
     </div>
   );
   if (id) return <div className="space-y-8"><Back /><PlanDetail planId={id} /></div>;
   return <PlanIndex />;
 }
 
-const Back = () => <a href={href("plans")} className="inline-flex items-center gap-2 text-[13px] text-ink/50 hover:text-text"><span aria-hidden>←</span> All plans</a>;
+const Back = () => <a href={href("plans")} className="inline-flex items-center gap-2 text-[13px] text-ink/60 hover:text-text"><span aria-hidden>←</span> All plans</a>;
 
 function PlanIndex() {
   const plans = useQuery({ queryKey: ["plans"], queryFn: () => api<PlanSummary[]>("/api/plans") });
@@ -49,7 +49,7 @@ function PlanIndex() {
         </div>
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[14px] font-medium text-text">Your plans <span className="ml-1 font-mono text-[12px] text-ink/40">{plans.data?.length ?? ""}</span></span>
+            <span className="text-[14px] font-medium text-text">Your plans <span className="ml-1 font-mono text-[12px] text-ink/60">{plans.data?.length ?? ""}</span></span>
             <Button tone="primary" onClick={() => go("plans", "new")} arrow>New plan</Button>
           </div>
           {plans.data?.length ? plans.data.map((p) => (
@@ -77,7 +77,15 @@ function Segmented<T extends string>({ value, options, onChange, label }: { valu
   );
 }
 
-function CreatePlanForm({ onCreated }: { onCreated: (id: string) => void }) {
+// Landing-page picker → form: "#/app/plans/new?trigger=panic&k=3".
+const TRIGGER_PARAM: Record<string, string> = { panic: "PANIC", heartbeat: "HEARTBEAT", coalmine: "RUNG", rung: "RUNG" };
+function fromQuery(q?: URLSearchParams) {
+  const t = TRIGGER_PARAM[(q?.get("trigger") ?? "").toLowerCase()];
+  const k = Number(q?.get("k"));
+  return { triggers: t ? [t] : ["PANIC"], threshold: Number.isInteger(k) && k >= 2 && k <= 5 ? k : 3 };
+}
+
+function CreatePlanForm({ onCreated, prefill }: { onCreated: (id: string) => void; prefill?: URLSearchParams }) {
   const qc = useQueryClient();
   const readOnly = useReadOnly();
   const keepers = useQuery({ queryKey: ["keepers"], queryFn: () => api<Keeper[]>("/api/keepers") });
@@ -85,15 +93,18 @@ function CreatePlanForm({ onCreated }: { onCreated: (id: string) => void }) {
   const usable = useMemo(() => (keepers.data ?? []).filter((k) => k.active && k.cardValid && k.name), [keepers.data]);
   const [chosen, setChosen] = useState<string[] | null>(null);
   const selected = chosen ?? usable.slice(0, 5).map((k) => k.name!);
-  const [threshold, setThreshold] = useState(3);
+  const initial = useMemo(() => fromQuery(prefill), [prefill]);
+  const [threshold, setThreshold] = useState(initial.threshold);
   const [policy, setPolicy] = useState<PolicyKey>("MONITOR");
-  const [triggers, setTriggers] = useState<string[]>(["PANIC"]);
+  const [triggers, setTriggers] = useState<string[]>(initial.triggers);
+  const [demo, setDemo] = useState(false);
   const [heartbeat, setHeartbeat] = useState(604800);
   const [rungId, setRungId] = useState("1");
   const [fee, setFee] = useState("1.5");
   const minFee = 0.5 * threshold;
   const create = useMutation({
-    mutationFn: () => post<{ planId: string }>("/api/plans", { keepers: selected, threshold, policy, triggers, heartbeatSeconds: heartbeat, rungId, feeQor: fee, demoLabel: policy === "PRE_AUTHORIZED" }),
+    // A plan is labelled demo only when the owner ticks the box (older servers read demoLabel).
+    mutationFn: () => post<{ planId: string }>("/api/plans", { keepers: selected, threshold, policy, triggers, heartbeatSeconds: heartbeat, rungId, feeQor: fee, ...(demo ? { demo: true, demoLabel: true } : {}) }),
     onSuccess: (r) => { qc.invalidateQueries({ queryKey: ["plans"] }); onCreated(r.planId); },
   });
   const toggle = (xs: string[], x: string) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
@@ -110,7 +121,7 @@ function CreatePlanForm({ onCreated }: { onCreated: (id: string) => void }) {
             return (
               <label key={k.address} className={`flex cursor-pointer items-center justify-between gap-3 rounded-panel border px-4 py-3 transition ${on ? "border-seam bg-shade" : "border-edge bg-panel"} ${ok ? "" : "cursor-not-allowed opacity-40"}`}>
                 <span className="flex items-center gap-3">
-                  <input type="checkbox" className="accent-[#8C6A2C]" disabled={!ok} checked={on} onChange={() => setChosen(toggle(selected, k.name!))} />
+                  <input type="checkbox" className="accent-[#83632A]" disabled={!ok} checked={on} onChange={() => setChosen(toggle(selected, k.name!))} />
                   <span className="text-[14px] text-text">{k.name ?? "unknown"}</span>
                   <span className="hidden whitespace-nowrap font-mono text-[11px] text-dim sm:inline">{short(k.address, 4)}</span>
                 </span>
@@ -161,6 +172,10 @@ function CreatePlanForm({ onCreated }: { onCreated: (id: string) => void }) {
           <Field label="Keeper fee pool (QOR)" hint={`At least ${minFee} QOR, 0.5 per share. Unspent fees come back to you.`}>
             <input className={inputCls} value={fee} onChange={(e) => setFee(e.target.value)} inputMode="decimal" />
           </Field>
+          <label className="flex items-start gap-3 text-[13px] text-text">
+            <input type="checkbox" className="mt-0.5 accent-[#83632A]" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
+            <span>Label this plan as a demo<span className="block text-[11px] text-dim">Shown with a Demo tag everywhere it appears. Off for a real plan.</span></span>
+          </label>
         </div>
         <div className="lg:col-span-2">
           <Button type="submit" tone="primary" arrow disabled={readOnly || !valid || create.isPending}>{create.isPending ? "Pre-signing, sealing, sending…" : "Seal plan"}</Button>
@@ -173,21 +188,84 @@ function CreatePlanForm({ onCreated }: { onCreated: (id: string) => void }) {
 }
 
 type Act = "heartbeat" | "panic" | "approve" | "cancel" | "revoke";
+type OwnerAct = Exclude<Act, "revoke">;
+type Done = { action: Act; hash?: string; link?: string };
+type Message = { messageHex: string; signatureBytes: number; warning?: string };
+const DONE_LABEL: Record<Act, string> = { heartbeat: "Heartbeat", panic: "Panic", approve: "Approval", cancel: "Cancel", revoke: "Revocation" };
+const SOFT_CANCEL = "Cancel is soft. Honest keepers stop and the plan closes, but the pre-signed Bitcoin transaction stays valid until its source coins are spent. Use Revoke on Bitcoin for a hard stop.";
+
+const fetchMessage = (planId: string, a: OwnerAct) => api<Message>(`/api/plans/${planId}/message?action=${a}`);
+
+async function revoke(planId: string): Promise<Done> {
+  const r = await post<RevokeResult>(`/api/plans/${planId}/revoke`, { confirm: true });
+  // Older servers answer 200 { revoked: false, reason }: that is a failure, not a revocation.
+  if (r.revoked === false || !r.txid) throw new ApiError("NOTHING_TO_REVOKE", r.reason ?? "nothing was broadcast", 409);
+  return { action: "revoke", hash: r.txid, link: r.link ?? `${MEMPOOL}/tx/${r.txid}` };
+}
+
+function ActionResultLine({ d, planLink }: { d: Done; planLink: string | null }) {
+  if (d.action === "revoke") return (
+    <div role="status" className="mt-4 flex flex-wrap items-center gap-3 rounded-panel border border-warn/30 bg-warn/[0.05] px-4 py-3 text-[13px]">
+      <Pill tone="warn">Broadcast · not final until it confirms</Pill>
+      {d.hash && <ChainLink value={d.hash} kind="tx" chain="btc" n={8} />}
+      {d.link && <a href={d.link} target="_blank" rel="noreferrer" className="text-[12px] text-ink/70 underline decoration-ink/20 underline-offset-4 hover:text-text">Watch it on mempool.space</a>}
+    </div>
+  );
+  return (
+    <div role="status" className="mt-4 flex flex-wrap items-center gap-3 rounded-panel border border-seam bg-shade/60 px-4 py-3 text-[13px]">
+      <Pill tone="ok">{DONE_LABEL[d.action]} signed and sent</Pill>
+      {d.hash ? <ChainLink value={d.hash} kind="tx" n={8} /> : null}
+      {(d.link ?? (!d.hash ? planLink : null)) && <a href={(d.link ?? planLink)!} target="_blank" rel="noreferrer" className="text-[12px] text-ink/70 underline decoration-ink/20 underline-offset-4 hover:text-text">View on the explorer</a>}
+    </div>
+  );
+}
+
+function shareLabel(k: PlanView["keepers"][number], readOnly: boolean) {
+  if (k.leaked) return "Leaked · slashed";
+  if (k.posted) return "Share posted";
+  if (k.acked === true) return "Envelope checked";
+  if (k.acked === false) return "Not checked yet";
+  // null: the local keeper did not answer; undefined (or the read-only preview): nobody reported.
+  if (k.acked === null && !readOnly) return "Keeper offline";
+  return "Not reported";
+}
 
 function PlanDetail({ planId }: { planId: string }) {
   const qc = useQueryClient();
   const readOnly = useReadOnly();
   const plan = useQuery({ queryKey: ["plan", planId], queryFn: () => api<PlanView>(`/api/plans/${planId}`), refetchInterval: 5000 });
   const [confirm, setConfirm] = useState<Act | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [done, setDone] = useState<Done | null>(null);
   const message = useQuery({
     queryKey: ["message", planId, confirm],
-    queryFn: () => api<{ messageHex: string; signatureBytes: number; warning?: string }>(`/api/plans/${planId}/message?action=${confirm}`),
+    queryFn: () => fetchMessage(planId, confirm as OwnerAct),
     enabled: !!confirm && confirm !== "revoke",
+    gcTime: 0, retry: false,
   });
   const act = useMutation({
-    mutationFn: (a: Act) => post<{ link?: string }>(`/api/plans/${planId}/${a}`, { confirm: true }),
-    onSuccess: () => { setConfirm(null); qc.invalidateQueries({ queryKey: ["plan", planId] }); },
+    mutationFn: async (a: Act): Promise<Done> => {
+      if (a === "revoke") return revoke(planId);
+      // Heartbeat is one click: fetch the exact message, then sign it. Every other action signs the
+      // message the dialog showed; the server answers 409 MESSAGE_CHANGED if it moved meanwhile.
+      const hex = a === "heartbeat" ? (await fetchMessage(planId, a)).messageHex : message.data?.messageHex;
+      if (!hex) throw new ApiError("NO_MESSAGE", "the message to sign has not loaded yet", 0);
+      const r = await post<ActionResult>(`/api/plans/${planId}/${a}`, { confirm: true, messageHex: hex });
+      return { action: a, hash: r.txHash, link: r.link };
+    },
+    onSuccess: (d) => {
+      setDone(d); setConfirm(null); setNotice(null);
+      qc.invalidateQueries({ queryKey: ["plan", planId] });
+      qc.invalidateQueries({ queryKey: ["plans"] });
+    },
+    onError: (e) => {
+      if (e instanceof ApiError && e.code === "MESSAGE_CHANGED" && confirm && confirm !== "revoke") {
+        setNotice("The plan changed since this message was shown. Check the new message below, then sign again.");
+        void message.refetch();
+      }
+    },
   });
+  useEffect(() => { if (!confirm) setNotice(null); }, [confirm]);
   const p = plan.data;
   if (!p) return <Card title="Plan"><p className="breathe text-[13px] text-muted">Loading…</p><ErrorLine error={plan.error} /></Card>;
   const can = readOnly ? { heartbeat: false, panic: false, approve: false, cancel: false, revoke: false } : {
@@ -197,13 +275,15 @@ function PlanDetail({ planId }: { planId: string }) {
     cancel: ["ACTIVE", "PENDING_APPROVAL"].includes(p.state) || (p.state === "TRIGGERED" && p.sharesPosted < p.threshold),
     revoke: p.state !== "RELEASED",
   };
-  const run = (a: Act) => (a === "heartbeat" || a === "approve" ? act.mutate(a) : setConfirm(a));
+  const open = (a: Act) => { act.reset(); setDone(null); if (a === "heartbeat") act.mutate(a); else setConfirm(a); };
   const released = p.state === "RELEASED";
+  const changed = act.error instanceof ApiError && act.error.code === "MESSAGE_CHANGED";
+  const msgReady = !!message.data && !message.isFetching;
 
   return (
     <div className="space-y-6">
-      <Card glow title={<span className="flex items-center gap-3">Plan <ChainLink value={p.planId} kind="tx" n={6} /></span>}
-        right={<span className="flex items-center gap-1.5"><a href={href("live", p.planId)} className="mr-2 text-[12px] text-ink/50 underline decoration-ink/15 underline-offset-4 hover:text-text">Watch live</a>{p.demo && <Pill tone="warn">Demo policy</Pill>}<Pill tone={STATE_TONE[p.state] ?? "muted"}>{nice(p.state)}</Pill></span>}>
+      <Card glow title={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">Plan <span className="font-mono text-[12px] font-normal text-text/90" title={p.planId}>{short(p.planId, 6)}</span><Copy value={p.planId} />{p.link && <a href={p.link} target="_blank" rel="noreferrer" className="text-[12px] font-normal text-ink/60 underline decoration-ink/15 underline-offset-4 hover:text-text">creation tx</a>}</span>}
+        right={<span className="flex flex-wrap items-center justify-end gap-1.5"><a href={href("live", p.planId)} className="mr-2 text-[12px] text-ink/60 underline decoration-ink/15 underline-offset-4 hover:text-text">Watch live</a>{p.demo && <DemoChip />}<Pill tone={STATE_TONE[p.state] ?? "muted"}>{nice(p.state)}</Pill></span>}>
         <ol className="flex flex-wrap gap-1.5" aria-label="plan state">
           {STATES.map((s) => (
             <li key={s} aria-current={s === p.state ? "step" : undefined}
@@ -218,7 +298,7 @@ function PlanDetail({ planId }: { planId: string }) {
             ["Fee pool", `${p.feePool} QOR`],
             ...(p.triggers.includes("HEARTBEAT") ? [["Last heartbeat", new Date(p.lastHeartbeat * 1000).toLocaleString()]] : []),
             ...(p.state === "TRIGGERED" ? [["Release from block", p.releaseNotBefore]] : []),
-          ].map(([k, v]) => (<div key={k}><dt className="text-[12px] text-muted">{k}</dt><dd className="mt-0.5 font-mono text-[13px] text-text">{v}</dd></div>))}
+          ].map(([k, v]) => (<div key={k} className="min-w-0"><dt className="text-[12px] text-muted">{k}</dt><dd className="mt-0.5 break-words font-mono text-[13px] text-text">{v}</dd></div>))}
         </dl>
       </Card>
 
@@ -227,10 +307,10 @@ function PlanDetail({ planId }: { planId: string }) {
           {p.keepers.map((k) => {
             const dot = k.leaked ? "text-danger" : k.posted ? "text-brass" : k.acked ? "text-text/80" : "text-dim";
             return (
-              <div key={k.address} className={`rounded-panel border px-3.5 py-3 ${k.leaked ? "border-danger/40" : "border-edge"} bg-tile`}>
-                <div className="flex items-center justify-between font-mono text-[11px] text-dim"><span>{String(k.idx + 1).padStart(2, "0")}</span><ChainLink value={k.address} kind="address" n={3} /></div>
+              <div key={k.address} className={`min-w-0 rounded-panel border px-3.5 py-3 ${k.leaked ? "border-danger/40" : "border-edge"} bg-tile`}>
+                <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-dim"><span>{String(k.idx + 1).padStart(2, "0")}</span><ChainLink value={k.address} kind="address" n={3} /></div>
                 <div className="mt-2 flex items-baseline gap-2"><span className="text-[14px] text-text">{k.name ?? `#${k.idx}`}</span><span className={`font-mono tracking-[0.25em] ${dot}`} aria-hidden>••••••</span></div>
-                <div className="mt-1 text-[11px] text-muted">{k.leaked ? "Leaked · slashed" : k.posted ? "Share posted" : k.acked ? "Envelope checked" : k.acked === null ? "Keeper offline" : "Not checked yet"}</div>
+                <div className="mt-1 text-[11px] text-muted">{shareLabel(k, readOnly)}</div>
               </div>
             );
           })}
@@ -239,12 +319,12 @@ function PlanDetail({ planId }: { planId: string }) {
       </Card>
 
       <Card title="Outputs, fixed when the plan was sealed">
-        {p.outputs.length === 0 && <p className="py-2 text-[13px] text-muted">The outputs are inside the sealed bundle; only their commitment is public until release.</p>}
+        {p.outputs.length === 0 && <p className="py-2 text-[13px] text-muted">{released ? "This server did not report the released outputs; the commitment below is what they were checked against." : "The outputs are inside the sealed bundle; only their commitment is public until release."}</p>}
         <ul className="divide-y divide-ink/5">
           {p.outputs.map((o, i) => (
             <li key={i} className="flex items-center justify-between gap-3 py-3">
-              <span className="flex items-center gap-3"><span className="font-mono text-[11px] text-dim">{String(i).padStart(2, "0")}</span><ChainLink value={o.address} kind="address" chain="btc" n={10} /></span>
-              <span className="font-mono text-[14px] text-text">{Number(o.value).toLocaleString()} <span className="text-[11px] text-dim">sats</span></span>
+              <span className="flex min-w-0 items-center gap-3"><span className="font-mono text-[11px] text-dim">{String(i).padStart(2, "0")}</span><ChainLink value={o.address} kind="address" chain="btc" n={10} /></span>
+              <span className="shrink-0 font-mono text-[14px] text-text">{Number(o.value).toLocaleString()} <span className="text-[11px] text-dim">sats</span></span>
             </li>
           ))}
         </ul>
@@ -254,36 +334,47 @@ function PlanDetail({ planId }: { planId: string }) {
 
       <Card title="Sign" right={<span className="text-[12px] text-dim">ML-DSA-87, in the local casa process</span>}>
         <div className="flex flex-wrap gap-2">
-          <Button tone="primary" onClick={() => run("heartbeat")} disabled={!can.heartbeat || act.isPending}>Heartbeat</Button>
-          <Button tone="warn" onClick={() => run("approve")} disabled={!can.approve || act.isPending}>Approve</Button>
-          <Button tone="danger" onClick={() => run("panic")} disabled={!can.panic}>Panic</Button>
-          <Button tone="plain" onClick={() => run("cancel")} disabled={!can.cancel}>Cancel</Button>
-          <Button tone="ghost" onClick={() => run("revoke")} disabled={!can.revoke}>Revoke on Bitcoin</Button>
+          <Button tone="primary" onClick={() => open("heartbeat")} disabled={!can.heartbeat || act.isPending}>{act.isPending && act.variables === "heartbeat" ? "Signing…" : "Heartbeat"}</Button>
+          <Button tone="warn" onClick={() => open("approve")} disabled={!can.approve || act.isPending}>Approve</Button>
+          <Button tone="danger" onClick={() => open("panic")} disabled={!can.panic || act.isPending}>Panic</Button>
+          <Button tone="plain" onClick={() => open("cancel")} disabled={!can.cancel || act.isPending}>Cancel</Button>
+          <Button tone="ghost" onClick={() => open("revoke")} disabled={!can.revoke || act.isPending}>Revoke on Bitcoin</Button>
         </div>
-        <p className="mt-4 text-[12px] text-dim">{readOnly ? READ_ONLY_NOTE : "Nothing leaves until you sign. Cancel stops honest keepers; only a revoke makes the pre-signed transaction invalid."}</p>
+        <p className="mt-4 text-[12px] text-dim">{readOnly ? READ_ONLY_NOTE : "Nothing leaves until you sign. Cancel is soft: it stops honest keepers, but only a revoke on Bitcoin makes the pre-signed transaction invalid."}</p>
+        {done && <ActionResultLine d={done} planLink={p.link} />}
         <ErrorLine error={!confirm && act.error} />
       </Card>
 
       {confirm && (
         <ConfirmDialog
-          title={confirm === "revoke" ? "Revoke on Bitcoin" : `${nice(confirm)}: sign with ML-DSA-87`}
-          confirmLabel={confirm === "revoke" ? "Broadcast revocation" : `Sign and send`}
+          title={confirm === "revoke" ? "Revoke on Bitcoin" : `${confirm.charAt(0).toUpperCase()}${confirm.slice(1)}: sign with ML-DSA-87`}
+          confirmLabel={confirm === "revoke" ? "Broadcast revocation" : "Sign and send"}
+          busyLabel={confirm === "revoke" ? "Broadcasting…" : "Signing…"}
           tone={confirm === "panic" ? "danger" : "primary"}
           busy={act.isPending}
+          confirmDisabled={confirm !== "revoke" && !msgReady}
           onCancel={() => { setConfirm(null); act.reset(); }}
           onConfirm={() => act.mutate(confirm)}
           body={confirm === "revoke" ? (
-            <p>Spends every source UTXO of this plan to a fresh address with SIGHASH_ALL. Once it confirms, the pre-signed evacuation can never be broadcast. This is the only real revocation.</p>
+            <>
+              <p>Spends every source UTXO of this plan to a fresh address with SIGHASH_ALL. Once that transaction confirms, the pre-signed evacuation can never be broadcast. This is the only real revocation.</p>
+              <p className="text-warn">It is not final when it is broadcast: watch it until it confirms.</p>
+              <ErrorLine error={act.error} />
+            </>
           ) : (
             <>
+              {confirm === "cancel" && <p>{SOFT_CANCEL}</p>}
               {confirm === "cancel" && message.data?.warning && <p className="text-warn">{message.data.warning}</p>}
               {confirm === "panic" && <p>Triggers the plan now, with no grace period. Keepers will post their shares and move the coins to your harbor.</p>}
+              {confirm === "approve" && <p>Approves the release this plan is waiting for. Keepers then post their shares and broadcast the escape to your harbor.</p>}
+              {notice && <p role="status" className="rounded-panel border border-warn/30 bg-warn/[0.05] px-3 py-2 text-warn">{notice}</p>}
               <div>
                 <div className="mb-1 text-[12px] text-muted">Exact message (CasaPlans.ownerMessageFor)</div>
-                <Panel><pre className="max-h-32 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] text-text/90">{message.data?.messageHex ?? "…"}</pre></Panel>
+                <Panel><pre className="max-h-32 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] text-text/90">{message.data?.messageHex ?? (message.isError ? "—" : "Loading…")}</pre></Panel>
               </div>
               <p className="font-mono text-[12px] text-dim">Signature: ML-DSA-87, {message.data?.signatureBytes ?? 4627} bytes</p>
-              <ErrorLine error={act.error} />
+              <ErrorLine error={message.error} />
+              {!changed && <ErrorLine error={act.error} />}
             </>
           )}
         />

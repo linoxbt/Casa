@@ -1,4 +1,4 @@
-import { getToken, setToken, type Identity } from "../api";
+import { clearToken, getToken, type Identity } from "../api";
 import { Button, Card, ChainLink, Copy, Display, Pill, Sub } from "../components/ui";
 import { NETWORK, addressLink } from "../network";
 import { READ_ONLY_NOTE } from "../mode";
@@ -22,8 +22,8 @@ export function Settings({ identity, readOnly, connected }: { identity?: Identit
               <Row k="Owner (QoreChain)"><span className="font-mono text-[12px] text-text">{identity.cosmos.slice(0, 10)}…{identity.cosmos.slice(-6)}</span><Copy value={identity.cosmos} /></Row>
               <Row k="Balance"><span className="font-mono text-[12px] text-text">{identity.balance}</span></Row>
               <Row k="EVM window"><span className="font-mono text-[12px] text-text">{identity.window?.live ? `${Number(identity.window.remainingBlocks).toLocaleString()} blocks · ${identity.window.remainingTxs} tx` : "closed"}</span></Row>
-              <Row k="Signet source">{identity.signetSource ? <ChainLink value={identity.signetSource} kind="address" chain="btc" n={6} /> : <span className="text-ink/40">not set</span>}</Row>
-              <Row k="Signet harbor">{identity.signetHarbor ? <ChainLink value={identity.signetHarbor} kind="address" chain="btc" n={6} /> : <span className="text-ink/40">not set</span>}</Row>
+              <Row k="Signet source">{identity.signetSource ? <ChainLink value={identity.signetSource} kind="address" chain="btc" n={6} /> : <span className="text-ink/60">not set</span>}</Row>
+              <Row k="Signet harbor">{identity.signetHarbor ? <ChainLink value={identity.signetHarbor} kind="address" chain="btc" n={6} /> : <span className="text-ink/60">not set</span>}</Row>
             </ul>
           ) : <p className="breathe text-[13px] text-muted">Loading…</p>}
         </Card>
@@ -32,9 +32,9 @@ export function Settings({ identity, readOnly, connected }: { identity?: Identit
             <ul className="divide-y divide-ink/5">
               <Row k="Mode">{readOnly ? <Pill tone="ok">Read-only preview</Pill> : <Pill tone="ok">Local · casa serve</Pill>}</Row>
               <Row k="Live feed"><span className={`text-[13px] ${connected ? "text-brass" : "text-danger"}`}>{connected ? "connected" : "offline"}</span></Row>
-              <Row k="Token">{readOnly ? <span className="text-[12px] text-ink/40">not needed</span> : <Button tone="plain" disabled={!getToken()} onClick={() => { setToken(""); location.reload(); }}>Forget token</Button>}</Row>
+              <Row k="Token">{readOnly ? <span className="text-[12px] text-ink/60">not needed</span> : <Button tone="plain" disabled={!getToken()} onClick={() => { clearToken(); location.reload(); }}>Forget token</Button>}</Row>
             </ul>
-            {readOnly && <p className="mt-3 text-[12px] text-ink/40">{READ_ONLY_NOTE}</p>}
+            {readOnly && <p className="mt-3 text-[12px] text-ink/60">{READ_ONLY_NOTE}</p>}
           </Card>
           <Card title="Network" right={<Pill tone="warn">Testnet</Pill>}>
             <ul className="divide-y divide-ink/5">

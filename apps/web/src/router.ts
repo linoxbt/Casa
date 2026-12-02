@@ -4,22 +4,25 @@ import { useEffect, useState } from "react";
 // app; "#/demo/<page>" is the judges' demo (real testnet runs, no keys, no token).
 export type Page = "overview" | "exposure" | "plans" | "live" | "keepers" | "coalmine" | "settings";
 export type DemoPage = "overview" | "escape" | "leak" | "forgery" | "txs" | "keepers";
-export type Route = { kind: "landing"; anchor?: string } | { kind: "app"; page: Page; id?: string } | { kind: "demo"; page: DemoPage };
+export type Route = { kind: "landing"; anchor?: string } | { kind: "app"; page: Page; id?: string; query: URLSearchParams } | { kind: "demo"; page: DemoPage };
 const DEMO: DemoPage[] = ["overview", "escape", "leak", "forgery", "txs", "keepers"];
 
 const PAGES: Page[] = ["overview", "exposure", "plans", "live", "keepers", "coalmine", "settings"];
 const LEGACY: Record<string, Page> = { exposure: "exposure", plan: "plans", live: "live" };
 
 export function parse(hash: string): Route {
-  const h = hash.replace(/^#/, "");
-  if (LEGACY[h]) return { kind: "app", page: LEGACY[h] };
+  // An app hash may carry a query: "#/app/plans/new?trigger=panic&k=3".
+  const [h, q = ""] = hash.replace(/^#/, "").split("?", 2);
+  const query = new URLSearchParams(q);
+  if (LEGACY[h]) return { kind: "app", page: LEGACY[h], query };
   if (h.startsWith("/demo")) { const pg = h.split("/")[2] as DemoPage; return { kind: "demo", page: DEMO.includes(pg) ? pg : "overview" }; }
   if (!h.startsWith("/app")) return { kind: "landing", anchor: h.replace(/^\//, "") || undefined };
   const [, , page, id] = h.split("/");
-  return { kind: "app", page: PAGES.includes(page as Page) ? (page as Page) : "overview", id: id || undefined };
+  return { kind: "app", page: PAGES.includes(page as Page) ? (page as Page) : "overview", id: id || undefined, query };
 }
 
-export const href = (page: Page, id?: string) => `#/app/${page}${id ? `/${id}` : ""}`;
+export const href = (page: Page, id?: string, query?: Record<string, string>) =>
+  `#/app/${page}${id ? `/${id}` : ""}${query ? `?${new URLSearchParams(query)}` : ""}`;
 export const demoHref = (page: DemoPage) => `#/demo/${page}`;
 export const go = (page: Page, id?: string) => { location.hash = href(page, id); };
 

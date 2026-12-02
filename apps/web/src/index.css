@@ -12,12 +12,10 @@ body {
   background: radial-gradient(closest-side, rgba(201, 164, 106, 0.18), transparent); pointer-events: none;
 }
 .card-glow > * { position: relative; }
-:focus-visible { outline: 2px solid #8C6A2C; outline-offset: 3px; border-radius: 999px; }
+/* The outline follows each element's own border-radius. */
+:focus-visible { outline: 2px solid #83632A; outline-offset: 3px; }
 @keyframes breathe { 0%, 100% { opacity: 1 } 50% { opacity: .45 } }
 .breathe { animation: breathe 1.8s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .breathe { animation: none; } }
-@keyframes band { from { transform: translateX(0) } to { transform: translateX(-50%) } }
-@media (prefers-reduced-motion: reduce) { [style*="band"] { animation: none !important; } }
 html { scroll-behavior: smooth; }
 
 /* Motion: gentle, short, and off for anyone who asks for reduced motion. */
@@ -28,12 +26,16 @@ body { text-rendering: optimizeLegibility; -webkit-tap-highlight-color: transpar
 .reveal.in { opacity: 1; transform: none; }
 @keyframes spin { to { transform: rotate(360deg) } }
 .spin-slow { animation: spin 160s linear infinite; transform-origin: 50% 50%; }
+.spin-paused { animation-play-state: paused; }
+@keyframes spinner { to { transform: rotate(360deg) } }
+.spinner { animation: spinner .9s linear infinite; }
 .lift { transition: transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .3s, border-color .3s; }
 .lift:hover { transform: translateY(-2px); box-shadow: 0 14px 34px -20px rgba(10,10,10,.28); }
 button:not(:disabled):active, a[class*="rounded-full"]:active { transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .page-in, .spin-slow { animation: none; }
+  .page-in, .spin-slow, .breathe { animation: none; }
+  .spinner { animation-duration: 2.4s; }
   .reveal { opacity: 1; transform: none; transition: none; }
-  .lift:hover { transform: none; }
+  .lift, .lift:hover { transition: none; transform: none; }
 }

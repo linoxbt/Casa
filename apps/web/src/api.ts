@@ -2,6 +2,9 @@
 export const tokenKey = "casa-token";
 export const getToken = () => sessionStorage.getItem(tokenKey) ?? "";
 export const setToken = (t: string) => sessionStorage.setItem(tokenKey, t.trim());
+export const clearToken = () => sessionStorage.removeItem(tokenKey);
+/** Fired on window when the server answers 401: the app drops the token and shows the token gate. */
+export const UNAUTHORIZED_EVENT = "casa:unauthorized";
 
 export class ApiError extends Error {
   constructor(public code: string, message: string, public status: number) {
@@ -15,8 +18,26 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: { "content-type": "application/json", authorization: `Bearer ${getToken()}`, ...(init.headers ?? {}) },
   });
   const body = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    // Missing or wrong token (older servers answer with code BAD_REQUEST): forget it and re-ask.
+    clearToken();
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    throw new ApiError("UNAUTHORIZED", body?.error?.message ?? "the token was refused", 401);
+  }
   if (!res.ok) throw new ApiError(body?.error?.code ?? "BAD_REQUEST", body?.error?.message ?? res.statusText, res.status);
   return body as T;
+}
+
+/** Checks a candidate token against GET /api/identity before it is stored. */
+export async function checkToken(t: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    const res = await fetch("/api/identity", { headers: { authorization: `Bearer ${t.trim()}` } });
+    if (res.ok) return { ok: true };
+    if (res.status === 401) return { ok: false, message: "That token was refused. Copy it again from the casa serve output." };
+    return { ok: false, message: `casa serve answered HTTP ${res.status}.` };
+  } catch {
+    return { ok: false, message: "casa serve is not reachable." };
+  }
 }
 
 export const post = <T,>(path: string, body: unknown) => api<T>(path, { method: "POST", body: JSON.stringify(body) });
@@ -35,12 +56,16 @@ export interface Keeper { name: string | null; address: string; bond: string; ac
 export interface PlanSummary { planId: string; createdAt: string; policy: string; triggers: string[]; demo: boolean }
 export interface PlanView {
   planId: string; owner: string; state: string; policy: string; triggers: string[]; threshold: number; n: number;
-  keepers: { idx: number; name: string | null; address: string; acked: boolean | null; posted: boolean; leaked: boolean; bond: string; active: boolean; link: string }[];
+  keepers: { idx: number; name: string | null; address: string; acked?: boolean | null; posted: boolean; leaked: boolean; bond: string; active: boolean; link: string }[];
   sharesPosted: number; releaseNotBefore: string; lastHeartbeat: number; heartbeatPeriod: number;
   feePool: string; feePerShare: string; rungId: string; outputs: { value: string; address: string }[];
   harbor: string | null; source: string | null; outputsCommitment: string;
   execution: { txid: string | null; confirmations: number; link?: string }; demo: boolean; link: string | null;
 }
+/** Result of an owner action (panic, approve, cancel, heartbeat). */
+export interface ActionResult { txHash?: string; messageHex?: string; signatureBytes?: number; link?: string }
+/** Result of a revoke: broadcast on signet, final only once it confirms. Older servers: { revoked, txid, link }. */
+export interface RevokeResult { status?: "broadcast"; revoked?: boolean; reason?: string; txid?: string; inputs?: unknown; link?: string }
 export interface Rung { rungId: string; address: string; state: string; bits: number; category: string; solver: string | null; bounty: string; link: string; backup: boolean }
 export interface FeedEvent {
   id: string; ts: number; source: "coalmine" | "plans" | "keepers" | "btc" | "demo"; type: string;

@@ -25,7 +25,7 @@ export function Keepers() {
                 <span><span className="block text-[15px] font-medium text-text">{k.name ?? "Unknown keeper"}</span><ChainLink value={k.address} kind="address" n={4} /></span></span>
               {k.slashed ? <Pill tone="danger">Slashed</Pill> : k.active ? <Pill tone="ok">Active</Pill> : <Pill>Inactive</Pill>}
             </div>
-            <div className="mt-6 font-mono text-[26px] font-light leading-none text-text">{k.bond}<span className="ml-2 text-[12px] text-ink/40">QOR bonded</span></div>
+            <div className="mt-6 font-mono text-[26px] font-light leading-none text-text">{k.bond}<span className="ml-2 text-[12px] text-ink/60">QOR bonded</span></div>
             <ul className="mt-5 divide-y divide-ink/5 text-[13px]">
               <li className="flex justify-between py-2.5"><span className="text-ink/60">Signed card</span><span className={k.cardValid ? "text-brass" : "text-danger"}>{k.cardValid ? "valid ✓" : "invalid ✗"}</span></li>
               <li className="flex justify-between py-2.5"><span className="text-ink/60">ML-KEM key on chain</span><span className={k.kemMatches ? "text-brass" : "text-danger"}>{k.kemMatches ? "matches ✓" : "differs ✗"}</span></li>

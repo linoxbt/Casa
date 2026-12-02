@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MEMPOOL, api, short, type FeedEvent, type PlanView } from "../api";
 import { Card, ChainLink, DemoChip, Display, Panel, Pill, StatusChip } from "../components/ui";
 import { HexIcon } from "../components/icons";
+import { useReadOnly } from "../mode";
 
 const SOURCE: Record<FeedEvent["source"], string> = { coalmine: "Coalmine", plans: "Plan", keepers: "Keeper", btc: "Bitcoin", demo: "Attacker" };
 
@@ -30,6 +31,8 @@ export function describe(e: FeedEvent): string {
   }
 }
 
+const getJson = <T,>(url: string) => fetch(url).then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error(`HTTP ${r.status}`))));
+
 interface MempoolTx { fee: number; vout: { scriptpubkey_address?: string; value: number }[]; status: { confirmed: boolean; block_height?: number } }
 
 export function Live({ events, planId }: { events: FeedEvent[]; planId: string | null }) {
@@ -37,17 +40,28 @@ export function Live({ events, planId }: { events: FeedEvent[]; planId: string |
   const focus = planId ?? [...events].reverse().find((e) => e.planId)?.planId ?? null;
   const plan = useQuery({ queryKey: ["plan", focus], queryFn: () => api<PlanView>(`/api/plans/${focus}`), enabled: !!focus, refetchInterval: 5000 });
   const threshold = plan.data?.threshold ?? 3;
-  const shares = events.filter((e) => e.type === "SharePosted" && e.planId === focus).length;
+  const shares = Math.max(events.filter((e) => e.type === "SharePosted" && e.planId === focus).length, plan.data?.sharesPosted ?? 0);
   const txid = (plan.data?.execution.txid ?? [...events].reverse().find((e) => e.type === "BtcBroadcast" && e.planId === focus)?.data.txid) as string | undefined;
-  const tx = useQuery({ queryKey: ["btctx", txid], queryFn: () => fetch(`${MEMPOOL}/api/tx/${txid}`).then((r) => r.json()) as Promise<MempoolTx>, enabled: !!txid, refetchInterval: 20_000 });
-  const tip = useQuery({ queryKey: ["tip"], queryFn: () => fetch(`${MEMPOOL}/api/blocks/tip/height`).then((r) => r.text()), enabled: !!tx.data?.status.confirmed, refetchInterval: 30_000 });
+  const tx = useQuery({ queryKey: ["btctx", txid], queryFn: () => getJson<MempoolTx>(`${MEMPOOL}/api/tx/${txid}`), enabled: !!txid, refetchInterval: 20_000 });
+  const tip = useQuery({ queryKey: ["tip"], queryFn: () => fetch(`${MEMPOOL}/api/blocks/tip/height`).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`)))), enabled: !!tx.data?.status.confirmed, refetchInterval: 30_000 });
   const attack = events.filter((e) => e.source === "demo").at(-1);
+  const readOnly = useReadOnly();
 
-  // Outputs unchanged: the broadcast tx's first k outputs pay the harbor exactly the planned values.
+  // Outputs check, three states: "same" when the broadcast tx's first k outputs pay exactly the
+  // planned values, "differ" only when both sides are known and disagree, otherwise unknown
+  // (plan or tx still loading, or the plan's outputs are not public).
   const planned = plan.data?.outputs ?? [];
-  const unchanged = tx.data && planned.length > 0 && planned.every((o, i) => tx.data!.vout[i]?.scriptpubkey_address === o.address && String(tx.data!.vout[i]?.value) === o.value);
+  const outputs: "checking" | "unknown" | "same" | "differ" =
+    !tx.data || !plan.data ? (tx.isError || plan.isError ? "unknown" : "checking")
+    : planned.length === 0 ? "unknown"
+    : planned.every((o, i) => tx.data!.vout[i]?.scriptpubkey_address === o.address && String(tx.data!.vout[i]?.value) === String(o.value)) ? "same" : "differ";
   const confirmations = tx.data?.status.confirmed && tip.data ? Number(tip.data) - (tx.data.status.block_height ?? 0) + 1 : 0;
-  const received = planned.reduce((s, o) => s + Number(o.value), 0);
+  // Sats at the harbor: read from the broadcast tx (outputs to the planned addresses, or to the plan's
+  // harbor when the planned outputs are not public); the planned sum only until the tx is read.
+  const harborAddrs = new Set(planned.length ? planned.map((o) => o.address) : plan.data?.harbor ? [plan.data.harbor] : []);
+  const received: number | null = tx.data && harborAddrs.size
+    ? tx.data.vout.filter((v) => v.scriptpubkey_address && harborAddrs.has(v.scriptpubkey_address)).reduce((s, v) => s + v.value, 0)
+    : planned.length ? planned.reduce((s, o) => s + Number(o.value), 0) : null;
 
   return (
     <div className="space-y-14">
@@ -67,7 +81,7 @@ export function Live({ events, planId }: { events: FeedEvent[]; planId: string |
                   {e.type === "RungBroken" && <Pill tone="warn">Classical benchmark · {String(e.data.bits ?? 40)}-bit</Pill>}
                   {e.demo && <DemoChip />}
                 </div>
-                <div className="mt-0.5 flex items-center gap-3 font-mono text-[11px] text-dim">
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 font-mono text-[11px] text-dim">
                   <span>{SOURCE[e.source]}</span>
                   <span>{new Date(e.ts * 1000).toLocaleTimeString()}</span>
                   {e.link && <a href={e.link} target="_blank" rel="noreferrer" className="underline decoration-ink/15 underline-offset-4 hover:text-text">view</a>}
@@ -82,9 +96,9 @@ export function Live({ events, planId }: { events: FeedEvent[]; planId: string |
           <Card title="Keeper shares" right={<span className="font-mono text-[12px] text-dim">{plan.data ? plan.data.state.toLowerCase().replace("_", " ") : "no plan"}</span>}>
             <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${threshold}, minmax(0, 1fr))` }}>
               {Array.from({ length: threshold }, (_, i) => (
-                <div key={i} className="rounded-panel border border-edge bg-tile px-3 py-3 font-mono">
+                <div key={i} className="min-w-0 overflow-hidden rounded-panel border border-edge bg-tile px-3 py-3 font-mono">
                   <div className="text-[11px] text-dim">{String(i + 1).padStart(2, "0")}</div>
-                  <div className={`mt-1 tracking-[0.25em] ${i < shares ? "text-brass" : "text-dim"}`} aria-hidden>••••••</div>
+                  <div className={`mt-1 truncate tracking-[0.15em] sm:tracking-[0.25em] ${i < shares ? "text-brass" : "text-dim"}`} aria-hidden>••••••</div>
                 </div>
               ))}
             </div>
@@ -93,18 +107,18 @@ export function Live({ events, planId }: { events: FeedEvent[]; planId: string |
 
           <Card glow title="Harbor" right={txid ? (confirmations ? <Pill tone="ok">{confirmations} confirmation{confirmations === 1 ? "" : "s"}</Pill> : <Pill pulse>In mempool</Pill>) : <Pill>Waiting</Pill>}>
             <span className="inline-flex items-center gap-2 rounded-panel border border-edge bg-chip px-3 py-2 text-[14px]"><HexIcon />Bitcoin signet</span>
-            <div className="mt-4 font-mono text-[33px] leading-none text-text">{txid ? received.toLocaleString() : "0"}<span className="ml-2 text-[14px] text-dim">sats</span></div>
+            <div className="mt-4 font-mono text-[33px] leading-none text-text" aria-live="polite">{!txid ? "0" : received !== null ? received.toLocaleString() : tx.isLoading || plan.isLoading ? <span className="breathe text-dim">…</span> : "—"}<span className="ml-2 text-[14px] text-dim">sats</span></div>
             <Panel className="mt-4">
               <div className="text-[12px] text-muted">Evacuation transaction</div>
               <div className="mt-0.5">{txid ? <ChainLink value={txid} kind="tx" chain="btc" n={10} /> : <span className="font-mono text-[12px] text-dim">not broadcast yet</span>}</div>
             </Panel>
             {txid && (
               <ul className="mt-3 divide-y divide-ink/5 text-[13px]">
-                <li className="flex justify-between py-2.5"><span className="text-text">Outputs</span>{unchanged === undefined ? <span className="text-muted">checking…</span> : unchanged ? <span className="text-brass">unchanged ✓</span> : <span className="text-danger">differ ✗</span>}</li>
-                <li className="flex justify-between py-2.5"><span className="text-text">Keeper fee</span><span className="font-mono text-muted">{tx.data ? `${tx.data.fee.toLocaleString()} sats` : "…"}</span></li>
+                <li className="flex justify-between gap-3 py-2.5"><span className="text-text">Outputs</span>{outputs === "checking" ? <span className="text-muted">checking…</span> : outputs === "same" ? <span className="text-brass">unchanged ✓</span> : outputs === "differ" ? <span className="text-danger">differ from the plan ✗</span> : <span className="text-muted" title="The planned outputs are not public for this plan, or the transaction could not be read.">—</span>}</li>
+                <li className="flex justify-between gap-3 py-2.5"><span className="text-text">Network fee (paid by keeper)</span><span className="font-mono text-muted">{tx.data ? `${tx.data.fee.toLocaleString()} sats` : tx.isError ? "—" : "…"}</span></li>
               </ul>
             )}
-            <p className="mt-3 text-center text-[13px] text-muted">{unchanged && confirmations > 0 ? "Funds at harbor. Outputs unchanged." : "The destination was fixed when the plan was sealed."}</p>
+            <p className="mt-3 text-center text-[13px] text-muted">{confirmations > 0 && outputs === "same" ? "Funds at harbor. Outputs unchanged." : confirmations > 0 && received ? "Confirmed at the harbor." : "The destination was fixed when the plan was sealed."}</p>
           </Card>
 
           <Card title={<span className="flex items-center gap-2">Attacker <DemoChip /></span>}>
@@ -112,7 +126,9 @@ export function Live({ events, planId }: { events: FeedEvent[]; planId: string |
               attack.type === "AttackerCountdown"
                 ? <div><div className="font-mono text-[37px] leading-none text-warn">{String(attack.data.secondsLeft)}s</div><p className="mt-2 text-[13px] text-muted">Holds a copy of the exposed key. Sweep attempt when the timer ends.</p></div>
                 : <div><div className={`text-[19px] ${String(attack.data.result).includes("empty") ? "text-brass" : "text-danger"}`}>Sweep attempt: {String(attack.data.result)}</div><p className="mt-2 text-[13px] text-muted">By the time the attacker has the key, there is nothing left to take.</p></div>
-            ) : <p className="text-[13px] text-muted">Start <span className="font-mono text-text">pnpm --filter @casa/tools attacker</span> to show the race.</p>}
+            ) : readOnly
+              ? <p className="text-[13px] text-muted">The attacker race is a local demo tool: it runs beside <span className="font-mono text-text">casa serve</span> during a recording, never on this preview.</p>
+              : <p className="text-[13px] text-muted">Start <span className="font-mono text-text">pnpm --filter @casa/tools attacker</span> to show the race.</p>}
           </Card>
         </div>
       </div>

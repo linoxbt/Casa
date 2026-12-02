@@ -10,7 +10,7 @@ export function Exposure({ identity }: { identity?: Identity }) {
   const [input, setInput] = useState("");
   const [address, setAddress] = useState<string | null>(null);
   useEffect(() => { if (!address && identity?.signetSource) setAddress(identity.signetSource); }, [identity, address]);
-  const scan = useQuery({ queryKey: ["exposure", address], queryFn: () => api<Report>(`/api/exposure?address=${address}`), enabled: !!address });
+  const scan = useQuery({ queryKey: ["exposure", address], queryFn: () => api<Report>(`/api/exposure?address=${encodeURIComponent(address ?? "")}`), enabled: !!address });
   const harbor = useQuery({ queryKey: ["harbor"], queryFn: () => api<{ harbor: string; ok: boolean; reasons: string[] }>("/api/harbor") });
   const r = scan.data;
   const exposed = r?.status === "exposed";
@@ -81,7 +81,9 @@ export function Exposure({ identity }: { identity?: Identity }) {
                 ? <p className="mt-4 text-[13px] text-muted">Receives funds with its key hidden until spent. Move them to a post-quantum output once one exists.</p>
                 : <ul className="mt-4 space-y-1 text-[13px] text-danger">{harbor.data.reasons.map((x) => <li key={x}>{x}</li>)}</ul>}
             </>
-          ) : <ErrorLine error={harbor.error} />}
+          ) : harbor.isLoading ? (
+            <Panel className="breathe text-[13px] text-muted">Checking the harbor address…</Panel>
+          ) : harbor.error ? <ErrorLine error={harbor.error} /> : <p className="text-[13px] text-muted">No harbor configured.</p>}
         </Card>
       </section>
     </div>

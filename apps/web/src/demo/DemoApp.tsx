@@ -44,7 +44,7 @@ function useLivePlan(planId: string) {
 const LiveState = ({ planId }: { planId: string }) => {
   const q = useLivePlan(planId);
   if (!q.data) return null;
-  return <span className="inline-flex items-center gap-1.5 text-[12px] text-ink/55"><span className="h-1.5 w-1.5 rounded-full bg-gold" />read live from chain: <span className="font-medium text-ink">{q.data.state.toLowerCase()}</span></span>;
+  return <span className="inline-flex items-center gap-1.5 text-[12px] text-ink/60"><span className="h-1.5 w-1.5 rounded-full bg-gold" />read live from chain: <span className="font-medium text-ink">{q.data.state.toLowerCase()}</span></span>;
 };
 
 interface MempoolTx { fee: number; weight: number; vin: { prevout: { scriptpubkey_address?: string; value: number } }[]; vout: { scriptpubkey_address?: string; value: number }[]; status: { confirmed: boolean; block_height?: number; block_time?: number } }
@@ -61,7 +61,7 @@ function useEvac() {
 function Overview() {
   const runs = [
     { page: "escape" as DemoPage, id: "E1", title: "Panic escape", line: "An exposed signet coin moved to a fresh harbor after an ML-DSA-87 panic and three keeper shares.", stat: "10,000 sats", statLabel: "confirmed at the harbor", dark: true },
-    { page: "leak" as DemoPage, id: "E3", title: "Leaking keeper slashed", line: "A keeper published its share early. One transaction proved it, compromised the plan and took its bond.", stat: "5 → 0 QOR", statLabel: "keeper bond after the leak" },
+    { page: "leak" as DemoPage, id: "E3", title: "Leaking keeper slashed", line: "A keeper published its share early. One transaction proved it, compromised the plan and burned its bond.", stat: "1 → 0 QOR", statLabel: "keeper bond burned, paid to nobody" },
     { page: "forgery" as DemoPage, id: "E4", title: "Forged panics refused", line: "Random post-quantum keys, classical-only signatures and replays all bounced off the contract.", stat: "4 refused", statLabel: "forged or replayed actions" },
   ];
   return (
@@ -100,12 +100,12 @@ function Overview() {
         {runs.map((r) => (
           <a key={r.id} href={demoHref(r.page)} className={`lift group flex min-h-[300px] flex-col justify-between rounded-2xl p-6 ${r.dark ? "bg-night text-white" : "border border-edge bg-card text-ink"}`}>
             <div>
-              <div className="flex items-center justify-between"><span className={`font-mono text-[12px] ${r.dark ? "text-white/50" : "text-ink/45"}`}>{r.id}</span><Pass /></div>
+              <div className="flex items-center justify-between"><span className={`font-mono text-[12px] ${r.dark ? "text-white/60" : "text-ink/60"}`}>{r.id}</span><Pass /></div>
               <div className="mt-6 font-display text-[26px] font-medium tracking-[-0.025em]">{r.title}</div>
               <p className={`mt-2 text-[15px] leading-relaxed ${r.dark ? "text-white/65" : "text-ink/65"}`}>{r.line}</p>
             </div>
             <div className="mt-6 flex items-end justify-between">
-              <div><div className="font-display text-[31px] font-medium leading-none tracking-[-0.03em]">{r.stat}</div><div className={`mt-1 text-[13px] ${r.dark ? "text-white/50" : "text-ink/50"}`}>{r.statLabel}</div></div>
+              <div><div className="font-display text-[31px] font-medium leading-none tracking-[-0.03em]">{r.stat}</div><div className={`mt-1 text-[13px] ${r.dark ? "text-white/60" : "text-ink/60"}`}>{r.statLabel}</div></div>
               <span className={`flex h-9 w-9 items-center justify-center rounded-full ${r.dark ? "bg-gold text-ink" : "bg-ink text-white"}`}><Play className="h-4 w-4" /></span>
             </div>
           </a>
@@ -114,16 +114,16 @@ function Overview() {
 
       <section className="grid gap-3 md:grid-cols-[1fr_1.3fr]">
         <div className="rounded-2xl border border-dashed border-ink/20 p-6">
-          <div className="flex items-center justify-between"><span className="font-mono text-[12px] text-ink/45">E2</span><span className="rounded-full bg-ink/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-ink/60">Next</span></div>
+          <div className="flex items-center justify-between"><span className="font-mono text-[12px] text-ink/60">E2</span><span className="rounded-full bg-ink/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-ink/60">Next</span></div>
           <div className="mt-4 flex items-center gap-3 font-display text-[24px] font-medium tracking-[-0.025em] text-ink"><Canary className="h-6 w-6" />Coalmine trigger</div>
           <p className="mt-2 text-[14px] leading-relaxed text-ink/60">The same escape, released by a solved on-chain curve puzzle instead of a panic. Its runner is ready; it needs one more signet coin.</p>
         </div>
         <div className="rounded-2xl bg-card p-6">
           <div className="text-[17px] font-medium text-ink">How to read this demo</div>
           <ol className="mt-4 space-y-3 text-[14px] leading-relaxed text-ink/65">
-            <li><span className="mr-2 font-mono text-ink/40">01</span>Open a run from the sidebar. Each step names who acted and on which chain.</li>
-            <li><span className="mr-2 font-mono text-ink/40">02</span>Click any hash. QoreChain hashes open explore.qore.network; Bitcoin hashes open mempool.space.</li>
-            <li><span className="mr-2 font-mono text-ink/40">03</span>Then open the real app: the same plans appear there, read live from the chain.</li>
+            <li><span className="mr-2 font-mono text-ink/60">01</span>Open a run from the sidebar. Each step names who acted and on which chain.</li>
+            <li><span className="mr-2 font-mono text-ink/60">02</span>Click any hash. QoreChain hashes open explore.qore.network; Bitcoin hashes open mempool.space.</li>
+            <li><span className="mr-2 font-mono text-ink/60">03</span>Then open the real app: the same plans appear there, read live from the chain.</li>
           </ol>
           <PillLink tone="light" href={href("plans")} className="mt-5">Open the app</PillLink>
         </div>
@@ -138,10 +138,10 @@ function Timeline({ steps, upto }: { steps: Step[]; upto: number }) {
       {steps.map((s, i) => {
         const shown = i < upto;
         return (
-          <li key={i} className={`relative grid grid-cols-[40px_1fr] gap-4 transition-all duration-500 ${shown ? "opacity-100" : "translate-y-1 opacity-25"}`}>
-            <span className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full text-[12px] font-semibold transition-colors duration-500 ${shown ? (s.chain === "Bitcoin signet" ? "bg-gold text-ink" : "bg-ink text-white") : "bg-chip text-ink/40"}`}>{String(i + 1).padStart(2, "0")}</span>
+          <li key={i} className={`relative grid grid-cols-[40px_1fr] gap-4 transition-all duration-500 motion-reduce:transition-none ${shown ? "opacity-100" : "translate-y-1 opacity-25"}`}>
+            <span className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full text-[12px] font-semibold transition-colors duration-500 motion-reduce:transition-none ${shown ? (s.chain === "Bitcoin signet" ? "bg-gold text-ink" : "bg-ink text-white") : "bg-chip text-ink/60"}`}>{String(i + 1).padStart(2, "0")}</span>
             <div className="rounded-2xl border border-edge bg-card p-4 md:p-5">
-              <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink/50"><span className="font-mono">{s.t}</span><span>·</span><span className="font-medium text-ink/70">{s.who}</span><ChainPill chain={s.chain} /></div>
+              <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink/60"><span className="font-mono">{s.t}</span><span>·</span><span className="font-medium text-ink/70">{s.who}</span><ChainPill chain={s.chain} /></div>
               <div className="mt-2 text-[17px] font-medium text-ink">{s.title}</div>
               <p className="mt-1 text-[14px] leading-relaxed text-ink/60">{s.detail}</p>
               {s.tx && <div className="mt-3"><TxLink hash={s.tx} chain={s.chain} n={10} /></div>}
@@ -184,7 +184,7 @@ function Escape() {
       <section className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <TwoTone as="h1" a="A real escape, step by step." b="From panic to harbor, on two chains." className={H} />
-          <div className="mt-4 flex flex-wrap items-center gap-3"><Pass /><span className="font-mono text-[12px] text-ink/50">plan {short(E1.planId, 6)}</span><LiveState planId={E1.planId} /></div>
+          <div className="mt-4 flex flex-wrap items-center gap-3"><Pass /><span className="font-mono text-[12px] text-ink/60">plan {short(E1.planId, 6)}</span><LiveState planId={E1.planId} /></div>
         </div>
         <button type="button" onClick={start} disabled={playing} className="inline-flex items-center gap-3 rounded-full bg-ink py-1.5 pl-5 pr-1.5 text-[15px] font-medium text-white transition hover:bg-black disabled:opacity-60">
           {playing ? "Replaying…" : "Replay the escape"}<span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-ink"><Play className="h-4 w-4" /></span>
@@ -198,13 +198,13 @@ function Escape() {
             <div className="pointer-events-none absolute -right-36 -top-36 opacity-50"><Guilloche size={380} /></div>
             <div className="relative">
               <div className="flex items-center justify-between"><span className="text-[16px] font-medium">Certificate of evacuation</span>{live ? <Pill tone="ok">live</Pill> : <Pill>recorded</Pill>}</div>
-              <div className="mt-6 text-[14px] text-ink/55">Your harbor has received</div>
-              <div className="mt-1 font-display text-[55px] font-medium leading-none tracking-[-0.04em]">10,000<span className="ml-2 text-[20px] text-ink/45">sats</span></div>
+              <div className="mt-6 text-[14px] text-ink/60">Your harbor has received</div>
+              <div className="mt-1 font-display text-[55px] font-medium leading-none tracking-[-0.04em]">10,000<span className="ml-2 text-[20px] text-ink/60">sats</span></div>
               <ul className="mt-6 divide-y divide-ink/10 border-y border-ink/10 text-[14px]">
-                <li className="flex justify-between py-2.5"><span className="text-ink/55">From (exposed)</span><a className="font-mono text-[12px] underline decoration-ink/15 underline-offset-4" href={MA(SOURCE)} target="_blank" rel="noreferrer">{short(SOURCE, 5)}</a></li>
-                <li className="flex justify-between py-2.5"><span className="text-ink/55">To (harbor)</span><a className="font-mono text-[12px] underline decoration-ink/15 underline-offset-4" href={MA(HARBOR)} target="_blank" rel="noreferrer">{short(HARBOR, 5)}</a></li>
-                <li className="flex justify-between py-2.5"><span className="text-ink/55">Outputs</span><span className="font-medium">{unchanged ? "unchanged ✓" : "check"}</span></li>
-                <li className="flex justify-between py-2.5"><span className="text-ink/55">Confirmations</span><span className="font-medium">{confirmations ? confirmations.toLocaleString() : `block ${E1.evacBlock.toLocaleString()}`}</span></li>
+                <li className="flex justify-between py-2.5"><span className="text-ink/60">From (exposed)</span><a className="font-mono text-[12px] underline decoration-ink/15 underline-offset-4" href={MA(SOURCE)} target="_blank" rel="noreferrer">{short(SOURCE, 5)}</a></li>
+                <li className="flex justify-between py-2.5"><span className="text-ink/60">To (harbor)</span><a className="font-mono text-[12px] underline decoration-ink/15 underline-offset-4" href={MA(HARBOR)} target="_blank" rel="noreferrer">{short(HARBOR, 5)}</a></li>
+                <li className="flex justify-between py-2.5"><span className="text-ink/60">Outputs</span><span className="font-medium">{unchanged ? "unchanged ✓" : "check"}</span></li>
+                <li className="flex justify-between py-2.5"><span className="text-ink/60">Confirmations</span><span className="font-medium">{confirmations ? confirmations.toLocaleString() : `block ${E1.evacBlock.toLocaleString()}`}</span></li>
               </ul>
               <div className="mt-4"><TxLink hash={E1.evacTx} chain="Bitcoin signet" n={10} /></div>
             </div>
@@ -226,13 +226,13 @@ function Escape() {
         <div className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
           {SEGMENTS.map((s, i) => (
             <div key={s.label} className={`rounded-xl p-3 ${i === 1 ? "bg-gold text-ink" : "bg-night2"}`}>
-              <div className={`text-[11px] ${i === 1 ? "text-ink/70" : "text-white/50"}`}>{s.label} · {s.len} B</div>
+              <div className={`text-[11px] ${i === 1 ? "text-ink/70" : "text-white/60"}`}>{s.label} · {s.len} B</div>
               <div className="mt-1 text-[14px] font-medium">{s.value}</div>
-              <div className={`mt-2 break-all font-mono text-[10px] leading-snug ${i === 1 ? "text-ink/60" : "text-white/35"}`}>{s.hex.length > 24 ? `${s.hex.slice(0, 12)}…${s.hex.slice(-8)}` : s.hex}</div>
+              <div className={`mt-2 break-all font-mono text-[10px] leading-snug ${i === 1 ? "text-ink/60" : "text-white/60"}`}>{s.hex.length > 24 ? `${s.hex.slice(0, 12)}…${s.hex.slice(-8)}` : s.hex}</div>
             </div>
           ))}
         </div>
-        <p className="mt-5 text-[14px] text-white/55">Signature: 4,627 bytes of ML-DSA-87 (FIPS 204), checked on chain by the <span className="font-mono">pqcVerify</span> precompile against the owner's registered key. A stolen ECDSA key can't produce it.</p>
+        <p className="mt-5 text-[14px] text-white/65">Signature: 4,627 bytes of ML-DSA-87 (FIPS 204), checked on chain by the <span className="font-mono">pqcVerify</span> precompile against the owner's registered key. A stolen ECDSA key can't produce it.</p>
       </section>
 
       <section>
@@ -252,7 +252,7 @@ function Escape() {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-[13px] text-ink/50">Fee {(tx?.fee ?? E1.evac.fee).toLocaleString()} sats, paid from keeper k1's own coin. {live ? "Read live from mempool.space." : "Recorded values; mempool.space was unreachable."}</p>
+        <p className="mt-3 text-[13px] text-ink/60">Fee {(tx?.fee ?? E1.evac.fee).toLocaleString()} sats, paid from keeper k1's own coin. {live ? "Read live from mempool.space." : "Recorded values; mempool.space was unreachable."}</p>
       </section>
     </div>
   );
@@ -265,7 +265,7 @@ function Leak() {
       <section className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <TwoTone as="h1" a="A keeper leaks. It loses everything." b="Proven on chain in one transaction." className={H} />
-          <div className="mt-4 flex flex-wrap items-center gap-3"><Pass /><span className="font-mono text-[12px] text-ink/50">plan {short(E3.planId, 6)}</span><LiveState planId={E3.planId} /></div>
+          <div className="mt-4 flex flex-wrap items-center gap-3"><Pass /><span className="font-mono text-[12px] text-ink/60">plan {short(E3.planId, 6)}</span><LiveState planId={E3.planId} /></div>
         </div>
         <button type="button" onClick={start} disabled={playing} className="inline-flex items-center gap-3 rounded-full bg-ink py-1.5 pl-5 pr-1.5 text-[15px] font-medium text-white transition hover:bg-black disabled:opacity-60">
           {playing ? "Replaying…" : "Replay the leak"}<span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-ink"><Play className="h-4 w-4" /></span>
@@ -275,14 +275,14 @@ function Leak() {
         <Timeline steps={E3.steps} upto={upto} />
         <div className="space-y-4 lg:sticky lg:top-[92px] lg:self-start">
           <div className="rounded-2xl bg-panel p-6">
-            <div className="flex items-start justify-between"><span className="text-[17px] font-medium text-ink">k5's bond</span><a href={QA(E3.leakerEvm)} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-ink/55 underline decoration-ink/15 underline-offset-4">{short(E3.leakerEvm, 4)}</a></div>
-            <div className="mt-5 flex items-baseline gap-4 font-display font-medium tracking-[-0.04em]"><span className="text-[44px] text-ink/30 line-through decoration-2">5</span><span className="text-[88px] leading-none text-ink">0</span><span className="text-[19px] text-ink/50">QOR</span></div>
+            <div className="flex items-start justify-between"><span className="text-[17px] font-medium text-ink">k5's bond</span><a href={QA(E3.leakerEvm)} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-ink/60 underline decoration-ink/15 underline-offset-4">{short(E3.leakerEvm, 4)}</a></div>
+            <div className="mt-5 flex items-baseline gap-4 font-display font-medium tracking-[-0.04em]"><span className="text-[44px] text-ink/45 line-through decoration-2">1</span><span className="text-[88px] leading-none text-ink">0</span><span className="text-[19px] text-ink/60">QOR</span></div>
             <Ruler n={60} className="mt-5 text-ink" />
             <ul className="mt-5 space-y-2 text-[14px]">
               <li className="flex justify-between"><span className="text-ink/60">Plan</span><span className="font-medium text-danger">COMPROMISED</span></li>
               <li className="flex justify-between"><span className="text-ink/60">k5</span><span className="font-medium">deactivated for good</span></li>
-              <li className="flex justify-between"><span className="text-ink/60">Bond split</span><span className="font-medium">50% reporter · 50% owner</span></li>
-              <li className="flex justify-between"><span className="text-ink/60">Fee pool</span><span className="font-medium">refunded</span></li>
+              <li className="flex justify-between"><span className="text-ink/60">Bond</span><span className="font-medium">burned · paid to nobody</span></li>
+              <li className="flex justify-between"><span className="text-ink/60">Fee pool</span><span className="font-medium">forfeited by the owner</span></li>
             </ul>
           </div>
           <div className="rounded-2xl border border-edge bg-card p-5 text-[14px] leading-relaxed text-ink/65">
@@ -299,17 +299,17 @@ function Forgery() {
     <div className="space-y-10">
       <section>
         <TwoTone as="h1" a="Forged panics bounce." b="Only the owner's post-quantum key can act." className={H} />
-        <div className="mt-4 flex flex-wrap items-center gap-3"><Pass /><span className="font-mono text-[12px] text-ink/50">plan {short(E4.planId, 6)}</span><TxLink hash={E4.createTx} /><LiveState planId={E4.planId} /></div>
+        <div className="mt-4 flex flex-wrap items-center gap-3"><Pass /><span className="font-mono text-[12px] text-ink/60">plan {short(E4.planId, 6)}</span><TxLink hash={E4.createTx} /><LiveState planId={E4.planId} /></div>
       </section>
       <div className="overflow-hidden rounded-2xl border border-edge bg-card">
-        <div className="hidden grid-cols-[1.6fr_1fr_0.9fr_0.9fr] gap-4 border-b border-edge px-5 py-3 text-[12px] text-ink/50 md:grid"><span>Attempt</span><span>Who would try it</span><span>Contract answer</span><span className="text-right">Proof</span></div>
+        <div className="hidden grid-cols-[1.6fr_1fr_0.9fr_0.9fr] gap-4 border-b border-edge px-5 py-3 text-[12px] text-ink/60 md:grid"><span>Attempt</span><span>Who would try it</span><span>Contract answer</span><span className="text-right">Proof</span></div>
         <ul className="divide-y divide-ink/5">
           {E4.attempts.map((a) => (
             <li key={a.what} className="grid grid-cols-1 gap-2 px-5 py-4 md:grid-cols-[1.6fr_1fr_0.9fr_0.9fr] md:items-center md:gap-4">
               <span className="flex items-center gap-3 text-[14px] font-medium text-ink"><span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${a.refused ? "bg-danger text-white" : "bg-ink text-white"}`}>{a.refused ? <Close className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}</span>{a.what}</span>
               <span className="text-[13px] text-ink/60">{a.who}</span>
               <span className={`font-mono text-[12px] ${a.refused ? "text-danger" : "text-ink"}`}>{a.result}</span>
-              <span className="md:text-right">{a.tx ? <TxLink hash={a.tx} n={4} /> : <span className="text-[12px] text-ink/40">simulated (eth_call)</span>}</span>
+              <span className="md:text-right">{a.tx ? <TxLink hash={a.tx} n={4} /> : <span className="text-[12px] text-ink/60">simulated (eth_call)</span>}</span>
             </li>
           ))}
         </ul>
@@ -329,11 +329,11 @@ function Txs() {
     <div className="space-y-10">
       <TwoTone as="h1" a="Every transaction." b="Verify them yourself." className={H} />
       <div className="overflow-hidden rounded-2xl border border-edge bg-card">
-        <div className="hidden grid-cols-[0.9fr_1.8fr_0.8fr_1fr] gap-4 border-b border-edge px-5 py-3 text-[12px] text-ink/50 md:grid"><span>Run</span><span>Step</span><span>Chain</span><span className="text-right">Transaction</span></div>
+        <div className="hidden grid-cols-[0.9fr_1.8fr_0.8fr_1fr] gap-4 border-b border-edge px-5 py-3 text-[12px] text-ink/60 md:grid"><span>Run</span><span>Step</span><span>Chain</span><span className="text-right">Transaction</span></div>
         <ul className="divide-y divide-ink/5">
           {ALL_TXS.map((t, i) => (
             <li key={i} className="grid grid-cols-2 gap-2 px-5 py-3 md:grid-cols-[0.9fr_1.8fr_0.8fr_1fr] md:items-center md:gap-4">
-              <span className="text-[12px] font-medium text-ink/55">{t.run}</span>
+              <span className="text-[12px] font-medium text-ink/60">{t.run}</span>
               <span className="text-[14px] text-ink md:order-none">{t.step}</span>
               <span><ChainPill chain={t.chain} /></span>
               <span className="md:text-right"><TxLink hash={t.hash} chain={t.chain} n={6} /></span>
@@ -346,14 +346,14 @@ function Txs() {
         <div className="mt-6 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {CONTRACTS.map((c) => (
             <a key={c.address} href={QA(c.address)} target="_blank" rel="noreferrer" className="lift rounded-2xl border border-edge bg-card p-5">
-              <div className="flex items-center justify-between"><span className="text-[15px] font-medium text-ink">{c.name}</span><Ext className="h-3.5 w-3.5 text-ink/40" /></div>
-              <div className="mt-1 text-[13px] text-ink/55">{c.role}</div>
+              <div className="flex items-center justify-between"><span className="text-[15px] font-medium text-ink">{c.name}</span><Ext className="h-3.5 w-3.5 text-ink/60" /></div>
+              <div className="mt-1 text-[13px] text-ink/60">{c.role}</div>
               <div className="mt-3 font-mono text-[12px] text-ink/70">{short(c.address, 6)}</div>
             </a>
           ))}
           <a href={QX(OWNER.pqRegisterTx)} target="_blank" rel="noreferrer" className="lift rounded-2xl border border-edge bg-card p-5">
-            <div className="flex items-center justify-between"><span className="text-[15px] font-medium text-ink">Owner ML-DSA-87 key</span><Ext className="h-3.5 w-3.5 text-ink/40" /></div>
-            <div className="mt-1 text-[13px] text-ink/55">Registered with proof of possession</div>
+            <div className="flex items-center justify-between"><span className="text-[15px] font-medium text-ink">Owner ML-DSA-87 key</span><Ext className="h-3.5 w-3.5 text-ink/60" /></div>
+            <div className="mt-1 text-[13px] text-ink/60">Registered with proof of possession</div>
             <div className="mt-3 font-mono text-[12px] text-ink/70">{short(OWNER.evm, 6)}</div>
           </a>
         </div>
@@ -381,7 +381,7 @@ function Keepers() {
           </a>
         ))}
       </div>
-      <p className="text-[13px] text-ink/50">Each keeper bonds 5 QOR and registers an ML-DSA-87 key and an ML-KEM-1024 key on QoreChain. Any three of a plan's five can release it; none can change where the coins go.</p>
+      <p className="text-[13px] text-ink/60">Each keeper bonds 1 QOR on the v1.3 contracts (5 QOR on v1.2) and registers an ML-DSA-87 key and an ML-KEM-1024 key on QoreChain. Any three of a plan's five can release it; none can change where the coins go.</p>
     </div>
   );
 }
@@ -403,13 +403,13 @@ export function DemoApp({ page }: { page: DemoPage }) {
       banner={
         <div className="flex flex-wrap items-center gap-3 rounded-panel bg-night px-4 py-3 text-[12px] text-white">
           <span className="rounded-full bg-gold px-2.5 py-0.5 text-[11px] font-semibold text-ink">DEMO</span>
-          <span className="text-white/70">Real transactions from 2 December 2026 on qorechain-diana and Bitcoin signet. Click any hash to verify it.</span>
+          <span className="text-white/70">Real transactions from 2 December 2026 on qorechain-diana and Bitcoin signet: E1 on the v1.2 contracts, E3 and E4 on v1.3 after the audit fixes. Click any hash to verify it.</span>
         </div>
       }
       sidebarCard={
         <div className="mb-2 rounded-xl border border-edge bg-ink/[0.02] p-3.5">
           <div className="flex items-center justify-between"><span className="text-[12px] font-medium text-text">Live tests</span><span className="text-[11px] font-semibold text-brass">3 / 3 PASS</span></div>
-          <div className="mt-1 font-mono text-[11px] leading-relaxed text-ink/40">qorechain-diana · 9800<br />bitcoin signet</div>
+          <div className="mt-1 font-mono text-[11px] leading-relaxed text-ink/60">qorechain-diana · 9800<br />bitcoin signet</div>
         </div>
       }
       sidebarLinks={[{ label: "Open the app", href: href("overview"), icon: Grid }, { label: "Back to site", href: "#/" }]}
