@@ -86,3 +86,15 @@ describe("K1: bundle round trip", () => {
     expect(new TextDecoder().decode(bundleAad(PLAN_ID))).toBe(`CASA:v1:BUNDLE|qorechain-diana|${PLAN_ID}`);
   });
 });
+
+describe("bundle harbor rule", () => {
+  it("requires a lowercase tb1q harbor and one P2WPKH script on every output", () => {
+    const b = sampleBundle();
+    expect(() => encodeBundle({ ...b, btc: { ...b.btc, harbor: "tb1pqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvsesf3hn0c" } })).toThrow(/P2WPKH/);
+    expect(() => encodeBundle({ ...b, btc: { ...b.btc, harbor: "mipcBbFg9gMiCh81Kj8tqqdgoZub1ZJRfn" } })).toThrow(/P2WPKH/);
+    const p2tr = `0x5120${"11".repeat(32)}` as const;
+    expect(() => encodeBundle({ ...b, btc: { ...b.btc, outputs: [{ script: p2tr, value: 120000n }] } })).toThrow(/P2WPKH/);
+    const two = { ...b, btc: { ...b.btc, prevouts: [...b.btc.prevouts, ...b.btc.prevouts], outputs: [...b.btc.outputs, { script: `0x0014${"33".repeat(20)}` as const, value: 1n }] } };
+    expect(() => encodeBundle(two)).toThrow(/one harbor/);
+  });
+});

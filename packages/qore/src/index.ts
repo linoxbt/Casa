@@ -7,3 +7,4 @@ export * from "./seal.js";
 export * from "./window.js";
 export * from "./evm.js";
 export * from "./plans.js";
+export * from "./util.js";

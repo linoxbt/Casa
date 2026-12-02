@@ -13,6 +13,7 @@ import {
 } from "@casa/core";
 import { publicClient } from "./evm.js";
 import { loadConfig, type QoreConfig } from "./config.js";
+import { jitteredBackoffMs, sleep } from "./util.js";
 
 export function loadDeploymentsFile(path = loadConfig().deployments): Deployments {
   return parseDeployments(JSON.parse(readFileSync(path, "utf8")));
@@ -67,12 +68,13 @@ export const isTerminal = (s: PlanState) =>
 
 /** getLogs in ≤5,000-block chunks (the public RPC refuses ranges over 10,000). */
 export async function getLogsChunked(
-  opts: { address: Hex | Hex[]; fromBlock: bigint; toBlock: bigint; topics?: (Hex | null)[] },
+  opts: { address: Hex | Hex[]; fromBlock: bigint; toBlock: bigint; topics?: (Hex | null)[]; sleep?: (ms: number) => Promise<void> },
   cfg: QoreConfig = loadConfig(),
 ): Promise<Log[]> {
   const pub = publicClient(cfg);
   const out: Log[] = [];
-  // The public RPC sometimes times out on a 5,000-block range: retry, then split the range in half.
+  // The public RPC sometimes times out on a 5,000-block range: retry with backoff, then split the
+  // range in half.
   const fetchRange = async (from: bigint, to: bigint, depth = 0): Promise<Log[]> => {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
@@ -82,6 +84,7 @@ export async function getLogsChunked(
         })) as unknown as Log[];
       } catch (err) {
         if (attempt === 1 && (depth >= 4 || to <= from)) throw err;
+        await (opts.sleep ?? sleep)(jitteredBackoffMs(attempt + depth, 500, 8_000));
       }
     }
     const mid = from + (to - from) / 2n;

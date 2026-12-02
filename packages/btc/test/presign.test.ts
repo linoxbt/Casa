@@ -6,6 +6,9 @@ import {
   addressToScript,
   attachFeeAndFinalize,
   buildRevocation,
+  MAX_FEE_RATE,
+  MIN_REVOCATION_FEE_SATS,
+  checkBundleHarbor,
   checkPairing,
   checkStandardness,
   estimateVsize,
@@ -273,5 +276,85 @@ describe("revocation (SPEC_CHANGES §2)", () => {
   it("refuses to revoke back to the exposed source", () => {
     const { utxos } = setup([100_000n]);
     expect(() => buildRevocation({ utxos, srcKey: key(SRC), to: addrOf(SRC), feeRateSatVb: 2 })).toThrow(/fresh/);
+  });
+});
+
+describe("fee caps", () => {
+  it("refuses a fee rate over 500 sat/vB", () => {
+    expect(MAX_FEE_RATE).toBe(500);
+    expect(() => finalize([100_000n], 501, 10_000_000n)).toThrow(/cap/);
+    expect(() => finalize([100_000n], 500, 10_000_000n)).not.toThrow();
+  });
+  it("never burns more than the fee UTXO minus dust, and honours maxFeeSats", () => {
+    // 2 pairs at 250 sat/vB ≈ 49.6k sats of fee: a 50k fee UTXO would be left with dust.
+    expect(() => finalize([100_000n], 250, 50_000n)).toThrow(/too small/);
+    const { pre, commitment } = setup([100_000n]);
+    expect(() => attachFeeAndFinalize({
+      partialTxHex: pre.partialTxHex, prevouts: pre.prevouts, outputsCommitment: commitment,
+      feeUtxo: utxosFor(FEE, [200_000n])[0]!, feeKey: key(FEE), changeAddress: addrOf("c"), feeRateSatVb: 100, maxFeeSats: 5_000n,
+    })).toThrow(/cap/);
+  });
+});
+
+describe("B1 inside attachFeeAndFinalize: pairing, harbor, version, locktime, sequence", () => {
+  const base = () => {
+    const { pre, commitment } = setup([100_000n, 20_000n]);
+    return {
+      pre, commitment,
+      args: {
+        partialTxHex: pre.partialTxHex, prevouts: pre.prevouts, outputsCommitment: commitment,
+        feeUtxo: utxosFor(FEE, [50_000n])[0]!, feeKey: key(FEE), changeAddress: addrOf("c"), feeRateSatVb: 2,
+      },
+    };
+  };
+  it("accepts the plan's harbor and refuses another one", () => {
+    const { args } = base();
+    expect(() => attachFeeAndFinalize({ ...args, harbor: HARBOR })).not.toThrow();
+    expect(() => attachFeeAndFinalize({ ...args, harbor: addrOf("other") })).toThrow(/harbor/);
+  });
+  it("refuses a non-zero locktime or a user input without the RBF sequence", () => {
+    const { args } = base();
+    const lt = `0x${mutate(args.partialTxHex, (tx) => { tx.locktime = 5; })}` as const;
+    expect(() => attachFeeAndFinalize({ ...args, partialTxHex: lt })).toThrow(/locktime/);
+    const sq = `0x${mutate(args.partialTxHex, (tx) => { tx.ins[1]!.sequence = 0xffffffff; })}` as const;
+    expect(() => attachFeeAndFinalize({ ...args, partialTxHex: sq })).toThrow(/sequence/);
+  });
+  it("checkBundleHarbor: outputs must pay the harbor's script", () => {
+    const { pre } = base();
+    const btc = { partialTxHex: pre.partialTxHex, prevouts: pre.prevouts, outputs: pre.outputs, harbor: HARBOR };
+    expect(() => checkBundleHarbor(btc)).not.toThrow();
+    expect(() => checkBundleHarbor({ ...btc, harbor: addrOf("other") })).toThrow(/harbor/);
+    expect(() => checkBundleHarbor({ ...btc, harbor: "tb1pqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvsesf3hn0c" })).toThrow(/P2WPKH/);
+    expect(() => checkBundleHarbor({ ...btc, harbor: "not-an-address" })).toThrow();
+    const wrongValue = pre.outputs.map((o, i) => (i === 1 ? { ...o, value: o.value + 1n } : o));
+    expect(() => checkBundleHarbor({ ...btc, outputs: wrongValue })).toThrow(/committed output 1/);
+  });
+});
+
+describe("revocation fees and standardness", () => {
+  const p2tr = "tb1pqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvsesf3hn0c";
+  it("sizes the fee from the destination script (a P2TR output is larger than P2WPKH)", () => {
+    const { utxos } = setup([100_000n]);
+    const a = buildRevocation({ utxos, srcKey: key(SRC), to: addrOf("fresh"), feeRateSatVb: 20 });
+    const b = buildRevocation({ utxos, srcKey: key(SRC), to: p2tr, feeRateSatVb: 20 });
+    expect(b.feeSats - a.feeSats).toBe(240n); // 12 more vbytes at 20 sat/vB
+    for (const r of [a, b]) {
+      const std = checkStandardness(r.txHex, utxos);
+      expect(std.ok).toBe(true);
+      expect(std.feeRate).toBeGreaterThanOrEqual(19.5);
+    }
+  });
+  it("pays at least the minimum absolute fee and at least 1 sat/vB", () => {
+    const { utxos } = setup([100_000n]);
+    const r = buildRevocation({ utxos, srcKey: key(SRC), to: addrOf("fresh"), feeRateSatVb: 1 });
+    expect(r.feeSats).toBe(MIN_REVOCATION_FEE_SATS);
+    expect(() => buildRevocation({ utxos, srcKey: key(SRC), to: addrOf("fresh"), feeRateSatVb: 0.5 })).toThrow(/at least 1/);
+    expect(() => buildRevocation({ utxos, srcKey: key(SRC), to: addrOf("fresh"), feeRateSatVb: 501 })).toThrow(/cap/);
+  });
+  it("refuses outputs that would be dust after the fee, and duplicate UTXOs", () => {
+    const small = setup([700n]).utxos;
+    expect(() => buildRevocation({ utxos: small, srcKey: key(SRC), to: addrOf("fresh"), feeRateSatVb: 1 })).toThrow(/too small/);
+    const { utxos } = setup([100_000n]);
+    expect(() => buildRevocation({ utxos: [utxos[0]!, utxos[0]!], srcKey: key(SRC), to: addrOf("fresh"), feeRateSatVb: 2 })).toThrow(/duplicate/);
   });
 });

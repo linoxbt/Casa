@@ -22,21 +22,26 @@ export class EnvelopeMismatchError extends Error {}
 
 /**
  * Keeper side: opens its envelope and checks the embedded planId and index match the event, and
- * (when given) that the share matches its on-chain commitment. Throws on any mismatch (§5.5, §9.3).
+ * that the share matches its on-chain commitment (required). Throws on any mismatch (§5.5, §9.3).
  */
 export function openShareEnvelope(o: {
   keys: SealKeyPair;
   envelope: Uint8Array;
   planId: Hex;
   idx: number;
-  commitment?: Hex;
+  /** The plan's on-chain shareCommitments[idx]. Required: a share is never used unchecked. */
+  commitment: Hex;
   chainId?: string;
 }): { share: Uint8Array } {
+  if (typeof o.commitment !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(o.commitment)) {
+    throw new EnvelopeMismatchError("openShareEnvelope needs the on-chain share commitment");
+  }
   const pt = open({ chainId: o.chainId ?? loadConfig().chainId, purpose: SHARE_PURPOSE, envelope: o.envelope, keys: o.keys });
   const d = decodeSharePlaintext(pt);
   if (d.planId.toLowerCase() !== o.planId.toLowerCase()) throw new EnvelopeMismatchError("envelope is for another plan");
   if (d.idx !== o.idx) throw new EnvelopeMismatchError(`envelope is for keeper index ${d.idx}, not ${o.idx}`);
-  if (o.commitment && shareCommitment(o.planId, o.idx, d.share).toLowerCase() !== o.commitment.toLowerCase()) {
+  if (shareCommitment(o.planId, o.idx, d.share).toLowerCase() !== o.commitment.toLowerCase()) {
+    d.share.fill(0);
     throw new EnvelopeMismatchError("share doesn't match its on-chain commitment");
   }
   return { share: d.share };

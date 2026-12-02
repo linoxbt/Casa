@@ -1,7 +1,7 @@
 // Keeper decisions that need no I/O (spec §7.4, §9.3), so they are unit-tested.
 import { hexToBytes, type Hex } from "viem";
 import { combineShares, openBundle, shareCommitment, type BundleV1 } from "@casa/core";
-import { attachFeeAndFinalize, userOutpoints, type ECPairInterface, type Utxo } from "@casa/btc";
+import { attachFeeAndFinalize, checkBundleHarbor, userOutpoints, type ECPairInterface, type Utxo } from "@casa/btc";
 
 /**
  * §7.4 step 8: the keeper with the lowest index among those that posted shares broadcasts at
@@ -37,11 +37,14 @@ export async function rebuildBundle(o: {
   const shares = checkedShares(o.planId, o.posted, o.commitments);
   if (shares.length < o.threshold) throw new Error(`only ${shares.length} of ${o.threshold} shares posted`);
   const key = await combineShares(shares.slice(0, o.threshold));
+  let bundle: BundleV1;
   try {
-    return openBundle(hexToBytes(o.bundleCiphertext), key, o.planId, o.qoreChainId);
+    bundle = openBundle(hexToBytes(o.bundleCiphertext), key, o.planId, o.qoreChainId);
   } finally {
     key.fill(0);
   }
+  checkBundleHarbor(bundle.btc); // §7.2: P2WPKH harbor, every output pays it, pairing intact
+  return bundle;
 }
 
 /**
@@ -56,6 +59,8 @@ export function finalizeEvacuation(o: {
   feeKey: ECPairInterface;
   changeAddress: string;
   feeRateSatVb: number;
+  /** The plan's harbor (defaults to bundle.btc.harbor): every user output must pay it. */
+  harbor?: string;
 }): ReturnType<typeof attachFeeAndFinalize> | null {
   const k = o.bundle.btc.prevouts.length;
   if (o.unspent.length !== k) throw new Error("need one unspent flag per user input");
@@ -69,6 +74,7 @@ export function finalizeEvacuation(o: {
     feeKey: o.feeKey,
     changeAddress: o.changeAddress,
     feeRateSatVb: o.feeRateSatVb,
+    harbor: o.harbor ?? o.bundle.btc.harbor,
     onlyPairs: pairs,
   });
 }

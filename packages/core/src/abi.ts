@@ -19,19 +19,6 @@ export const casaKeepersAbi = [
   },
   {
     "type": "function",
-    "name": "SLASH_REPORTER_BPS",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint16",
-        "internalType": "uint16"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
     "name": "allKeepers",
     "inputs": [],
     "outputs": [
@@ -55,6 +42,19 @@ export const casaKeepersAbi = [
     ],
     "outputs": [],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "burned",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -146,6 +146,11 @@ export const casaKeepersAbi = [
             "name": "active",
             "type": "bool",
             "internalType": "bool"
+          },
+          {
+            "name": "lastReleasedAt",
+            "type": "uint64",
+            "internalType": "uint64"
           }
         ]
       }
@@ -156,25 +161,6 @@ export const casaKeepersAbi = [
     "type": "function",
     "name": "minBond",
     "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "owed",
-    "inputs": [
-      {
-        "name": "",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
     "outputs": [
       {
         "name": "",
@@ -256,11 +242,6 @@ export const casaKeepersAbi = [
         "name": "reporter",
         "type": "address",
         "internalType": "address"
-      },
-      {
-        "name": "beneficiary",
-        "type": "address",
-        "internalType": "address"
       }
     ],
     "outputs": [],
@@ -283,13 +264,6 @@ export const casaKeepersAbi = [
         "internalType": "bytes32"
       }
     ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "withdraw",
-    "inputs": [],
     "outputs": [],
     "stateMutability": "nonpayable"
   },
@@ -405,13 +379,7 @@ export const casaKeepersAbi = [
         "internalType": "address"
       },
       {
-        "name": "beneficiary",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
-      },
-      {
-        "name": "bond",
+        "name": "bondBurned",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -450,6 +418,11 @@ export const casaKeepersAbi = [
       }
     ],
     "anonymous": false
+  },
+  {
+    "type": "error",
+    "name": "AlreadyExiting",
+    "inputs": []
   },
   {
     "type": "error",
@@ -512,6 +485,17 @@ export const casaKeepersAbi = [
   },
   {
     "type": "error",
+    "name": "NotAssigned",
+    "inputs": [
+      {
+        "name": "keeper",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "NotDeployer",
     "inputs": []
   },
@@ -544,6 +528,22 @@ export const casaKeepersAbi = [
         "name": "account",
         "type": "address",
         "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PqcWrongAlgorithm",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "algorithmId",
+        "type": "uint8",
+        "internalType": "uint8"
       }
     ]
   },
@@ -794,6 +794,19 @@ export const casaPlansAbi = [
   },
   {
     "type": "function",
+    "name": "forfeited",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "getPlan",
     "inputs": [
       {
@@ -912,6 +925,11 @@ export const casaPlansAbi = [
             "name": "leakedBitmap",
             "type": "uint256",
             "internalType": "uint256"
+          },
+          {
+            "name": "cancelledWhilePosting",
+            "type": "bool",
+            "internalType": "bool"
           },
           {
             "name": "bundleHash",
@@ -1649,6 +1667,22 @@ export const casaPlansAbi = [
   },
   {
     "type": "error",
+    "name": "PqcWrongAlgorithm",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "algorithmId",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "RungAlreadyBroken",
     "inputs": []
   },
@@ -1930,6 +1964,101 @@ export const coalmineRungAbi = [
     "inputs": [],
     "outputs": [],
     "stateMutability": "payable"
+  },
+  {
+    "type": "function",
+    "name": "getRung",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct CoalmineRung.RungView",
+        "components": [
+          {
+            "name": "rungId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "bits",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "category",
+            "type": "uint8",
+            "internalType": "enum CoalmineRung.Category"
+          },
+          {
+            "name": "state",
+            "type": "uint8",
+            "internalType": "enum CoalmineRung.State"
+          },
+          {
+            "name": "p",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "a",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "b",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "n",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "gx",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "gy",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "px",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "py",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "bounty",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "solver",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "solution",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "brokenAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -2334,6 +2463,22 @@ export const coalmineRungAbi = [
         "name": "account",
         "type": "address",
         "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PqcWrongAlgorithm",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "algorithmId",
+        "type": "uint8",
+        "internalType": "uint8"
       }
     ]
   },

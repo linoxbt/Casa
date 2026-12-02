@@ -93,3 +93,15 @@ describe("triggers", () => {
     expect(triggerNames(7)).toEqual(["PANIC", "HEARTBEAT", "RUNG"]);
   });
 });
+
+import { hexToBytesStrict } from "../src/index.js";
+describe("hexToBytesStrict", () => {
+  it("never echoes its input in the error (it carries shares and keys)", () => {
+    const secret = "0xdeadbeefcafe1234zz";
+    let msg = "";
+    try { hexToBytesStrict(secret); } catch (e) { msg = (e as Error).message; }
+    expect(msg).toMatch(/not 0x-prefixed/);
+    expect(msg).not.toContain("deadbeef");
+    expect(hexToBytesStrict("0x0aFF")).toEqual(Uint8Array.of(10, 255));
+  });
+});

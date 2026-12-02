@@ -19,13 +19,20 @@ import {
   fromHex,
   p2wpkhScript,
   p2wpkhScriptCode,
+  scriptToAddress,
   strip0x,
   toHex,
   type ECPairInterface,
   type Utxo,
 } from "./common.js";
+import { MAX_FEE_RATE_SAT_VB } from "./esplora.js";
 
 export class OutputsMismatchError extends Error {}
+
+/** Highest fee rate accepted by attachFeeAndFinalize / buildRevocation (sat/vB). */
+export const MAX_FEE_RATE = MAX_FEE_RATE_SAT_VB;
+/** A revocation pays at least this much in absolute fee, so it can replace a pending evacuation. */
+export const MIN_REVOCATION_FEE_SATS = 500n;
 
 function parseTx(hex: string): Transaction {
   return Transaction.fromHex(strip0x(hex));
@@ -126,6 +133,28 @@ export function checkPairing(txHex: string, prevouts: BtcOutput[], harbor: strin
 }
 
 /**
+ * Bundle harbor rule (§7.2, keeper side): the harbor is a valid P2WPKH signet address, every
+ * committed output pays exactly its script, and the partial tx pairs output i with input i's value
+ * to that harbor, with version 2, locktime 0 and RBF sequences on every user input.
+ */
+export function checkBundleHarbor(btc: { partialTxHex: string; prevouts: BtcOutput[]; outputs: BtcOutput[]; harbor: string }): void {
+  const h = harborScript(btc.harbor);
+  if (btc.outputs.length !== btc.prevouts.length) throw new Error("one committed output per user input");
+  btc.outputs.forEach((out, i) => {
+    if (!bytesEqual(fromHex(out.script), h)) throw new Error(`committed output ${i} doesn't pay the harbor`);
+  });
+  const tx = parseTx(btc.partialTxHex);
+  if (tx.version !== 2) throw new Error("partial tx must be version 2");
+  if (tx.locktime !== 0) throw new Error("partial tx must have locktime 0");
+  if (tx.ins.length !== btc.prevouts.length || tx.outs.length !== btc.prevouts.length) throw new Error("partial tx must have exactly k user pairs");
+  if (tx.ins.some((i) => i.sequence !== RBF_SEQUENCE)) throw new Error("every user input must have sequence 0xfffffffd");
+  checkPairing(btc.partialTxHex, btc.prevouts, btc.harbor);
+  tx.outs.forEach((out, i) => {
+    if (out.value !== btc.outputs[i]!.value) throw new Error(`partial tx output ${i} doesn't match committed output ${i}`);
+  });
+}
+
+/**
  * B2/B3: checks every user input's witness is a valid SIGHASH_SINGLE|ANYONECANPAY signature by the
  * key that the prevout script commits to, over this exact transaction.
  */
@@ -170,6 +199,13 @@ export function attachFeeAndFinalize(o: {
   changeAddress: string;
   feeRateSatVb: number;
   /**
+   * The plan's harbor (bundle.btc.harbor). Every user output must pay exactly this P2WPKH script.
+   * When omitted, it is derived from output 0 and still required to be P2WPKH and the same for all.
+   */
+  harbor?: string;
+  /** Upper bound on the absolute fee in sats (default: the fee UTXO minus the change dust limit). */
+  maxFeeSats?: bigint;
+  /**
    * Indices of the user pairs to include (default: all). Use it when some source UTXOs were
    * already spent: every pair is independently valid, so the rest can still be evacuated.
    * The outputs commitment is always checked over the full set first.
@@ -179,10 +215,16 @@ export function attachFeeAndFinalize(o: {
   const full = parseTx(o.partialTxHex);
   const kAll = o.prevouts.length;
   if (full.version !== 2) throw new Error("partial tx must be version 2");
+  if (full.locktime !== 0) throw new Error("partial tx must have locktime 0");
   if (full.ins.length !== kAll || full.outs.length !== kAll) throw new Error("partial tx must have exactly k user pairs");
+  if (full.ins.some((i) => i.sequence !== RBF_SEQUENCE)) throw new Error("every user input must have sequence 0xfffffffd");
   assertOutputsCommitment(o.partialTxHex, kAll, o.outputsCommitment);
+  const harbor = o.harbor ?? scriptToAddress(full.outs[0]!.script);
+  if (!harbor) throw new Error("output 0 doesn't pay a standard address");
+  checkPairing(o.partialTxHex, o.prevouts, harbor); // B1
   if (!verifyUserSignatures(o.partialTxHex, o.prevouts, kAll)) throw new Error("user signatures don't verify");
   if (!(o.feeRateSatVb >= 1)) throw new Error("fee rate must be at least 1 sat/vB");
+  if (!(o.feeRateSatVb <= MAX_FEE_RATE)) throw new Error(`fee rate ${o.feeRateSatVb} sat/vB is over the ${MAX_FEE_RATE} sat/vB cap`);
 
   const pairs = o.onlyPairs ?? [...Array(kAll).keys()];
   if (pairs.length === 0) throw new Error("no pairs selected");
@@ -201,6 +243,9 @@ export function attachFeeAndFinalize(o: {
   const change = o.feeUtxo.value - feeSats;
   if (change < dustThreshold(changeScript)) {
     throw new Error(`fee UTXO too small: ${o.feeUtxo.value} sats leaves ${change} after a ${feeSats}-sat fee`);
+  }
+  if (o.maxFeeSats !== undefined && feeSats > o.maxFeeSats) {
+    throw new Error(`fee ${feeSats} sats is over the ${o.maxFeeSats}-sat cap`);
   }
   for (const op of userOutpoints(sub)) {
     if (op.txid === o.feeUtxo.txid && op.vout === o.feeUtxo.vout) throw new Error("fee UTXO is one of the user inputs");
@@ -266,27 +311,46 @@ export function checkStandardness(
 /**
  * Revocation (spec v1.2, SPEC_CHANGES §2): the only way to invalidate a pre-signed evacuation is
  * to spend its source UTXOs. Spends every given UTXO with SIGHASH_ALL to `to` (a fresh address).
+ *
+ * To replace a pending evacuation under BIP-125 the revocation needs a higher fee rate and a higher
+ * absolute fee than it: use revocationFeeRate() (2× the evacuation rate). The fee is sized from the
+ * destination's actual script, is at least 1 sat/vB and MIN_REVOCATION_FEE_SATS, and the result
+ * must pass the standardness check.
  */
 export function buildRevocation(o: {
   utxos: Utxo[];
   srcKey: ECPairInterface;
   to: string;
   feeRateSatVb: number;
+  /** Minimum absolute fee in sats (default MIN_REVOCATION_FEE_SATS). */
+  minFeeSats?: bigint;
 }): { txHex: Hex; txid: string; feeSats: bigint; value: bigint } {
   if (o.utxos.length === 0) throw new Error("nothing to revoke");
+  if (!(o.feeRateSatVb >= 1)) throw new Error("fee rate must be at least 1 sat/vB");
+  if (!(o.feeRateSatVb <= MAX_FEE_RATE)) throw new Error(`fee rate ${o.feeRateSatVb} sat/vB is over the ${MAX_FEE_RATE} sat/vB cap`);
   const srcScript = p2wpkhScript(o.srcKey.publicKey);
   const toScript = addressToScript(o.to);
+  if (classifyScript(toScript) === "unknown") throw new Error("revoke to a standard address");
   if (bytesEqual(toScript, srcScript)) throw new Error("revoke to a fresh address, not the exposed source");
+  const seen = new Set<string>();
   for (const u of o.utxos) {
     if (!bytesEqual(fromHex(u.script), srcScript)) throw new Error(`UTXO ${u.txid}:${u.vout} is not locked to the source key`);
+    const k = `${u.txid}:${u.vout}`;
+    if (seen.has(k)) throw new Error(`duplicate UTXO ${k}`);
+    seen.add(k);
   }
   const total = o.utxos.reduce((s, u) => s + u.value, 0n);
-  const feeSats = BigInt(Math.ceil(o.feeRateSatVb * (10.5 + 68 * o.utxos.length + 31)));
+  // P2WPKH input ≈ 68 vB; output = 8 (value) + 1 (script length) + script.
+  const vsizeEstimate = 10.5 + 68 * o.utxos.length + 9 + toScript.length;
+  const minFee = o.minFeeSats ?? MIN_REVOCATION_FEE_SATS;
+  const byRate = BigInt(Math.ceil(o.feeRateSatVb * vsizeEstimate));
+  const feeSats = byRate > minFee ? byRate : minFee;
   const value = total - feeSats;
   if (value < dustThreshold(toScript)) throw new Error("UTXOs too small to cover the revocation fee");
 
   const tx = new Transaction();
   tx.version = 2;
+  tx.locktime = 0;
   for (const u of o.utxos) tx.addInput(txidToHash(u.txid), u.vout, RBF_SEQUENCE);
   tx.addOutput(toScript, value);
   const scriptCode = p2wpkhScriptCode(o.srcKey.publicKey);
@@ -294,5 +358,9 @@ export function buildRevocation(o: {
     const hash = tx.hashForWitnessV0(i, scriptCode, u.value, SIGHASH_ALL);
     tx.setWitness(i, [bscript.signature.encode(o.srcKey.sign(hash), SIGHASH_ALL), o.srcKey.publicKey]);
   });
-  return { txHex: toHex(tx.toBuffer()), txid: tx.getId(), feeSats, value };
+  const txHex = toHex(tx.toBuffer());
+  const std = checkStandardness(txHex, o.utxos.map((u) => ({ script: u.script, value: u.value })));
+  if (!std.ok) throw new Error(`revocation is not standard: ${std.reasons.join("; ")}`);
+  if (std.feeRate < 1) throw new Error("revocation fee rate is below 1 sat/vB");
+  return { txHex, txid: tx.getId(), feeSats, value };
 }

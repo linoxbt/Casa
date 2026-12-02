@@ -15,6 +15,14 @@ import { hexToBytesStrict, type Hex } from "@casa/core";
 import { loadConfig, type QoreConfig } from "./config.js";
 import type { Identity } from "./identity.js";
 import { sendNative, type NativeTxResult } from "./tx.js";
+import { timedFetch } from "./util.js";
+
+const CARD_NAME_RE = /^[a-z0-9-]{1,32}$/;
+
+/** Card names become file names: lowercase letters, digits and dashes only, at most 32. */
+export function assertCardName(name: string): void {
+  if (typeof name !== "string" || !CARD_NAME_RE.test(name)) throw new Error("card name: lowercase letters, digits and dashes, at most 32");
+}
 
 const bytesEq = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -41,7 +49,7 @@ export function registerKemKeyMsg(id: Identity): EncodeObject {
 /** Registers (or replaces) the keeper's ML-KEM-1024 key. Hybrid-signed. Idempotent. */
 export async function ensureKemRegistered(id: Identity, cfg: QoreConfig = loadConfig()): Promise<NativeTxResult | null> {
   const keys = sealKeysOf(id);
-  const onChain = await fetchKemKey({ rest: cfg.rest, address: id.cosmos });
+  const onChain = await fetchKemKey({ rest: cfg.rest, address: id.cosmos, fetch: timedFetch() });
   if (onChain.found && onChain.key && bytesEq(onChain.key.publicKey, keys.mlkemPublicKey)) return null;
   return sendNative(id, [registerKemKeyMsg(id)], { mode: "hybrid", cfg });
 }
@@ -57,6 +65,7 @@ export function makeCard(id: Identity, cfg: QoreConfig = loadConfig()): Recipien
 }
 
 export function publishCard(id: Identity, cfg: QoreConfig = loadConfig()): { card: RecipientCard; path: string } {
+  assertCardName(id.name);
   const card = makeCard(id, cfg);
   if (!existsSync(cfg.cardsDir)) mkdirSync(cfg.cardsDir, { recursive: true });
   const path = join(cfg.cardsDir, `${id.name}.json`);
@@ -65,6 +74,7 @@ export function publishCard(id: Identity, cfg: QoreConfig = loadConfig()): { car
 }
 
 export function readCard(name: string, cfg: QoreConfig = loadConfig()): RecipientCard {
+  assertCardName(name);
   return JSON.parse(readFileSync(join(cfg.cardsDir, `${name}.json`), "utf8")) as RecipientCard;
 }
 
@@ -75,12 +85,24 @@ export function readCard(name: string, cfg: QoreConfig = loadConfig()): Recipien
  */
 export async function verifyKeeperCard(
   card: RecipientCard,
-  opts: { address: string; expectedKemKeyHash?: Hex; cfg?: QoreConfig },
+  opts: {
+    address: string;
+    /**
+     * keccak(KEM key) the keeper bonded in CasaKeepers. Required: omitting it throws, unless
+     * `allowUnbonded` is set (only for checking a keeper before it registers, e.g. a spike).
+     */
+    expectedKemKeyHash?: Hex;
+    allowUnbonded?: boolean;
+    cfg?: QoreConfig;
+  },
 ): Promise<{ recipient: SealRecipient; kemKeyHash: Hex }> {
+  if (!opts.expectedKemKeyHash && !opts.allowUnbonded) {
+    throw new Error("verifyKeeperCard needs expectedKemKeyHash (the hash bonded in CasaKeepers)");
+  }
   const cfg = opts.cfg ?? loadConfig();
   const [pq, kem] = await Promise.all([
-    fetchPqcStatus({ rest: cfg.rest, address: opts.address }),
-    fetchKemKey({ rest: cfg.rest, address: opts.address }),
+    fetchPqcStatus({ rest: cfg.rest, address: opts.address, fetch: timedFetch() }),
+    fetchKemKey({ rest: cfg.rest, address: opts.address, fetch: timedFetch() }),
   ]);
   const pqPublicKey = pqcStatusPublicKey(pq);
   if (!pq.registered || !pqPublicKey) throw new Error(`${opts.address}: no ML-DSA-87 key on chain`);
@@ -97,7 +119,7 @@ export async function verifyKeeperCard(
 
 /** Whether the keeper's current QoreSeal KEM key is the one registered on chain. */
 export async function kemRegistration(id: Identity, cfg: QoreConfig = loadConfig()): Promise<{ registered: boolean; matches: boolean }> {
-  const onChain = await fetchKemKey({ rest: cfg.rest, address: id.cosmos });
+  const onChain = await fetchKemKey({ rest: cfg.rest, address: id.cosmos, fetch: timedFetch() });
   if (!onChain.found || !onChain.key) return { registered: false, matches: false };
   return { registered: true, matches: !!id.seal && bytesEq(onChain.key.publicKey, id.seal.mlkemPublicKey) };
 }

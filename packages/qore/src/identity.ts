@@ -2,11 +2,12 @@
 // the unified account (qor1… and 0x… are the same key), its ML-DSA-87 key, and for keepers the
 // QoreSeal keys. Mnemonics live in <identityDir>/<role>-<name>.json with mode 0600 and are never
 // printed or logged.
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deriveUnifiedAccount, generateMnemonic, qoreAddresses, validateMnemonic, type UnifiedAccount } from "@qorechain/sdk";
 import { deriveSealKeys, type SealKeyPair } from "@qorechain/qoreseal";
 import type { Hex } from "@casa/core";
+import { assertPrivateFile, ensurePrivateDir } from "@casa/core/node";
 import { loadConfig } from "./config.js";
 
 export type Role = "owner" | "keeper" | "solver" | "deployer" | "treasury";
@@ -47,9 +48,11 @@ export function identityPath(role: Role, name: string, dir = loadConfig().identi
   return join(dir, `${role}-${name}.json`);
 }
 
-function ensureDir(dir: string) {
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true, mode: 0o700 });
-  chmodSync(dir, 0o700);
+const ensureDir = ensurePrivateDir;
+
+/** QoreSeal key index: a small non-negative integer (it is a derivation path component). */
+export function assertSealIndex(i: unknown): asserts i is number {
+  if (typeof i !== "number" || !Number.isSafeInteger(i) || i < 0 || i > 0x7fffffff) throw new Error("sealIndex must be an integer in [0, 2^31)");
 }
 
 /** Creates a new identity file. Refuses to overwrite an existing one. */
@@ -71,8 +74,7 @@ export async function createIdentity(role: Role, name: string, dir = loadConfig(
 
 export async function loadIdentity(role: Role, name: string, dir = loadConfig().identityDir): Promise<Identity> {
   const path = identityPath(role, name, dir);
-  const mode = statSync(path).mode & 0o777;
-  if (mode & 0o077) throw new Error(`${path} is readable by others (mode ${mode.toString(8)}); chmod 600 it`);
+  assertPrivateFile(path);
   const file = JSON.parse(readFileSync(path, "utf8")) as IdentityFile;
   if (file.version !== 1 || file.role !== role || file.name !== name) throw new Error(`${path} doesn't match ${role}-${name}`);
   return fromFile(file);
@@ -91,7 +93,8 @@ export function listIdentities(dir = loadConfig().identityDir): { role: Role; na
 }
 
 async function fromFile(f: IdentityFile): Promise<Identity> {
-  if (!validateMnemonic(f.mnemonic)) throw new Error(`identity ${f.role}-${f.name}: invalid mnemonic`);
+  assertSealIndex(f.sealIndex);
+  if (typeof f.mnemonic !== "string" || !validateMnemonic(f.mnemonic)) throw new Error(`identity ${f.role}-${f.name}: invalid mnemonic`);
   const account = await deriveUnifiedAccount(f.mnemonic, 0);
   return {
     role: f.role,

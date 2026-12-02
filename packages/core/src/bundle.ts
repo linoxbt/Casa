@@ -98,6 +98,12 @@ export function validateBundle(b: BundleV1): void {
     if (typeof o.value !== "bigint" || o.value < 0n) throw new Error("output value must be a non-negative bigint");
   }
   if (typeof btc.harbor !== "string" || btc.harbor.length === 0) throw new Error("btc.harbor missing");
+  // Harbor rule (§7.2): one P2WPKH (tb1q…) harbor, and every user output pays exactly its script.
+  // The full address ⇄ script equality is checked by @casa/btc (checkBundleHarbor), which has bech32.
+  if (!/^tb1q[02-9ac-hj-np-z]{38}$/.test(btc.harbor)) throw new Error("btc.harbor must be a lowercase P2WPKH signet address (tb1q…)");
+  const harborScript = btc.outputs[0]!.script.toLowerCase();
+  if (!/^0x0014[0-9a-f]{40}$/.test(harborScript)) throw new Error("btc.outputs must pay a P2WPKH script");
+  if (btc.outputs.some((o) => o.script.toLowerCase() !== harborScript)) throw new Error("every btc.output must pay the one harbor");
   if (!Number.isSafeInteger(btc.createdAt) || btc.createdAt <= 0) throw new Error("btc.createdAt must be unix seconds");
 }
 

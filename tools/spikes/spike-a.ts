@@ -36,7 +36,7 @@ const planId = planIdOf(owner.evm, `0x${randomBytes(32).toString("hex")}`);
 const shares = await splitKey(new Uint8Array(randomBytes(32)), 5, 3);
 const envelopes = [];
 for (const [idx, k] of keepers.entries()) {
-  const { recipient } = await verifyKeeperCard(readCard(k.name), { address: k.cosmos });
+  const { recipient } = await verifyKeeperCard(readCard(k.name), { address: k.cosmos, allowUnbonded: true });
   const env = sealShare({ recipient, planId, idx, share: shares[idx]! });
   if (env.length !== SHARE_ENVELOPE_BYTES) throw new Error(`envelope ${idx} is ${env.length} bytes`);
   envelopes.push(env);

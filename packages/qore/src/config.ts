@@ -35,9 +35,11 @@ export const fromRoot = (p: string) => (isAbsolute(p) ? p : join(repoRoot(), p))
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): QoreConfig {
   const chainId = env.QORE_CHAIN_ID ?? "qorechain-diana";
   if (chainId !== "qorechain-diana") throw new Error("Casa is testnet only: QORE_CHAIN_ID must be qorechain-diana");
+  const evmChainId = Number(env.QORE_EVM_CHAIN_ID ?? 9800);
+  if (evmChainId !== 9800) throw new Error("Casa is testnet only: QORE_EVM_CHAIN_ID must be 9800");
   return {
     chainId,
-    evmChainId: Number(env.QORE_EVM_CHAIN_ID ?? 9800),
+    evmChainId,
     rest: env.QORE_REST_URL ?? "https://api-testnet.qore.host",
     rpc: env.QORE_RPC_URL ?? "https://rpc-testnet.qore.host",
     evmRpc: env.QORE_EVM_RPC_URL ?? "https://evm-testnet.qore.host",

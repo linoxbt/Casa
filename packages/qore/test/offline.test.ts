@@ -2,7 +2,7 @@
 // envelopes. The on-chain half (KEM registration, card verification against registered keys) runs
 // in tools/spikes/spike-a.ts once the keepers are funded.
 import { describe, expect, it, beforeAll } from "vitest";
-import { mkdtempSync, statSync, readFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, statSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { qoreAddresses, pqcVerify } from "@qorechain/sdk";
@@ -19,6 +19,14 @@ import {
   makeCard,
   openShareEnvelope,
   pqSign,
+  pqSignOwnerMessage,
+  readCard,
+  verifyKeeperCard,
+  loadConfig,
+  safeErrorMessage,
+  withLock,
+  windowIsSufficient,
+  windowPerTxCost,
   sealShare,
   windowMaxValue,
   kemKeyHash,
@@ -120,11 +128,13 @@ describe("share envelopes (spec §5.5)", () => {
     const env = sealShare({ recipient, planId, idx: 0, share: share!, chainId: "qorechain-diana" });
     const tampered = env.slice();
     tampered[tampered.length - 1]! ^= 1;
-    const args = { keys: k.seal!, planId, idx: 0, chainId: "qorechain-diana" };
+    const args = { keys: k.seal!, planId, idx: 0, chainId: "qorechain-diana", commitment: shareCommitment(planId, 0, share!) };
     expect(() => openShareEnvelope({ ...args, envelope: tampered })).toThrow();
     expect(() => openShareEnvelope({ ...args, envelope: env, planId: `0x${"00".repeat(32)}` })).toThrow(/another plan/);
     expect(() => openShareEnvelope({ ...args, envelope: env, idx: 1 })).toThrow(/index/);
     expect(() => openShareEnvelope({ ...args, envelope: env, commitment: `0x${"11".repeat(32)}` })).toThrow(/commitment/);
+    expect(() => openShareEnvelope({ ...args, envelope: env, commitment: undefined as never })).toThrow(/commitment/);
+    expect(openShareEnvelope({ ...args, envelope: env }).share.length).toBe(33);
     expect(() => open({ chainId: "qorechain-vladi", purpose: SHARE_PURPOSE, envelope: env, keys: k.seal! })).toThrow();
   });
 
@@ -172,10 +182,104 @@ describe("native message encoding", () => {
   });
 });
 
-import { gasWithHeadroom } from "../src/evm.js";
+import { gasWithHeadroom, isNonceError } from "../src/evm.js";
 describe("gas headroom", () => {
   it("adds 1.5x + 60k and caps at the window limit", () => {
     expect(gasWithHeadroom(78_000n, 1_000_000n)).toBe(177_000n);
     expect(gasWithHeadroom(900_000n, 1_000_000n)).toBe(1_000_000n);
+  });
+  it("throws when the estimate alone is over the cap", () => {
+    expect(() => gasWithHeadroom(1_000_001n, 1_000_000n)).toThrow(/over the window's per-tx cap/);
+  });
+  it("recognises nonce races", () => {
+    expect(isNonceError({ shortMessage: "Nonce provided for the transaction is lower than the current nonce", details: "nonce too low" })).toBe(true);
+    expect(isNonceError(new Error("execution reverted"))).toBe(false);
+  });
+});
+
+describe("pqSign domain prefix", () => {
+  it("signs owner messages and refuses anything without the CASA:v1: prefix", async () => {
+    const owner = await loadIdentity("owner", "main", dir);
+    const fields = { action: "CANCEL" as const, chainId: 9800n, verifier: "0x00000000000000000000000000000000000000aa" as const, id: `0x${"12".repeat(32)}` as const, nonce: 3n };
+    const { message, signature } = pqSignOwnerMessage(owner, fields);
+    expect(message).toBe(ownerMessage(fields));
+    expect(pqcVerify(owner.account.pqc.publicKey, hexToBytesStrict(message), hexToBytesStrict(signature))).toBe(true);
+    expect(() => pqSign(owner, "0xdeadbeef")).toThrow(/CASA:v1:/);
+    expect(() => pqSign(owner, `0x${Buffer.from("CASA:v2:PANIC").toString("hex")}`)).toThrow(/CASA:v1:/);
+    expect(() => pqSign(owner, `0x${Buffer.from("CASA:v1:").toString("hex")}`)).toThrow(/CASA:v1:/);
+  });
+});
+
+describe("card names", () => {
+  it("readCard refuses path traversal and odd names before touching the disk", () => {
+    const cfg = { cardsDir: dir } as never;
+    for (const bad of ["../k1", "k1/../../etc/passwd", "K1", "", "a".repeat(33), "k1.json", "/abs"]) {
+      expect(() => readCard(bad, cfg)).toThrow(/card name/);
+    }
+    expect(() => readCard("k-missing", cfg)).toThrow(/ENOENT/);
+  });
+  it("verifyKeeperCard needs the bonded KEM key hash", async () => {
+    await expect(verifyKeeperCard({} as never, { address: keepers[0]!.cosmos })).rejects.toThrow(/expectedKemKeyHash/);
+  });
+});
+
+describe("identity files", () => {
+  it("refuses a symlinked identity file, a bad sealIndex, and doesn't chmod an existing dir", async () => {
+    const d2 = mkdtempSync(join(tmpdir(), "casa-ids2-"));
+    chmodSync(d2, 0o750);
+    await createIdentity("keeper", "s1", d2);
+    expect(statSync(d2).mode & 0o777).toBe(0o750);
+    const link = identityPath("keeper", "s2", d2);
+    symlinkSync(identityPath("keeper", "s1", d2), link);
+    await expect(loadIdentity("keeper", "s2", d2)).rejects.toThrow(/symlink/);
+    const p = identityPath("keeper", "s3", d2);
+    const f = JSON.parse(readFileSync(identityPath("keeper", "s1", d2), "utf8"));
+    writeFileSync(p, JSON.stringify({ ...f, name: "s3", sealIndex: -1 }), { mode: 0o600 });
+    await expect(loadIdentity("keeper", "s3", d2)).rejects.toThrow(/sealIndex/);
+    const ww = mkdtempSync(join(tmpdir(), "casa-ww-"));
+    chmodSync(ww, 0o777);
+    await expect(createIdentity("keeper", "w1", ww)).rejects.toThrow(/world-writable/);
+  });
+});
+
+describe("config", () => {
+  it("refuses any EVM chain id but 9800", () => {
+    expect(loadConfig({}).evmChainId).toBe(9800);
+    expect(() => loadConfig({ QORE_EVM_CHAIN_ID: "1" })).toThrow(/9800/);
+  });
+});
+
+describe("log-safe errors and locks", () => {
+  it("never puts call arguments (a share) in the message", () => {
+    const share = "0x" + "ab".repeat(33);
+    const err = Object.assign(new Error(`The contract function "postShare" reverted.\n\nArgs: (0x${"11".repeat(32)}, 2, ${share})`), {
+      shortMessage: 'The contract function "postShare" reverted.',
+    });
+    expect(safeErrorMessage(err)).not.toContain("abab");
+    expect(safeErrorMessage(new Error(`boom ${share}`))).toBe("boom 0x[redacted]");
+  });
+  it("withLock runs one task per key at a time, in order, and survives a failure", async () => {
+    const order: string[] = [];
+    const task = (n: string, ms: number, fail = false) => withLock("k", async () => {
+      order.push(`start ${n}`);
+      await new Promise((r) => setTimeout(r, ms));
+      order.push(`end ${n}`);
+      if (fail) throw new Error(n);
+    });
+    await Promise.allSettled([task("a", 20, true), task("b", 1), task("c", 1)]);
+    expect(order).toEqual(["start a", "end a", "start b", "end b", "start c", "end c"]);
+  });
+});
+
+describe("window value check", () => {
+  const status = { found: true, live: true, remainingBlocks: 10_000n, remainingTxs: 40n, remainingValue: 0n, allowedTargets: ["0x00000000000000000000000000000000000000aa"] };
+  const plan = { targets: ["0x00000000000000000000000000000000000000aa" as const], maxTxs: 10n };
+  it("reopens when the remaining value can't cover the plan's value plus one tx", () => {
+    const perTx = windowPerTxCost(plan);
+    expect(windowIsSufficient({ ...status, remainingValue: perTx }, plan)).toBe(true);
+    expect(windowIsSufficient({ ...status, remainingValue: perTx - 1n }, plan)).toBe(false);
+    const withFee = { ...plan, valueWei: 10n ** 18n };
+    expect(windowIsSufficient({ ...status, remainingValue: perTx }, withFee)).toBe(false);
+    expect(windowIsSufficient({ ...status, remainingValue: perTx + 1_000_000n }, withFee)).toBe(true);
   });
 });

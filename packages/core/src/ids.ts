@@ -73,7 +73,10 @@ export function concatBytes(parts: Uint8Array[]): Uint8Array {
 }
 
 export function hexToBytesStrict(h: string): Uint8Array {
-  if (!/^0x([0-9a-fA-F]{2})*$/.test(h)) throw new Error(`not 0x-prefixed even-length hex: ${h.slice(0, 20)}`);
+  // Never echo the input: callers pass secrets (keys, shares) through here.
+  if (typeof h !== "string" || !/^0x([0-9a-fA-F]{2})*$/.test(h)) {
+    throw new Error(`not 0x-prefixed even-length hex (length ${typeof h === "string" ? h.length : "n/a"})`);
+  }
   const out = new Uint8Array((h.length - 2) / 2);
   for (let i = 0; i < out.length; i++) out[i] = parseInt(h.slice(2 + 2 * i, 4 + 2 * i), 16);
   return out;

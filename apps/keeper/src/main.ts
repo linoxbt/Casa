@@ -3,17 +3,16 @@
 //   casa-keeper            run the daemon
 //   casa-keeper status     print the health snapshot once
 import { createServer } from "node:http";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { formatEther, hexToBytes, type Hex } from "viem";
 import { PlanState, TriggerKind, casaKeepersAbi, casaPlansAbi, coalmineRungAbi } from "@casa/core";
 import {
-  AlreadyMovedError,
-  MempoolConflictError,
   addressUtxos,
   broadcast,
-  inputsUnspent,
+  checkSourceSpends,
+  classifyMissingInputs,
   loadBtcKey,
+  parseFeeMultiplier,
   recommendedFeeRate,
   txStatus,
 } from "@casa/btc";
@@ -22,6 +21,7 @@ import {
   ensureWindow,
   getLogsChunked,
   getPlan,
+  jitteredBackoffMs,
   kemKeyHash,
   kemRegistration,
   keeperWindow,
@@ -34,12 +34,17 @@ import {
   publicClient,
   readCard,
   repoRoot,
+  revertReason,
+  safeErrorMessage,
   sendEvm,
+  sleep,
   verifyKeeperCard,
   windowStatus,
   type CasaEvent,
 } from "@casa/qore";
 import { bundleOutpoints, executorDelaySec, finalizeEvacuation, rebuildBundle } from "./logic.js";
+import { executeEvacuation } from "./execute.js";
+import { isTxid, loadState, reconcileAction, saveStateAtomic, type KeeperState, type PlanMark } from "./state.js";
 
 const name = process.env.KEEPER_NAME ?? "k1";
 const healthPort = Number(process.env.KEEPER_HEALTH_PORT ?? 9100 + Number(name.replace(/\D/g, "") || 0));
@@ -47,6 +52,16 @@ const backoffSec = Number(process.env.KEEPER_EXECUTOR_BACKOFF_SEC ?? 30);
 const minFeeUtxo = BigInt(process.env.BTC_MIN_FEE_UTXO_SATS ?? 20_000);
 const esplora = { base: process.env.ESPLORA_URL ?? "https://mempool.space/signet/api", fallback: process.env.ESPLORA_FALLBACK_URL || undefined };
 const statePath = join(repoRoot(), "state", `keeper-${name}.json`);
+const feeFloor = Number(process.env.BTC_FEE_FLOOR_SAT_VB ?? 2);
+const evacMultiplier = (() => {
+  try {
+    return parseFeeMultiplier(process.env.BTC_EVAC_MULTIPLIER, 2);
+  } catch (err) {
+    console.error(JSON.stringify({ level: "error", action: "startup-failed", msg: `BTC_EVAC_MULTIPLIER: ${(err as Error).message}` }));
+    process.exit(1);
+  }
+})();
+const RECONCILE_MS = 30_000;
 
 const d = loadDeploymentsFile();
 const pub = publicClient();
@@ -59,17 +74,41 @@ function log(level: "info" | "warn" | "error", action: string, fields: Record<st
   console.log(JSON.stringify(line, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
 }
 
-// ---------------- state (only progress markers and public acks) ----------------
-interface PlanMark { idx: number; sealedBlock: string; acked?: boolean; posted?: boolean; executed?: string; dropped?: boolean }
-interface State { lastProcessedBlock: string; plans: Record<string, PlanMark> }
-function loadState(): State {
-  if (existsSync(statePath)) return JSON.parse(readFileSync(statePath, "utf8"));
-  return { lastProcessedBlock: String(d.deployedAtBlock - 1), plans: {} };
-}
-const state = loadState();
+// ---------------- state (only progress markers and public acks; written atomically) ----------------
+const state: KeeperState = loadState(statePath, () => ({ lastProcessedBlock: String(d.deployedAtBlock - 1), plans: {} }));
 function saveState() {
-  mkdirSync(join(repoRoot(), "state"), { recursive: true });
-  writeFileSync(statePath, JSON.stringify(state, null, 2) + "\n");
+  saveStateAtomic(statePath, state);
+}
+
+// ---------------- RPC with retry ----------------
+/** getBlockNumber with jittered backoff: a flaky RPC must not kill a handler. */
+async function blockNumber(maxAttempts = 8): Promise<bigint> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await pub.getBlockNumber();
+    } catch (err) {
+      if (attempt + 1 >= maxAttempts) throw err;
+      await sleep(jitteredBackoffMs(attempt, 1000, 30_000));
+    }
+  }
+}
+
+/** Waits for block n, riding out RPC errors (with backoff) for as long as it takes. */
+async function waitForBlock(n: bigint) {
+  let failures = 0;
+  for (;;) {
+    let head: bigint;
+    try {
+      head = await pub.getBlockNumber();
+      failures = 0;
+    } catch (err) {
+      if (failures++ % 10 === 0) log("warn", "rpc", { msg: safeErrorMessage(err, 160), waitingFor: n });
+      await sleep(jitteredBackoffMs(Math.min(failures, 6), 1000, 30_000));
+      continue;
+    }
+    if (head >= n) return;
+    await sleep(1000);
+  }
 }
 
 // ---------------- startup checks (§9.2, fail closed) ----------------
@@ -91,21 +130,18 @@ async function startupChecks(): Promise<void> {
 
 async function feeUtxoSats(): Promise<bigint> {
   if (!feeKey) return 0n;
-  const u = await addressUtxos(feeKey.address, esplora).catch(() => []);
+  const u = await addressUtxos(feeKey.address, esplora).catch(() => []); // confirmed only
   return u.reduce((m, x) => (x.value > m ? x.value : m), 0n);
 }
 
-// ---------------- handlers (§9.3, idempotent) ----------------
+// ---------------- handlers (§9.3, idempotent; the reconcile loop re-arms failed ones) ----------------
 const inFlight = new Set<string>();
 function once(key: string, fn: () => Promise<void>) {
   if (inFlight.has(key)) return;
   inFlight.add(key);
-  fn().catch((err) => log("error", key.split(":")[0]!, { planId: key.split(":")[1], msg: String((err as Error).message ?? err).slice(0, 300) }))
+  // Never err.message: viem puts the call's arguments (a share) in it.
+  fn().catch((err) => log("error", key.split(":")[0]!, { planId: key.split(":")[1], msg: safeErrorMessage(err), retryInSec: RECONCILE_MS / 1000 }))
     .finally(() => inFlight.delete(key));
-}
-
-async function waitForBlock(n: bigint) {
-  while ((await pub.getBlockNumber()) < n) await new Promise((r) => setTimeout(r, 1000));
 }
 
 async function myEnvelope(planId: Hex, mark: PlanMark) {
@@ -129,7 +165,7 @@ async function onSealed(e: CasaEvent) {
     log("info", "ACK", { planId, idx, block: e.blockNumber, txHash: e.txHash });
   } catch (err) {
     mark.acked = false;
-    log("error", "ALERT", { planId, idx, msg: `envelope check failed: ${(err as Error).message}; will never post a share for this plan` });
+    log("error", "ALERT", { planId, idx, msg: `envelope check failed: ${safeErrorMessage(err, 160)}; will never post a share for this plan` });
   }
   saveState();
 }
@@ -139,7 +175,7 @@ async function onTriggered(planId: Hex) {
   if (!mark || mark.dropped || mark.posted) return;
   if (!mark.acked) return log("error", "ALERT", { planId, msg: "triggered, but this keeper's envelope never verified: not posting" });
   const t0 = Date.now();
-  await waitForBlock((await pub.getBlockNumber()) + 2n);
+  await waitForBlock((await blockNumber()) + 2n);
   let pl = await getPlan(d, planId);
   if (pl.state !== PlanState.TRIGGERED) return log("info", "skip-trigger", { planId, state: pl.stateName });
   if (pl.triggerKind === TriggerKind.RUNG || pl.triggerKind === TriggerKind.RUNG_APPROVED) {
@@ -162,14 +198,19 @@ async function onTriggered(planId: Hex) {
         log("info", "postShare", { planId, idx: mark.idx, txHash: hash, block: receipt.blockNumber, attempt, latencyMs: Date.now() - t0 });
         break;
       } catch (err) {
-        const msg = String((err as Error).message);
-        if (/AlreadyPosted|WrongState/.test(msg)) { log("info", "postShare-done", { planId, msg: "already posted or no longer TRIGGERED" }); break; }
+        // Match on the revert name and the full text, but only ever log the sanitized message:
+        // err.message carries the call's arguments, i.e. this keeper's share.
+        const reason = revertReason(err) ?? "";
+        if (/AlreadyPosted|WrongState/.test(reason) || /AlreadyPosted|WrongState/.test(String((err as Error)?.message))) {
+          log("info", "postShare-done", { planId, msg: "already posted or no longer TRIGGERED" });
+          break;
+        }
         const now = await getPlan(d, planId);
         const mine = (now.postedBitmap >> BigInt(mark.idx)) & 1n;
         if (now.state !== PlanState.TRIGGERED || mine === 1n) { log("info", "postShare-done", { planId, state: now.stateName, msg: "no longer needed" }); break; }
-        if (attempt >= 3) throw err;
-        log("warn", "postShare-retry", { planId, attempt, msg: msg.slice(0, 160) });
-        await waitForBlock((await pub.getBlockNumber()) + 1n);
+        if (attempt >= 3) throw new Error(`postShare failed after ${attempt} attempts: ${safeErrorMessage(err, 200)}`);
+        log("warn", "postShare-retry", { planId, attempt, msg: safeErrorMessage(err, 160) });
+        await waitForBlock((await blockNumber()) + 1n);
       }
     }
   } finally {
@@ -179,9 +220,30 @@ async function onTriggered(planId: Hex) {
   saveState();
 }
 
+async function reportExecution(planId: Hex, mark: PlanMark, txid: string) {
+  const { hash } = await sendEvm(id, { address: d.casaPlans, abi: casaPlansAbi, functionName: "reportExecution", args: [planId, "bitcoin-signet", `0x${txid}`] }, keeperWindow(d));
+  mark.reported = true;
+  saveState();
+  log("info", "reportExecution", { planId, txHash: hash });
+}
+
+async function watchConfirmation(planId: Hex, txid: string) {
+  for (let i = 0; i < 90; i++) {
+    const s = await txStatus(txid, esplora).catch(() => ({ confirmed: false, blockHeight: undefined }));
+    if (s.confirmed) return log("info", "BtcConfirmed", { planId, txid, blockHeight: s.blockHeight });
+    await sleep(30_000);
+  }
+}
+
 async function onReleased(planId: Hex) {
   const mark = state.plans[planId];
-  if (!mark || mark.dropped || mark.executed) return;
+  if (!mark || mark.dropped) return;
+  // Broadcast already done (maybe by a previous run) but the report failed: just retry the report.
+  if (isTxid(mark.executed)) {
+    if (!mark.reported) await reportExecution(planId, mark, mark.executed);
+    return;
+  }
+  if (mark.executed) return;
   const pl = await getPlan(d, planId);
   const [sealed, posted] = await Promise.all([planSealed(d, planId, undefined, BigInt(mark.sealedBlock)), postedShares(d, planId, BigInt(mark.sealedBlock))]);
   const bundle = await rebuildBundle({ planId, bundleCiphertext: sealed.bundleCiphertext, posted, commitments: pl.shareCommitments, threshold: pl.threshold });
@@ -190,39 +252,56 @@ async function onReleased(planId: Hex) {
   const delay = executorDelaySec(mark.idx, [...posted.keys()], backoffSec);
   if (delay > 0) {
     log("info", "executor-wait", { planId, delaySec: delay });
-    await new Promise((r) => setTimeout(r, delay * 1000));
+    await sleep(delay * 1000);
   }
   const outpoints = bundleOutpoints(bundle);
-  const unspent = await Promise.all(outpoints.map((o) => inputsUnspent([o], esplora)));
-  if (!unspent.some(Boolean)) {
-    mark.executed = "already-moved";
-    saveState();
-    return log("info", "already-moved", { planId });
-  }
-  if (!feeKey) return log("warn", "no-fee-wallet", { planId });
-  const feeUtxos = (await addressUtxos(feeKey.address, esplora)).filter((u) => u.value >= minFeeUtxo).sort((a, b) => (b.value > a.value ? 1 : -1));
-  if (!feeUtxos.length) return log("warn", "no-fee-utxo", { planId, address: feeKey.address });
-  const rate = await recommendedFeeRate(esplora, Number(process.env.BTC_FEE_FLOOR_SAT_VB ?? 2), Number(process.env.BTC_EVAC_MULTIPLIER ?? 2));
-  const fin = finalizeEvacuation({
-    bundle, outputsCommitment: pl.outputsCommitment, unspent, feeUtxo: feeUtxos[0]!, feeKey: feeKey.key, changeAddress: feeKey.address, feeRateSatVb: rate,
-  })!;
-  let txid: string;
-  try {
-    txid = await broadcast(fin.txHex, esplora);
-  } catch (err) {
-    if (err instanceof AlreadyMovedError) { mark.executed = "already-moved"; saveState(); return log("info", "already-moved", { planId }); }
-    if (err instanceof MempoolConflictError) return log("warn", "mempool-conflict", { planId, msg: err.message });
-    throw err;
-  }
-  log("info", "BtcBroadcast", { planId, txid, pairs: fin.pairs, feeSats: fin.feeSats, feeRate: fin.feeRate.toFixed(2), link: `https://mempool.space/signet/tx/${txid}` });
-  mark.executed = txid;
-  saveState();
-  const { hash } = await sendEvm(id, { address: d.casaPlans, abi: casaPlansAbi, functionName: "reportExecution", args: [planId, "bitcoin-signet", `0x${txid}`] }, keeperWindow(d));
-  log("info", "reportExecution", { planId, txHash: hash });
-  for (let i = 0; i < 90; i++) {
-    const s = await txStatus(txid, esplora).catch(() => ({ confirmed: false, blockHeight: undefined }));
-    if (s.confirmed) return log("info", "BtcConfirmed", { planId, txid, blockHeight: s.blockHeight });
-    await new Promise((r) => setTimeout(r, 30_000));
+  const rate = await recommendedFeeRate(esplora, feeFloor, evacMultiplier);
+  let fin: ReturnType<typeof finalizeEvacuation> = null;
+  const outcome = await executeEvacuation({
+    userOutpoints: outpoints,
+    checkSourceSpends: () => checkSourceSpends(outpoints, bundle.btc.outputs, esplora),
+    feeUtxos: async () =>
+      !feeKey ? [] : (await addressUtxos(feeKey.address, esplora)) // confirmed only
+        .filter((u) => u.value >= minFeeUtxo)
+        .sort((a, b) => (b.value > a.value ? 1 : b.value < a.value ? -1 : 0)),
+    finalize: (unspent, feeUtxo) => (fin = finalizeEvacuation({
+      bundle, outputsCommitment: pl.outputsCommitment, unspent, feeUtxo, feeKey: feeKey!.key, changeAddress: feeKey!.address,
+      feeRateSatVb: rate, harbor: bundle.btc.harbor,
+    })),
+    broadcast: (txHex) => broadcast(txHex, esplora),
+    classifyMissingInputs: (user, fee) => classifyMissingInputs(user, fee, esplora),
+    onAlert: (txid) => {
+      mark.alert = txid;
+      saveState();
+      log("error", "ALERT", { planId, msg: "source spent elsewhere: a spend of the plan's source doesn't pay the committed outputs", txid, link: `https://mempool.space/signet/tx/${txid}` });
+    },
+  });
+
+  switch (outcome.kind) {
+    case "already-moved":
+      mark.executed = "already-moved";
+      saveState();
+      return log("info", "already-moved", { planId, by: outcome.txids });
+    case "spent-elsewhere":
+      mark.executed = `spent-elsewhere:${outcome.txid}`;
+      saveState();
+      return log("error", "ALERT", { planId, msg: "source spent elsewhere; nothing left to evacuate", txid: outcome.txid });
+    case "no-fee-utxo":
+      return log("warn", feeKey ? "no-fee-utxo" : "no-fee-wallet", { planId, address: feeKey?.address, minSats: minFeeUtxo });
+    case "retry-later":
+      throw new Error(`evacuation not broadcast yet: ${outcome.reason}`);
+    case "broadcast": {
+      const f = fin as ReturnType<typeof finalizeEvacuation>;
+      log("info", "BtcBroadcast", {
+        planId, txid: outcome.txid, pairs: f?.pairs, feeSats: f?.feeSats, feeRate: f?.feeRate.toFixed(2), link: `https://mempool.space/signet/tx/${outcome.txid}`,
+      });
+      mark.executed = outcome.txid;
+      mark.reported = false;
+      saveState();
+      await reportExecution(planId, mark, outcome.txid);
+      await watchConfirmation(planId, outcome.txid);
+      return;
+    }
   }
 }
 
@@ -253,6 +332,40 @@ async function poll() {
   saveState();
 }
 
+/**
+ * Liveness: handlers give up on an error, so every RECONCILE_MS this re-arms what is still owed
+ * (TRIGGERED and not posted, RELEASED and not executed or not reported) and drops what ended.
+ */
+let reconciling = false;
+async function reconcile() {
+  if (reconciling) return;
+  reconciling = true;
+  try {
+    for (const [planId, mark] of Object.entries(state.plans)) {
+      if (mark.dropped) continue;
+      const p = planId as Hex;
+      let stateName: string;
+      try {
+        stateName = (await getPlan(d, p)).stateName;
+      } catch (err) {
+        log("warn", "reconcile", { planId, msg: safeErrorMessage(err, 160) });
+        continue;
+      }
+      switch (reconcileAction(mark, stateName)) {
+        case "trigger": once(`trigger:${planId}`, () => onTriggered(p)); break;
+        case "release": once(`release:${planId}`, () => onReleased(p)); break;
+        case "drop":
+          mark.dropped = true;
+          saveState();
+          log("info", "drop", { planId, reason: stateName });
+          break;
+      }
+    }
+  } finally {
+    reconciling = false;
+  }
+}
+
 async function health() {
   const w = await windowStatus(id).catch(() => null);
   return {
@@ -270,18 +383,14 @@ if (process.argv[2] === "status") {
 try {
   await startupChecks();
 } catch (err) {
-  log("error", "startup-failed", { msg: (err as Error).message });
+  log("error", "startup-failed", { msg: safeErrorMessage(err) });
   process.exit(1);
 }
 // Restart: resume 50 blocks back for re-orgs; handlers are idempotent (§9.5).
 state.lastProcessedBlock = (BigInt(state.lastProcessedBlock) - 50n > BigInt(d.deployedAtBlock) ? BigInt(state.lastProcessedBlock) - 50n : BigInt(d.deployedAtBlock) - 1n).toString();
-// Re-arm plans already triggered or released before this start.
-for (const [planId, mark] of Object.entries(state.plans)) {
-  if (mark.dropped) continue;
-  const pl = await getPlan(d, planId as Hex);
-  if (pl.state === PlanState.TRIGGERED && !mark.posted) once(`trigger:${planId}`, () => onTriggered(planId as Hex));
-  if (pl.state === PlanState.RELEASED && !mark.executed) once(`release:${planId}`, () => onReleased(planId as Hex));
-}
+// Re-arm plans already triggered or released before this start (the reconcile loop retries any
+// plan whose state can't be read right now).
+await reconcile().catch((err) => log("warn", "reconcile", { msg: safeErrorMessage(err, 160) }));
 
 createServer(async (req, res) => {
   if (req.url !== "/health") { res.writeHead(404).end(); return; }
@@ -289,19 +398,22 @@ createServer(async (req, res) => {
   res.end(JSON.stringify(await health(), (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
 }).listen(healthPort, "127.0.0.1", () => log("info", "health", { url: `http://127.0.0.1:${healthPort}/health` }));
 
-let backoff = 1000;
+let pollFailures = 0;
 const loop = async () => {
   try {
     await poll();
-    backoff = 1000;
+    pollFailures = 0;
     setTimeout(loop, 5000);
   } catch (err) {
-    log("warn", "poll", { msg: String((err as Error).message).slice(0, 200), retryMs: backoff });
-    setTimeout(loop, backoff);
-    backoff = Math.min(30_000, backoff * 2);
+    const retryMs = jitteredBackoffMs(pollFailures++, 1000, 30_000);
+    log("warn", "poll", { msg: safeErrorMessage(err, 200), retryMs });
+    setTimeout(loop, retryMs);
   }
 };
 loop();
 setInterval(() => {
-  ensureWindow(id, keeperWindow(d)).then((w) => w.opened && log("info", "window", { opened: true, txHash: w.txHash })).catch((err) => log("warn", "window", { msg: String((err as Error).message).slice(0, 200) }));
+  reconcile().catch((err) => log("warn", "reconcile", { msg: safeErrorMessage(err, 160) }));
+}, RECONCILE_MS);
+setInterval(() => {
+  ensureWindow(id, keeperWindow(d)).then((w) => w.opened && log("info", "window", { opened: true, txHash: w.txHash })).catch((err) => log("warn", "window", { msg: safeErrorMessage(err, 200) }));
 }, 60_000);

@@ -55,7 +55,10 @@ describe("offline E1 flow", () => {
         commitment: plan.params.shareCommitments[idx], chainId: "qorechain-diana",
       }).share,
     );
-    expect(() => openShareEnvelope({ keys: keepers[0]!.seal!, envelope: Buffer.from(plan.envelopes[1]!.slice(2), "hex"), planId: plan.planId, idx: 1, chainId: "qorechain-diana" })).toThrow();
+    expect(() => openShareEnvelope({
+      keys: keepers[0]!.seal!, envelope: Buffer.from(plan.envelopes[1]!.slice(2), "hex"), planId: plan.planId, idx: 1,
+      commitment: plan.params.shareCommitments[1]!, chainId: "qorechain-diana",
+    })).toThrow();
 
     // Keepers 4, 1 and 2 post (out of order); two shares aren't enough.
     const posted = new Map<number, Hex>([[4, bytesToHex(opened[4]!)], [1, bytesToHex(opened[1]!)]]);
